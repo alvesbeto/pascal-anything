@@ -97,7 +97,10 @@ begin
     'doctor':
       Code := CmdDoctor;
     'rules':
-      Code := CmdRules;
+      begin
+        Root := NextPositional(Idx);
+        Code := CmdRules(Root);
+      end;
     'setup':
       begin
         Root := NextPositional(Idx);

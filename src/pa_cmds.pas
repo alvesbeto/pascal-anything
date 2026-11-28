@@ -22,7 +22,7 @@ function CmdGo(const ARoot: string; const Workload: TStringList): Integer;
 function CmdReport(const ACrate: string): Integer;
 function CmdEnable(const ACrate: string; Enable: Boolean): Integer;
 function CmdLog(const ATarget: string; AsJson: Boolean): Integer;
-function CmdRules: Integer;
+function CmdRules(const ARoot: string = ''): Integer;
 function CmdVersion: Integer;
 function CmdHelp: Integer;
 
@@ -314,7 +314,7 @@ begin
     '}' + LineEnding;
   WriteTextFile(PathJoin(ClaudeDir, 'pascal-anything.mcp.json'), McpJson);
   Say('MCP snippet written to ' + PathJoin(ClaudeDir, 'pascal-anything.mcp.json'));
-  Say('Merge into Cursor/Claude MCP config if needed. Binary: ' + SelfBin);
+  Say('Merge into Claude Code, Cursor, OpenCode or Gemini CLI MCP config if needed. Binary: ' + SelfBin);
   Say('Restart the agent after setup.');
   Result := 0;
 end;
@@ -1324,7 +1324,7 @@ begin
           begin
             if Detail <> '' then
               Detail := Detail + ', ';
-            Detail := Detail + Format('%d/%d cases match', [JsonInt(CasesObj, 'matched', 0), JsonInt(CasesObj, 'total', 0)]);
+            Detail := Detail + Format('%d/%d %s match', [JsonInt(CasesObj, 'matched', 0), JsonInt(CasesObj, 'total', 0), Pluralize(JsonInt(CasesObj, 'total', 0), 'case', 'cases')]);
           end;
 
           if JsonBool(Obj, 'forced', False) then
@@ -1414,7 +1414,7 @@ begin
       if Accepted > BaselineKnown then
         AddedKnown := Accepted - BaselineKnown;
 
-      Detail := Format('%d/%d recorded cases match', [Matched, Total]);
+      Detail := Format('%d/%d %s match', [Matched, Total, Pluralize(Total, 'recorded case', 'recorded cases')]);
       if (Accepted > 0) and (AddedKnown > 0) then
         Detail := Format('%s (%d by %s, %s added since the last passing gate: land behavior changes apart from the port)',
           [Detail, Accepted, KnownDiffsFileName, CountNoun(AddedKnown, 'entry', 'entries')])
@@ -1656,8 +1656,19 @@ begin
   end;
 end;
 
-function CmdRules: Integer;
+function CmdRules(const ARoot: string = ''): Integer;
+var
+  Target: string;
 begin
+  if ARoot <> '' then
+  begin
+    Target := AbsolutePath(ARoot);
+    if not DirectoryExists(Target) then
+    begin
+      SayErr('no folder ' + Target);
+      Exit(1);
+    end;
+  end;
   Say('pascal-anything rules (rust-anything loop, Pascal/Lazarus target):');
   Say('1. The original is ground truth — record it, prove with diff/gate.');
   Say('2. One unit at a time; gate must pass before the next.');

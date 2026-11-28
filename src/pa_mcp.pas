@@ -151,7 +151,7 @@ begin
 
   S := EmptySchema;
   StringProp(S, 'crate', 'Bridge crate folder', True);
-  StringProp(S, 'inputs', 'Optional JSONL of cases', False);
+  StringProp(S, 'inputs', 'Optional JSONL of cases (supports "args", "kwargs", "stdin", "env", "files", "remove")', False);
   BoolProp(S, 'sandbox', 'Run original in sandbox (bubblewrap on Linux, sandbox-exec on macOS)', False);
   Result.Add(ToolDef('record', 'Record original behavior into cases.jsonl', S));
 
@@ -164,7 +164,9 @@ begin
   Result.Add(ToolDef('log', 'Read the audit log of every gate, enable and disable', S));
 
   Result.Add(ToolDef('doctor', 'Check toolchains', EmptySchema));
-  Result.Add(ToolDef('rules', 'Porting rules', EmptySchema));
+  S := EmptySchema;
+  StringProp(S, 'repo', 'Optional repository root folder', False);
+  Result.Add(ToolDef('rules', 'Porting rules', S));
 end;
 
 function TextContent(const Text: string; IsError: Boolean): TJSONObject;
@@ -215,7 +217,7 @@ begin
   try
     case Name of
       'doctor': Code := CmdDoctor;
-      'rules': Code := CmdRules;
+      'rules': Code := CmdRules(ArgStr(Args, 'repo', ''));
       'analyze': Code := CmdAnalyze(Root, False, False, '', '');
       'bridge': Code := CmdBridge(ArgStr(Args, 'root', ''), UnitId, '', '', False,
         ArgStr(Args, 'end_state', 'replace'));

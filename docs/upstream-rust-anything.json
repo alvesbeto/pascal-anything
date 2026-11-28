@@ -1,8 +1,8 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
-  "lastSeenSha": "ffcdff7be120ec737369e17af3057d87a67c43fc",
-  "lastSeenMessage": "Swift: analyze, bridge, record, diff and gate for top-level functions (#200)",
-  "lastSeenAt": "2026-11-28T17:06:36Z",
-  "lastCheckedAt": "2026-11-28T17:28:00Z",
-  "notes": "Evaluated 3 upstream commits up to ffcdff7be120ec737369e17af3057d87a67c43fc. Ported sandboxed recording via bubblewrap/sandbox-exec (record --sandbox), append-only audit logging in pascal/audit.jsonl (gate/enable/disable) + pascal-anything log command, doctor sandbox checks, README languages status & commands tables, MCP log tool, and Swift language detection."
+  "lastSeenSha": "8776dd49c05d67bbe208a68540eeced306141e0a",
+  "lastSeenMessage": "fix(android): name the profile in the non-JVM error (#894)",
+  "lastSeenAt": "2026-11-28T20:15:08Z",
+  "lastCheckedAt": "2026-11-28T20:18:25Z",
+  "notes": "Evaluated 9 upstream commits up to 8776dd49c05d67bbe208a68540eeced306141e0a. Ported singular count formatting for 1 recorded case in gate/log (commit #890), directory existence validation in rules command (#912), OpenCode in setup instructions and documentation (#889), and MCP record inputs schema description for kwargs/files/remove (#903, #893)."
 }

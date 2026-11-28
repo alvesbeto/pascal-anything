@@ -36,7 +36,7 @@ Or install it yourself:
 ```sh
 ./scripts/build.sh
 pascal-anything doctor
-pascal-anything setup           # skill + MCP snippet for Claude Code, Cursor, …
+pascal-anything setup           # skill + MCP snippet for Claude Code, Cursor, OpenCode, …
 ```
 
 **Windows (PowerShell)**
