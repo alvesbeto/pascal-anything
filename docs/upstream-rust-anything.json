@@ -1,8 +1,8 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
-  "lastSeenSha": "935c770603018d7b8fcde43dbf81a19a0b536400",
-  "lastSeenMessage": "docs: add the Tamil translation (README, website, graphics) (#962)",
-  "lastSeenAt": "2026-11-28T22:10:39Z",
-  "lastCheckedAt": "2026-11-28T22:22:00Z",
-  "notes": "Evaluated 11 upstream commits up to 935c770603018d7b8fcde43dbf81a19a0b536400. Ported UTF-8 BOM stripping for manifests and jsonl (#954, #959), consistent 'no folder' error check across analyze, bridge, go, and log commands (#966), and extended project detection for C# and C (#952)."
+  "lastSeenSha": "7314757bde8bb75be41e138d291c20f3d3211931",
+  "lastSeenMessage": "fix(cli): say that profile and go take a folder when they get a file (#985)",
+  "lastSeenAt": "2026-11-28T22:24:14Z",
+  "lastCheckedAt": "2026-11-28T23:23:00Z",
+  "notes": "Evaluated 9 upstream commits up to 7314757bde8bb75be41e138d291c20f3d3211931. Ported workload root validation refusing files in analyze/bridge/go (#985), strict MCP argument validation rejecting invalid string, boolean and array types (#970, #972), and singular unit count formatting in audit log lift summary (#973)."
 }

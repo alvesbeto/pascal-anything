@@ -340,6 +340,11 @@ begin
   Root := AbsolutePath(ARoot);
   if not DirectoryExists(Root) then
   begin
+    if FileExists(Root) then
+    begin
+      SayErr(Root + ' is a file; `analyze` takes the folder of the repository');
+      Exit(1);
+    end;
     SayErr('no folder ' + Root);
     Exit(1);
   end;
@@ -481,6 +486,11 @@ begin
   Root := AbsolutePath(ARoot);
   if not DirectoryExists(Root) then
   begin
+    if FileExists(Root) then
+    begin
+      SayErr(Root + ' is a file; `bridge` takes the folder of the repository');
+      Exit(1);
+    end;
     SayErr('no folder ' + Root);
     Exit(1);
   end;
@@ -1336,6 +1346,14 @@ begin
           PkgStr := JsonStr(Obj, 'package', '');
           CommitStr := JsonStr(Obj, 'commit', '');
 
+          if ChangeStr = 'lift' then
+          begin
+            if (Obj.Find('units') is TJSONArray) then
+              ChangeStr := 'lifted to pure Pascal (' + CountNoun(TJSONArray(Obj.Find('units')).Count, 'unit', 'units') + ')'
+            else
+              ChangeStr := 'lifted to pure Pascal (1 unit)';
+          end;
+
           Detail := '';
           GateObj := Obj.FindPath('gate') as TJSONObject;
           if GateObj <> nil then
@@ -1493,6 +1511,11 @@ begin
   Root := AbsolutePath(ARoot);
   if not DirectoryExists(Root) then
   begin
+    if FileExists(Root) then
+    begin
+      SayErr(Root + ' is a file; `go` takes the folder of the repository');
+      Exit(1);
+    end;
     SayErr('no folder ' + Root);
     Exit(1);
   end;

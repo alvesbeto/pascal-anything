@@ -167,6 +167,10 @@ begin
   S := EmptySchema;
   StringProp(S, 'repo', 'Optional repository root folder', False);
   Result.Add(ToolDef('rules', 'Porting rules', S));
+
+  S := EmptySchema;
+  StringProp(S, 'root', 'Repository root', True);
+  Result.Add(ToolDef('go', 'End-to-end hot unit migration: profile, bridge and record', S));
 end;
 
 function TextContent(const Text: string; IsError: Boolean): TJSONObject;
@@ -184,52 +188,201 @@ begin
   Result.Add('isError', IsError);
 end;
 
-function ArgStr(Args: TJSONObject; const Key, DefaultVal: string): string;
+function CheckStr(Args: TJSONObject; const Key: string; out Val: string; out ErrMsg: string; const DefaultVal: string = ''): Boolean;
 var
   D: TJSONData;
 begin
+  Result := True;
+  Val := DefaultVal;
+  ErrMsg := '';
   if Args = nil then
-    Exit(DefaultVal);
+    Exit;
   D := Args.Find(Key);
-  if D = nil then
-    Result := DefaultVal
-  else
-    Result := D.AsString;
+  if (D = nil) or (D.JSONType = jtNull) then
+    Exit;
+  if D.JSONType <> jtString then
+  begin
+    ErrMsg := '`' + Key + '` must be a string';
+    Exit(False);
+  end;
+  Val := D.AsString;
+end;
+
+function CheckBool(Args: TJSONObject; const Key: string; out Val: Boolean; out ErrMsg: string; DefaultVal: Boolean = False): Boolean;
+var
+  D: TJSONData;
+begin
+  Result := True;
+  Val := DefaultVal;
+  ErrMsg := '';
+  if Args = nil then
+    Exit;
+  D := Args.Find(Key);
+  if (D = nil) or (D.JSONType = jtNull) then
+    Exit;
+  if D.JSONType <> jtBoolean then
+  begin
+    ErrMsg := '`' + Key + '` must be a boolean';
+    Exit(False);
+  end;
+  Val := D.AsBoolean;
+end;
+
+function CheckStrList(Args: TJSONObject; const Key: string; out List: TStringList; out ErrMsg: string): Boolean;
+var
+  D, Item: TJSONData;
+  Arr: TJSONArray;
+  I: Integer;
+begin
+  Result := True;
+  List := nil;
+  ErrMsg := '';
+  if Args = nil then
+    Exit;
+  D := Args.Find(Key);
+  if (D = nil) or (D.JSONType = jtNull) then
+    Exit;
+  if D.JSONType <> jtArray then
+  begin
+    ErrMsg := '`' + Key + '` must be an array of strings';
+    Exit(False);
+  end;
+  Arr := TJSONArray(D);
+  List := TStringList.Create;
+  for I := 0 to Arr.Count - 1 do
+  begin
+    Item := Arr.Items[I];
+    if (Item = nil) or (Item.JSONType <> jtString) then
+    begin
+      ErrMsg := '`' + Key + '` must be an array of strings';
+      FreeAndNil(List);
+      Exit(False);
+    end;
+    List.Add(Item.AsString);
+  end;
 end;
 
 function CallTool(const Name: string; Args: TJSONObject): TJSONObject;
 var
   Code: Integer;
-  Root, UnitId, Crate, Inputs, OutText: string;
+  Root, UnitId, Crate, Inputs, EndState, Repo, Dummy, ErrMsg, OutText: string;
+  Sandbox: Boolean;
+  CmdList: TStringList;
 begin
-  Root := ArgStr(Args, 'root', '.');
-  UnitId := ArgStr(Args, 'unit', '');
-  Crate := ArgStr(Args, 'crate', '.');
-  Inputs := ArgStr(Args, 'inputs', '');
-
-  if (Name = 'bridge') and ((ArgStr(Args, 'root', '') = '') or (UnitId = '')) then
-    Exit(TextContent('root and unit required', True));
   if Name = '' then
     Exit(TextContent('unknown tool', True));
+
+  Root := '.';
+  UnitId := '';
+  Crate := '.';
+  Inputs := '';
+  EndState := 'replace';
+  Repo := '.';
+  Dummy := '';
+  ErrMsg := '';
+  Sandbox := False;
+  CmdList := nil;
+
+  case Name of
+    'doctor': ;
+    'rules':
+      begin
+        if not CheckStr(Args, 'repo', Repo, ErrMsg, '') then
+          Exit(TextContent(ErrMsg, True));
+      end;
+    'analyze':
+      begin
+        if not CheckStr(Args, 'root', Root, ErrMsg, '.') then
+          Exit(TextContent(ErrMsg, True));
+      end;
+    'bridge':
+      begin
+        if not CheckStr(Args, 'root', Root, ErrMsg, '') then
+          Exit(TextContent(ErrMsg, True));
+        if not CheckStr(Args, 'unit', UnitId, ErrMsg, '') then
+          Exit(TextContent(ErrMsg, True));
+        if not CheckStr(Args, 'end_state', EndState, ErrMsg, 'replace') then
+          Exit(TextContent(ErrMsg, True));
+        if not CheckStr(Args, 'out', Dummy, ErrMsg, '') then
+          Exit(TextContent(ErrMsg, True));
+        if not CheckStr(Args, 'name', Dummy, ErrMsg, '') then
+          Exit(TextContent(ErrMsg, True));
+        if (Root = '') or (UnitId = '') then
+          Exit(TextContent('root and unit required', True));
+      end;
+    'record':
+      begin
+        if not CheckStr(Args, 'crate', Crate, ErrMsg, '.') then
+          Exit(TextContent(ErrMsg, True));
+        if not CheckStr(Args, 'inputs', Inputs, ErrMsg, '') then
+          Exit(TextContent(ErrMsg, True));
+        if not CheckBool(Args, 'sandbox', Sandbox, ErrMsg, False) then
+          Exit(TextContent(ErrMsg, True));
+        if not CheckStr(Args, 'device', Dummy, ErrMsg, '') then
+          Exit(TextContent(ErrMsg, True));
+      end;
+    'build':
+      begin
+        if not CheckStr(Args, 'crate', Crate, ErrMsg, '.') then
+          Exit(TextContent(ErrMsg, True));
+      end;
+    'diff':
+      begin
+        if not CheckStr(Args, 'crate', Crate, ErrMsg, '.') then
+          Exit(TextContent(ErrMsg, True));
+        if not CheckStr(Args, 'device', Dummy, ErrMsg, '') then
+          Exit(TextContent(ErrMsg, True));
+        if not CheckStr(Args, 'jni_libs', Dummy, ErrMsg, '') then
+          Exit(TextContent(ErrMsg, True));
+      end;
+    'gate':
+      begin
+        if not CheckStr(Args, 'crate', Crate, ErrMsg, '.') then
+          Exit(TextContent(ErrMsg, True));
+      end;
+    'log':
+      begin
+        if not CheckStr(Args, 'repo', Repo, ErrMsg, '.') then
+          Exit(TextContent(ErrMsg, True));
+      end;
+    'go':
+      begin
+        if not CheckStr(Args, 'root', Root, ErrMsg, '.') then
+          Exit(TextContent(ErrMsg, True));
+        if not CheckStr(Args, 'agent', Dummy, ErrMsg, '') then
+          Exit(TextContent(ErrMsg, True));
+        if not CheckStr(Args, 'function', Dummy, ErrMsg, '') then
+          Exit(TextContent(ErrMsg, True));
+        if not CheckStrList(Args, 'command', CmdList, ErrMsg) then
+          Exit(TextContent(ErrMsg, True));
+      end;
+  else
+    Exit(TextContent('unknown tool: ' + Name, True));
+  end;
 
   Code := 1;
   BeginCapture;
   try
     case Name of
       'doctor': Code := CmdDoctor;
-      'rules': Code := CmdRules(ArgStr(Args, 'repo', ''));
+      'rules': Code := CmdRules(Repo);
       'analyze': Code := CmdAnalyze(Root, False, False, '', '');
-      'bridge': Code := CmdBridge(ArgStr(Args, 'root', ''), UnitId, '', '', False,
-        ArgStr(Args, 'end_state', 'replace'));
-      'record': Code := CmdRecord(Crate, 50, Inputs,
-        (Args <> nil) and (Args.Find('sandbox') <> nil) and Args.Booleans['sandbox']);
+      'bridge': Code := CmdBridge(Root, UnitId, '', '', False, EndState);
+      'record': Code := CmdRecord(Crate, 50, Inputs, Sandbox);
       'build': Code := CmdBuild(Crate);
       'diff': Code := CmdDiff(Crate);
       'gate': Code := CmdGate(Crate);
-      'log': Code := CmdLog(ArgStr(Args, 'repo', Root), False);
-    else
-      Code := 1;
-      Say('unknown tool: ' + Name);
+      'log': Code := CmdLog(Repo, False);
+      'go':
+        begin
+          if CmdList = nil then
+            CmdList := TStringList.Create;
+          try
+            Code := CmdGo(Root, CmdList);
+          finally
+            CmdList.Free;
+          end;
+        end;
     end;
   finally
     OutText := EndCapture;
