@@ -179,6 +179,11 @@ begin
     'php': Exts.Add('.php');
     'ruby': Exts.Add('.rb');
     'java': Exts.Add('.java');
+    'csharp': Exts.Add('.cs');
+    'c':
+      begin
+        Exts.Add('.c'); Exts.Add('.h');
+      end;
     'swift': Exts.Add('.swift');
     'pascal':
       begin
@@ -188,6 +193,7 @@ begin
     begin
       Exts.Add('.ts'); Exts.Add('.js'); Exts.Add('.py'); Exts.Add('.go');
       Exts.Add('.rs'); Exts.Add('.php'); Exts.Add('.rb'); Exts.Add('.java');
+      Exts.Add('.cs'); Exts.Add('.c'); Exts.Add('.h');
       Exts.Add('.swift'); Exts.Add('.pas');
     end;
   end;
@@ -332,6 +338,11 @@ var
   OutText: string;
 begin
   Root := AbsolutePath(ARoot);
+  if not DirectoryExists(Root) then
+  begin
+    SayErr('no folder ' + Root);
+    Exit(1);
+  end;
   if LangOverride <> '' then
     Lang := LangOverride
   else
@@ -468,6 +479,11 @@ var
   Task: string;
 begin
   Root := AbsolutePath(ARoot);
+  if not DirectoryExists(Root) then
+  begin
+    SayErr('no folder ' + Root);
+    Exit(1);
+  end;
   UnitPath := AUnit;
   if not FileExists(PathJoin(Root, UnitPath)) and FileExists(UnitPath) then
     UnitPath := RelPath(Root, UnitPath);
@@ -949,7 +965,12 @@ function LoadJsonl(const APath: string): TStringList;
 begin
   Result := TStringList.Create;
   if FileExists(APath) then
+  begin
     Result.LoadFromFile(APath);
+    if (Result.Count > 0) and (Length(Result[0]) >= 3) and
+       (Result[0][1] = #$EF) and (Result[0][2] = #$BB) and (Result[0][3] = #$BF) then
+      Result[0] := Copy(Result[0], 4, MaxInt);
+  end;
 end;
 
 function LoadKnownDiffs(const Crate: string): TJSONArray;
@@ -1272,6 +1293,12 @@ var
   Data: TJSONData;
   Obj, GateObj, CasesObj: TJSONObject;
 begin
+  if (ATarget <> '') and (not DirectoryExists(AbsolutePath(ATarget))) and (not FileExists(AbsolutePath(ATarget))) then
+  begin
+    SayErr('no folder ' + AbsolutePath(ATarget));
+    Exit(1);
+  end;
+
   LogPath := FindAuditLogPath(ATarget);
   if not FileExists(LogPath) then
   begin
@@ -1464,6 +1491,11 @@ var
   Files, Exts: TStringList;
 begin
   Root := AbsolutePath(ARoot);
+  if not DirectoryExists(Root) then
+  begin
+    SayErr('no folder ' + Root);
+    Exit(1);
+  end;
   Lang := DetectLang(Root);
   FillExts(Lang, Exts);
   Files := ListSourceFiles(Root, Exts);

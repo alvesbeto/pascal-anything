@@ -9,7 +9,7 @@ uses
 
 const
   AppName = 'pascal-anything';
-  AppVersion = '0.3.10';
+  AppVersion = '0.3.11';
   SchemaBridge = 'pascal-anything/bridge@1';
   SchemaAnalyze = 'pascal-anything/analyze@1';
   CasesFileName = 'cases.jsonl';
@@ -21,6 +21,7 @@ const
 function AbsolutePath(const APath: string): string;
 function PathJoin(const A, B: string): string;
 function PathJoin3(const A, B, C: string): string;
+function StripBOM(const S: string): string;
 function ReadTextFile(const APath: string): string;
 procedure WriteTextFile(const APath, AContent: string);
 procedure EnsureDir(const APath: string);
@@ -98,6 +99,14 @@ begin
   Result := PathJoin(PathJoin(A, B), C);
 end;
 
+function StripBOM(const S: string): string;
+begin
+  if (Length(S) >= 3) and (S[1] = #$EF) and (S[2] = #$BB) and (S[3] = #$BF) then
+    Result := Copy(S, 4, MaxInt)
+  else
+    Result := S;
+end;
+
 function ReadTextFile(const APath: string): string;
 var
   SL: TStringList;
@@ -105,7 +114,7 @@ begin
   SL := TStringList.Create;
   try
     SL.LoadFromFile(APath);
-    Result := SL.Text;
+    Result := StripBOM(SL.Text);
   finally
     SL.Free;
   end;
@@ -490,6 +499,14 @@ begin
      FileExists(PathJoin(ARoot, 'build.gradle')) or
      FileExists(PathJoin(ARoot, 'build.gradle.kts')) then
     Exit('java');
+  if FileExists(PathJoin(ARoot, 'Directory.Build.props')) or
+     HasExt(ARoot, '.csproj') or
+     HasExt(ARoot, '.sln') or
+     HasExt(ARoot, '.slnx') or
+     HasExt(ARoot, '.cs') then
+    Exit('csharp');
+  if HasExt(ARoot, '.c') or HasExt(ARoot, '.h') then
+    Exit('c');
   if FileExists(PathJoin(ARoot, 'Package.swift')) or HasExt(ARoot, '.swift') then
     Exit('swift');
   if HasPasSources(ARoot) or FileExists(PathJoin(ARoot, 'pascal-anything.json')) then

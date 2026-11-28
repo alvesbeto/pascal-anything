@@ -1,8 +1,8 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
-  "lastSeenSha": "5588cf268f8d39d5d6534d556cd17ac653ca34ad",
-  "lastSeenMessage": "fix(app): keep helper modules when units/mod.rs is rewritten (#896)",
-  "lastSeenAt": "2026-11-28T20:25:34Z",
-  "lastCheckedAt": "2026-11-28T21:20:00Z",
-  "notes": "Evaluated 18 upstream commits up to 5588cf268f8d39d5d6534d556cd17ac653ca34ad. Ported setup.cfg Python project detection in DetectLang (#901), rejected non-object kwargs in record --inputs with execution support for keyword arguments (#898), and added class/constructor awareness in secret scanning for recorded cases (#897)."
+  "lastSeenSha": "935c770603018d7b8fcde43dbf81a19a0b536400",
+  "lastSeenMessage": "docs: add the Tamil translation (README, website, graphics) (#962)",
+  "lastSeenAt": "2026-11-28T22:10:39Z",
+  "lastCheckedAt": "2026-11-28T22:22:00Z",
+  "notes": "Evaluated 11 upstream commits up to 935c770603018d7b8fcde43dbf81a19a0b536400. Ported UTF-8 BOM stripping for manifests and jsonl (#954, #959), consistent 'no folder' error check across analyze, bridge, go, and log commands (#966), and extended project detection for C# and C (#952)."
 }
