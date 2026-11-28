@@ -1,8 +1,8 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
-  "lastSeenSha": "8776dd49c05d67bbe208a68540eeced306141e0a",
-  "lastSeenMessage": "fix(android): name the profile in the non-JVM error (#894)",
-  "lastSeenAt": "2026-11-28T20:15:08Z",
-  "lastCheckedAt": "2026-11-28T20:18:25Z",
-  "notes": "Evaluated 9 upstream commits up to 8776dd49c05d67bbe208a68540eeced306141e0a. Ported singular count formatting for 1 recorded case in gate/log (commit #890), directory existence validation in rules command (#912), OpenCode in setup instructions and documentation (#889), and MCP record inputs schema description for kwargs/files/remove (#903, #893)."
+  "lastSeenSha": "5588cf268f8d39d5d6534d556cd17ac653ca34ad",
+  "lastSeenMessage": "fix(app): keep helper modules when units/mod.rs is rewritten (#896)",
+  "lastSeenAt": "2026-11-28T20:25:34Z",
+  "lastCheckedAt": "2026-11-28T21:20:00Z",
+  "notes": "Evaluated 18 upstream commits up to 5588cf268f8d39d5d6534d556cd17ac653ca34ad. Ported setup.cfg Python project detection in DetectLang (#901), rejected non-object kwargs in record --inputs with execution support for keyword arguments (#898), and added class/constructor awareness in secret scanning for recorded cases (#897)."
 }

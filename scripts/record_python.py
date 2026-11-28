@@ -111,11 +111,16 @@ def call_args(fn: Callable, args: list[Any]) -> list[Any]:
     return [None if a == {"$undefined": True} else a for a in args]
 
 
-def call_case(fn: Callable, args: list[Any]) -> dict[str, Any]:
+def call_case(
+    fn: Callable, args: list[Any], kwargs: dict[str, Any] | None = None
+) -> dict[str, Any]:
     effective_args = call_args(fn, args)
+    effective_kwargs = kwargs or {}
     row: dict[str, Any] = {"fn": fn.__name__, "args": serialize_value(effective_args)}
+    if kwargs is not None and len(kwargs) > 0:
+        row["kwargs"] = serialize_value(kwargs)
     try:
-        res = fn(*effective_args)
+        res = fn(*effective_args, **effective_kwargs)
         row["ok"] = serialize_value(res)
     except Exception as exc:  # noqa: BLE001 — characterization
         row["err"] = f"{type(exc).__name__}: {exc}"
@@ -162,17 +167,30 @@ def generate_cases(fns: dict[str, Callable], count: int) -> list[dict[str, Any]]
 
 def load_inputs(path: Path, fns: dict[str, Callable]) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line_idx, line in enumerate(path.read_text(encoding="utf-8").splitlines()):
         line = line.strip()
         if not line:
             continue
         data = json.loads(line)
         name = data["fn"]
         args = data.get("args", [])
+        kwargs = None
+        if "kwargs" in data:
+            kw = data["kwargs"]
+            if kw is not None and not isinstance(kw, dict):
+                raise SystemExit(
+                    f"{path}:{line_idx + 1}: \"kwargs\" must be an object of argument names to values"
+                )
+            if isinstance(kw, dict):
+                kwargs = kw
         if name not in fns:
-            rows.append({"fn": name, "args": args, "err": "unknown function"})
+            row: dict[str, Any] = {"fn": name, "args": args}
+            if kwargs is not None:
+                row["kwargs"] = kwargs
+            row["err"] = "unknown function"
+            rows.append(row)
             continue
-        rows.append(call_case(fns[name], args))
+        rows.append(call_case(fns[name], args, kwargs))
     return rows
 
 
@@ -204,7 +222,7 @@ def find_recorded_secrets(
             continue
         fns_with_secret: list[str] = []
         for c in cases:
-            fn_name = str(c.get("fn", "?"))
+            fn_name = str(c.get("fn") or c.get("class") or "?")
             if value_in_obj(c, val):
                 if fn_name not in fns_with_secret:
                     fns_with_secret.append(fn_name)

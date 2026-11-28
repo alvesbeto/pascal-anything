@@ -9,7 +9,7 @@ uses
 
 const
   AppName = 'pascal-anything';
-  AppVersion = '0.3.9';
+  AppVersion = '0.3.10';
   SchemaBridge = 'pascal-anything/bridge@1';
   SchemaAnalyze = 'pascal-anything/analyze@1';
   CasesFileName = 'cases.jsonl';
@@ -474,6 +474,7 @@ begin
     Exit('typescript');
   if FileExists(PathJoin(ARoot, 'pyproject.toml')) or
      FileExists(PathJoin(ARoot, 'setup.py')) or
+     FileExists(PathJoin(ARoot, 'setup.cfg')) or
      FileExists(PathJoin(ARoot, 'requirements.txt')) or
      HasExt(ARoot, '.py') then
     Exit('python');
