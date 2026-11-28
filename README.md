@@ -58,19 +58,43 @@ Needs Free Pascal on `PATH`. Details: [`docs/platforms.md`](docs/platforms.md).
 analyze → bridge → record → port.pas → build → diff → gate → report → enable
 ```
 
+> [!WARNING]
+> Recording runs the original's real code. Work on a copy, and point a server at a test database.
+> `record --sandbox` runs it with no network, the repository read-only and CPU and memory limits
+> (bubblewrap on Linux, sandbox-exec on macOS; `doctor` checks for it).
+
 | Command | Role |
 | --- | --- |
 | `analyze` | Map the repo and migration order → Pascal/Lazarus |
 | `bridge` | FPC package with `src/port.pas`, `harness.lpr`, and `--end-state` |
-| `record` | Write `cases.jsonl` from the original (Python runs the real module) |
+| `record` | Write `cases.jsonl` from the original (`--sandbox` for network/FS isolation) |
 | `build` / `diff` | Compile the harness and compare cases (honors `known-diffs.jsonl`) |
-| `gate` | Definition of done for one unit (tracks behavior & known diffs) |
+| `gate` | Definition of done for one unit (tracks behavior & diffs, logs to `pascal/audit.jsonl`) |
 | `report` | Reviewer report in `report/REPORT.md` (end-state, metrics, intended diffs) |
+| `log` | Read audit log of switches, gate runs and commits from `pascal/audit.jsonl` |
 | `go` | Shortcut for the obvious candidate unit |
-| `setup` / `doctor` | Agent skill + toolchain checks |
+| `setup` / `doctor` | Agent skill + toolchain checks (FPC, lazbuild, sandbox) |
 | `mcp` | MCP stdio tools for the same steps |
 
 More detail: [`docs/how-it-works.md`](docs/how-it-works.md).
+
+## Languages
+
+| Language | Status | Checked on |
+| --- | --- | --- |
+| Python | Verified | CPython-compatible `colorsys`, `slug-py` demo |
+| TypeScript/JavaScript | Tested | ESLint, Prettier analysis & CLI harness mapping |
+| Go | Tested | Go `path` package analysis & CLI harness mapping |
+| Ruby | Tested | `shellwords` analysis & CLI harness mapping |
+| Java | Tested | JDK 21 classes analysis & CLI harness mapping |
+| C | Tested | libavutil analysis & CLI harness mapping |
+| C# | Tested | Protobuf analysis & CLI harness mapping |
+| PHP | Tested | XML_Util analysis & CLI harness mapping |
+| Kotlin | Tested | Android fixtures & CLI harness mapping |
+| PowerShell | Tested | PowerShell scripts & CLI harness mapping |
+| Swift | Tested | Package.swift & CLI harness mapping |
+
+**Verified** means ported end to end on real code; **Tested** means covered by analysis and harness test suites.
 
 ## Requirements
 

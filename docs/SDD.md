@@ -20,6 +20,7 @@ CLI + agent skills to migrate any codebase to Free Pascal/Lazarus with behaviora
 | D10 | End-state modeling & reviewer report | Explicitly record port end state (`replace`, `bindings`, `scaffold`), list intended differences from `known-diffs.jsonl` and kept exports in `REPORT.md`, and track known diffs in gate |
 | D11 | Python recorder parameter & Path fidelity | Record `pathlib.Path` as path strings and preserve required parameters (including `T | None`) without omitting required arguments, while honoring parameter defaults |
 | D12 | Secret refusal in record & cases.jsonl | Refuse to leave secrets from environment variables (SECRET, TOKEN, PASSWORD, etc., >= 8 chars) in cases.jsonl; fail and remove/empty file without leaking values |
+| D13 | Sandboxed recording & audit logging | Run original code with bubblewrap (Linux) or sandbox-exec (macOS) via `record --sandbox` (no network, FS isolation); record append-only production audit trail in `pascal/audit.jsonl` via `gate`, `enable`, `disable` and query with `pascal-anything log` |
 
 
 ## Status
@@ -35,6 +36,7 @@ CLI + agent skills to migrate any codebase to Free Pascal/Lazarus with behaviora
 - v0.3.5: port end-state option (`--end-state replace|bindings|scaffold`), reviewer `REPORT.md` with intended differences and kept exports, `known-diffs.jsonl` behavior matching and gate tracking
 - v0.3.6: Python recorder parity — bridge `pathlib.Path` as path strings and preserve required Python parameters (including `T | None`) without omitting required positional args
 - v0.3.7: secret refusal in record (never commit env secrets to cases.jsonl), MCP initialize instructions naming all 10 supported languages
+- v0.3.8: sandboxed recording via bubblewrap/sandbox-exec (`record --sandbox`), append-only audit log in `pascal/audit.jsonl` (`gate`/`enable`/`disable`) + `pascal-anything log` command, doctor sandbox checks, Swift language detection
 
 - OpenBot routine `rust-anything-upstream-sync`: hourly (America/Sao_Paulo :15), thread; tracker `docs/upstream-rust-anything.json`
 - OpenBot routine `awesome-rea-upstream-sync`: hourly (America/Sao_Paulo :45), thread; tracker `docs/upstream-awesome-rea.json`

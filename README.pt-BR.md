@@ -58,19 +58,43 @@ Precisa do Free Pascal no `PATH`. Detalhes: [`docs/platforms.md`](docs/platforms
 analyze → bridge → record → port.pas → build → diff → gate → report → enable
 ```
 
+> [!WARNING]
+> A gravação (`record`) executa o código real do projeto original. Trabalhe em uma cópia e aponte servidores para bancos de teste.
+> `record --sandbox` executa sem rede, com o repositório em modo somente leitura e limites de recursos
+> (bubblewrap no Linux, sandbox-exec no macOS; `doctor` verifica sua disponibilidade).
+
 | Comando | Função |
 | --- | --- |
 | `analyze` | Mapa do repositório e ordem de migração → Pascal/Lazarus |
 | `bridge` | Pacote FPC com `src/port.pas`, `harness.lpr` e `--end-state` |
-| `record` | Gera `cases.jsonl` a partir do original (Python executa o módulo) |
+| `record` | Gera `cases.jsonl` a partir do original (`--sandbox` para isolamento de rede/FS) |
 | `build` / `diff` | Compila o harness e compara os casos (respeita `known-diffs.jsonl`) |
-| `gate` | Critério de pronto de uma unidade (rastreia comportamento e known diffs) |
+| `gate` | Critério de pronto de uma unidade (rastreia diffs e grava em `audit.jsonl`) |
 | `report` | Relatório de revisão em `report/REPORT.md` (end-state, métricas, intended diffs) |
+| `log` | Lê o log de auditoria de switches, gates e commits de `pascal/audit.jsonl` |
 | `go` | Atalho para a unidade candidata óbvia |
-| `setup` / `doctor` | Skill nos agentes + checagem de ferramentas |
+| `setup` / `doctor` | Skill nos agentes + checagem de ferramentas (FPC, lazbuild, sandbox) |
 | `mcp` | Ferramentas MCP stdio dos mesmos passos |
 
 Mais detalhe: [`docs/how-it-works.md`](docs/how-it-works.md).
+
+## Linguagens
+
+| Linguagem | Status | Verificado em |
+| --- | --- | --- |
+| Python | Verificado | `colorsys` compatível com CPython, demo `slug-py` |
+| TypeScript/JavaScript | Testado | análise de ESLint, Prettier e mapeamento de harness |
+| Go | Testado | análise de Go `path` e mapeamento de harness |
+| Ruby | Testado | análise de `shellwords` e mapeamento de harness |
+| Java | Testado | análise de classes JDK 21 e mapeamento de harness |
+| C | Testado | análise de libavutil e mapeamento de harness |
+| C# | Testado | análise de Protobuf e mapeamento de harness |
+| PHP | Testado | análise de XML_Util e mapeamento de harness |
+| Kotlin | Testado | fixtures Android e mapeamento de harness |
+| PowerShell | Testado | scripts PowerShell e mapeamento de harness |
+| Swift | Testado | análise de Package.swift e mapeamento de harness |
+
+**Verificado** significa portado ponta a ponta com código real; **Testado** significa coberto por análise e suítes de testes de harness.
 
 ## Requisitos
 

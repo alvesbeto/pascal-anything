@@ -53,6 +53,7 @@ SKILL_CMDS = [
     "doctor",
     "setup",
     "mcp",
+    "log",
 ]
 
 

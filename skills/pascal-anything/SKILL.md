@@ -1,6 +1,6 @@
 ---
 name: pascal-anything
-description: Port TypeScript/JavaScript, Python, C, Go, Ruby, Java, PHP, Rust and more to Free Pascal/Lazarus with the pascal-anything CLI, from one hot function up to a whole app rewritten as a Pascal/Lazarus app - analyze, bridge one unit at a time, record the original's behavior, port, diff and gate. Use when asked to rewrite, port or migrate code or an app to Pascal, Free Pascal, Lazarus or Object Pascal.
+description: Port TypeScript/JavaScript, Python, C, Go, Ruby, Java, PHP, Rust, Swift and more to Free Pascal/Lazarus with the pascal-anything CLI, from one hot function up to a whole app rewritten as a Pascal/Lazarus app - analyze, bridge one unit at a time, record the original's behavior, port, diff and gate. Use when asked to rewrite, port or migrate code or an app to Pascal, Free Pascal, Lazarus or Object Pascal.
 ---
 
 # Migration to Free Pascal / Lazarus with pascal-anything
@@ -11,7 +11,7 @@ goal is the whole app, and call a port done only when `gate` passes.
 **Whole app to a pure Pascal/Lazarus app** (the user wants the app rewritten in Pascal, with the
 original kept only as reference): read [whole-app.md](whole-app.md) first and follow it.
 
-Languages detected: TypeScript/JavaScript, Python, Go, Rust, PHP, Ruby, Java, Pascal. Override with
+Languages detected: TypeScript/JavaScript, Python, Go, Rust, PHP, Ruby, Java, Swift, Pascal. Override with
 `--lang`. The steps are the same everywhere; the bridge scaffolds an FPC package under
 `pascal/<name>_pas/` with `src/port.pas` stubs and a `harness.lpr` for replaying cases.
 
@@ -33,13 +33,14 @@ pascal-anything gate pascal/<unit>_pas
 
 1. `pascal-anything analyze <repo>` — ranked units, target Pascal/Lazarus.
 2. `pascal-anything bridge <repo> <unit> [--end-state replace|bindings|scaffold]` — package + `port.pas` + `TASK.md`.
-3. `pascal-anything record <crate>` — write `cases.jsonl` (fill `ok` from the original).
+3. `pascal-anything record <crate> [--sandbox]` — write `cases.jsonl` (run original; `--sandbox` enforces network/FS limits).
 4. You (the agent) implement `src/port.pas` and wire `harness.lpr` by function name.
 5. `pascal-anything build <crate>` then `pascal-anything diff <crate>`.
-6. `pascal-anything gate <crate>` — definition of done.
+6. `pascal-anything gate <crate>` — definition of done (logs result to `pascal/audit.jsonl`).
 7. `pascal-anything report <crate>` — generate reviewer report in `report/REPORT.md`.
 8. `pascal-anything enable <crate>` only after gate passes.
-9. Report to the user and **wait** before the next unit.
+9. `pascal-anything log <repo>` — inspect audit history of switches and gate runs.
+10. Report to the user and **wait** before the next unit.
 
 ## Hard rules
 

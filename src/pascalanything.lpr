@@ -55,7 +55,7 @@ begin
       Result := '';
       Exit;
     end;
-    if (S = '--json') or (S = '--whole-app') or (S = '--force') then
+    if (S = '--json') or (S = '--whole-app') or (S = '--force') or (S = '--sandbox') then
       Continue;
     if (S = '--lang') or (S = '-o') or (S = '--out') or (S = '--name') or
        (S = '--count') or (S = '--inputs') or (S = '--end-state') then
@@ -139,7 +139,7 @@ begin
           Root := '.';
         Count := StrToIntDef(OptValue('--count', '200'), 200);
         Inputs := OptValue('--inputs', '');
-        Code := CmdRecord(Root, Count, Inputs);
+        Code := CmdRecord(Root, Count, Inputs, HasFlag('--sandbox'));
       end;
     'build':
       begin
@@ -194,6 +194,13 @@ begin
         if Root = '' then
           Root := '.';
         Code := CmdReport(Root);
+      end;
+    'log':
+      begin
+        Root := NextPositional(Idx);
+        if Root = '' then
+          Root := '.';
+        Code := CmdLog(Root, HasFlag('--json'));
       end;
     'mcp':
       Code := CmdMcp;

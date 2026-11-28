@@ -14,11 +14,12 @@
       "note" : "fill after inspecting the unit"
     }
   ],
-  "recorded_at" : "2026-11-27T09:25:06",
-  "case_count" : 4,
+  "recorded_at" : "2026-11-28T14:26:19",
+  "case_count" : 10,
   "built_at" : "2026-11-27T09:25:06",
   "gate_passed" : true,
-  "gate_at" : "2026-11-27T16:25:28",
+  "gate_at" : "2026-11-28T14:28:26",
   "recorder" : "python",
-  "known_diffs" : 0
+  "known_diffs" : 0,
+  "sandboxed" : true
 }

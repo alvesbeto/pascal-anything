@@ -1,8 +1,8 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
-  "lastSeenSha": "e4669f6c7d8b1adbf2c2cef2e4a1539571c04228",
-  "lastSeenMessage": "README: doctor, a safety note, more on how it works, and a commands table",
-  "lastSeenAt": "2026-11-28T16:09:11Z",
-  "lastCheckedAt": "2026-11-28T16:20:45Z",
-  "notes": "Evaluated 14 upstream commits up to e4669f6c7d8b1adbf2c2cef2e4a1539571c04228. Ported secret refusal in record/cases.jsonl (defense-in-depth across Python script and Pascal CLI) and updated MCP initialize instructions naming all supported languages."
+  "lastSeenSha": "ffcdff7be120ec737369e17af3057d87a67c43fc",
+  "lastSeenMessage": "Swift: analyze, bridge, record, diff and gate for top-level functions (#200)",
+  "lastSeenAt": "2026-11-28T17:06:36Z",
+  "lastCheckedAt": "2026-11-28T17:28:00Z",
+  "notes": "Evaluated 3 upstream commits up to ffcdff7be120ec737369e17af3057d87a67c43fc. Ported sandboxed recording via bubblewrap/sandbox-exec (record --sandbox), append-only audit logging in pascal/audit.jsonl (gate/enable/disable) + pascal-anything log command, doctor sandbox checks, README languages status & commands tables, MCP log tool, and Swift language detection."
 }

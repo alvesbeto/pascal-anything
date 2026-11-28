@@ -14,13 +14,14 @@ function CmdAnalyze(const ARoot: string; AsJson, WholeApp: Boolean;
 function CmdBridge(const ARoot, AUnit, OutDir, PkgName: string;
   Force: Boolean; const EndState: string = 'replace'): Integer;
 function CmdRecord(const ACrate: string; Count: Integer;
-  const InputsFile: string): Integer;
+  const InputsFile: string; Sandbox: Boolean = False): Integer;
 function CmdBuild(const ACrate: string): Integer;
 function CmdDiff(const ACrate: string): Integer;
 function CmdGate(const ACrate: string): Integer;
 function CmdGo(const ARoot: string; const Workload: TStringList): Integer;
 function CmdReport(const ACrate: string): Integer;
 function CmdEnable(const ACrate: string; Enable: Boolean): Integer;
+function CmdLog(const ATarget: string; AsJson: Boolean): Integer;
 function CmdRules: Integer;
 function CmdVersion: Integer;
 function CmdHelp: Integer;
@@ -178,6 +179,7 @@ begin
     'php': Exts.Add('.php');
     'ruby': Exts.Add('.rb');
     'java': Exts.Add('.java');
+    'swift': Exts.Add('.swift');
     'pascal':
       begin
         Exts.Add('.pas'); Exts.Add('.pp'); Exts.Add('.lpr'); Exts.Add('.dpr');
@@ -186,7 +188,7 @@ begin
     begin
       Exts.Add('.ts'); Exts.Add('.js'); Exts.Add('.py'); Exts.Add('.go');
       Exts.Add('.rs'); Exts.Add('.php'); Exts.Add('.rb'); Exts.Add('.java');
-      Exts.Add('.pas');
+      Exts.Add('.swift'); Exts.Add('.pas');
     end;
   end;
 end;
@@ -243,6 +245,21 @@ begin
     Say('[ok] python: ' + Py)
   else
     Say('[warn] python — useful when recording Python apps (python3 or python)');
+{$IFDEF LINUX}
+  if Which('bwrap') <> '' then
+    Say('[ok] sandbox: ' + Which('bwrap') + ' (bubblewrap; record --sandbox can run)')
+  else
+    Say('[warn] sandbox — optional; install bubblewrap (bwrap) to run record --sandbox with network and filesystem isolation');
+{$ENDIF}
+{$IFDEF DARWIN}
+  if Which('sandbox-exec') <> '' then
+    Say('[ok] sandbox: ' + Which('sandbox-exec') + ' (sandbox-exec; record --sandbox can run)')
+  else
+    Say('[warn] sandbox — optional; sandbox-exec is missing');
+{$ENDIF}
+{$IFDEF MSWINDOWS}
+  Say('[info] sandbox — not applicable on Windows; record runs natively');
+{$ENDIF}
   if Ok then
   begin
     Say('Minimum CLI environment looks good.');
@@ -681,9 +698,9 @@ begin
 end;
 
 function CmdRecord(const ACrate: string; Count: Integer;
-  const InputsFile: string): Integer;
+  const InputsFile: string; Sandbox: Boolean = False): Integer;
 var
-  Crate, Root, UnitPath, Lang, OutPath, Script, OutS, ErrS, SecretVar: string;
+  Crate, Root, UnitPath, Lang, OutPath, Script, OutS, ErrS, SecretVar, ExeToRun: string;
   Manifest: TJSONObject;
   Cases: TStringList;
   Code: Integer;
@@ -708,28 +725,112 @@ begin
     if (LowerCase(ExtractFileExt(UnitPath)) = '.py') then
       Lang := 'python';
 
+    if Sandbox then
+    begin
+{$IFDEF LINUX}
+      if Which('bwrap') = '' then
+      begin
+        SayErr('record --sandbox requires bubblewrap (bwrap) on Linux; install bubblewrap or record without --sandbox');
+        Exit(1);
+      end;
+{$ENDIF}
+{$IFDEF DARWIN}
+      if Which('sandbox-exec') = '' then
+      begin
+        SayErr('record --sandbox requires sandbox-exec on macOS; tool missing');
+        Exit(1);
+      end;
+{$ENDIF}
+{$IFNDEF LINUX}
+{$IFNDEF DARWIN}
+      SayErr('record --sandbox runs on Linux (bubblewrap) and macOS (sandbox-exec), not on this system; record without it');
+      Exit(1);
+{$ENDIF}
+{$ENDIF}
+    end;
+
     if (Lang = 'python') and (Root <> '') and (UnitPath <> '') then
     begin
       Script := FindRecordPythonScript;
       if (Script <> '') and (FindPython <> '') then
       begin
-        SetLength(Args, 9);
-        Args[0] := Script;
-        Args[1] := '--root';
-        Args[2] := Root;
-        Args[3] := '--unit';
-        Args[4] := UnitPath;
-        Args[5] := '--out';
-        Args[6] := OutPath;
-        Args[7] := '--count';
-        Args[8] := IntToStr(Count);
-        if (InputsFile <> '') and FileExists(InputsFile) then
+        ExeToRun := FindPython;
+        if Sandbox then
         begin
-          SetLength(Args, 11);
-          Args[9] := '--inputs';
-          Args[10] := AbsolutePath(InputsFile);
+{$IFDEF LINUX}
+          ExeToRun := Which('bwrap');
+          SetLength(Args, 21);
+          Args[0] := '--ro-bind';
+          Args[1] := '/';
+          Args[2] := '/';
+          Args[3] := '--dev';
+          Args[4] := '/dev';
+          Args[5] := '--proc';
+          Args[6] := '/proc';
+          Args[7] := '--bind';
+          Args[8] := Crate;
+          Args[9] := Crate;
+          Args[10] := '--unshare-net';
+          Args[11] := '--die-with-parent';
+          Args[12] := '--chdir';
+          Args[13] := Root;
+          Args[14] := '--';
+          Args[15] := FindPython;
+          Args[16] := Script;
+          Args[17] := '--root';
+          Args[18] := Root;
+          Args[19] := '--unit';
+          Args[20] := UnitPath;
+          SetLength(Args, 25);
+          Args[21] := '--out';
+          Args[22] := OutPath;
+          Args[23] := '--count';
+          Args[24] := IntToStr(Count);
+          if (InputsFile <> '') and FileExists(InputsFile) then
+          begin
+            SetLength(Args, 27);
+            Args[25] := '--inputs';
+            Args[26] := AbsolutePath(InputsFile);
+          end;
+{$ELSE}
+          SetLength(Args, 9);
+          Args[0] := Script;
+          Args[1] := '--root';
+          Args[2] := Root;
+          Args[3] := '--unit';
+          Args[4] := UnitPath;
+          Args[5] := '--out';
+          Args[6] := OutPath;
+          Args[7] := '--count';
+          Args[8] := IntToStr(Count);
+          if (InputsFile <> '') and FileExists(InputsFile) then
+          begin
+            SetLength(Args, 11);
+            Args[9] := '--inputs';
+            Args[10] := AbsolutePath(InputsFile);
+          end;
+{$ENDIF}
+        end
+        else
+        begin
+          SetLength(Args, 9);
+          Args[0] := Script;
+          Args[1] := '--root';
+          Args[2] := Root;
+          Args[3] := '--unit';
+          Args[4] := UnitPath;
+          Args[5] := '--out';
+          Args[6] := OutPath;
+          Args[7] := '--count';
+          Args[8] := IntToStr(Count);
+          if (InputsFile <> '') and FileExists(InputsFile) then
+          begin
+            SetLength(Args, 11);
+            Args[9] := '--inputs';
+            Args[10] := AbsolutePath(InputsFile);
+          end;
         end;
-        if RunCapture(FindPython, Args, OutS, ErrS, Code, Root) and (Code = 0) then
+        if RunCapture(ExeToRun, Args, OutS, ErrS, Code, Root) and (Code = 0) then
         begin
           if FileExists(OutPath) and FileHoldsSecret(OutPath, SecretVar) then
           begin
@@ -745,11 +846,16 @@ begin
             Manifest.Strings['recorded_at'] := FormatDateTime('yyyy-mm-dd"T"hh:nn:ss', Now);
             Manifest.Integers['case_count'] := Cases.Count;
             Manifest.Strings['recorder'] := 'python';
+            Manifest.Booleans['sandboxed'] := Sandbox;
             WriteManifest(Crate, Manifest);
             if ErrS <> '' then
               Say(Trim(ErrS));
-            Say('Recording (Python original) at ' + OutPath + ' (' +
-              CountNoun(Cases.Count, 'case', 'cases') + ')');
+            if Sandbox then
+              Say('Recording (Python original, sandboxed) at ' + OutPath + ' (' +
+                CountNoun(Cases.Count, 'case', 'cases') + ')')
+            else
+              Say('Recording (Python original) at ' + OutPath + ' (' +
+                CountNoun(Cases.Count, 'case', 'cases') + ')');
             Exit(0);
           finally
             Cases.Free;
@@ -1063,10 +1169,189 @@ begin
   end;
 end;
 
+function FindAuditLogPath(const ACrateOrRepo: string): string;
+var
+  Target: string;
+begin
+  Target := AbsolutePath(ACrateOrRepo);
+  if FileExists(PathJoin(Target, AuditLogFileName)) then
+    Exit(PathJoin(Target, AuditLogFileName));
+  if FileExists(PathJoin3(Target, 'pascal', AuditLogFileName)) then
+    Exit(PathJoin3(Target, 'pascal', AuditLogFileName));
+  if FileExists(PathJoin3(Target, '..', AuditLogFileName)) then
+    Exit(PathJoin3(Target, '..', AuditLogFileName));
+  if FileExists(PathJoin(ExtractFileDir(Target), AuditLogFileName)) then
+    Exit(PathJoin(ExtractFileDir(Target), AuditLogFileName));
+  if DirectoryExists(PathJoin(Target, 'pascal')) then
+    Exit(PathJoin3(Target, 'pascal', AuditLogFileName));
+  if (ExtractFileName(ExtractFileDir(Target)) = 'pascal') then
+    Exit(PathJoin(ExtractFileDir(Target), AuditLogFileName));
+  Result := PathJoin3(Target, 'pascal', AuditLogFileName);
+end;
+
+procedure AppendAuditEntry(const ACrateOrRepo: string; const ACommand, AChange, AUnit, APkg: string;
+  APassed: Boolean; AChecksPassed, ATotalChecks: Integer;
+  AMatched, ATotalCases: Integer; Forced: Boolean = False);
+var
+  LogPath, CommitHash, Line: string;
+  Entry, GateObj, CasesObj: TJSONObject;
+  LogFile: TextFile;
+begin
+  LogPath := FindAuditLogPath(ACrateOrRepo);
+  EnsureDir(ExtractFileDir(LogPath));
+  CommitHash := GetGitCommit(ExtractFileDir(ExtractFileDir(LogPath)));
+  if CommitHash = '' then
+    CommitHash := GetGitCommit(ExtractFileDir(LogPath));
+
+  Entry := TJSONObject.Create;
+  try
+    Entry.Add('time', IsoUtcTimestamp);
+    Entry.Add('command', ACommand);
+    Entry.Add('change', AChange);
+    if AUnit <> '' then
+      Entry.Add('unit', AUnit);
+    if APkg <> '' then
+      Entry.Add('package', APkg);
+
+    if ACommand = 'gate' then
+    begin
+      GateObj := TJSONObject.Create;
+      GateObj.Add('passed', APassed);
+      GateObj.Add('checks_passed', AChecksPassed);
+      GateObj.Add('checks', ATotalChecks);
+      Entry.Add('gate', GateObj);
+
+      if ATotalCases > 0 then
+      begin
+        CasesObj := TJSONObject.Create;
+        CasesObj.Add('matched', AMatched);
+        CasesObj.Add('total', ATotalCases);
+        Entry.Add('cases', CasesObj);
+      end;
+    end
+    else if ACommand = 'enable' then
+    begin
+      Entry.Add('forced', Forced);
+      if ATotalCases > 0 then
+      begin
+        CasesObj := TJSONObject.Create;
+        CasesObj.Add('matched', AMatched);
+        CasesObj.Add('total', ATotalCases);
+        Entry.Add('cases', CasesObj);
+      end;
+    end;
+
+    Entry.Add('version', AppVersion);
+    if CommitHash <> '' then
+      Entry.Add('commit', CommitHash);
+
+    Line := Entry.AsJSON;
+  finally
+    Entry.Free;
+  end;
+
+  try
+    AssignFile(LogFile, LogPath);
+    if FileExists(LogPath) then
+      Append(LogFile)
+    else
+      Rewrite(LogFile);
+    WriteLn(LogFile, Line);
+    CloseFile(LogFile);
+  except
+    on E: Exception do
+      SayErr('warning: could not write audit log entry to ' + LogPath + ': ' + E.Message);
+  end;
+end;
+
+function CmdLog(const ATarget: string; AsJson: Boolean): Integer;
+var
+  LogPath, Line, TimeStr, CmdStr, ChangeStr, UnitStr, PkgStr, CommitStr, Detail: string;
+  LogList: TStringList;
+  I: Integer;
+  Data: TJSONData;
+  Obj, GateObj, CasesObj: TJSONObject;
+begin
+  LogPath := FindAuditLogPath(ATarget);
+  if not FileExists(LogPath) then
+  begin
+    Say('No audit log entries found in ' + LogPath);
+    Exit(0);
+  end;
+
+  LogList := TStringList.Create;
+  try
+    LogList.LoadFromFile(LogPath);
+    if AsJson then
+    begin
+      for I := 0 to LogList.Count - 1 do
+        if Trim(LogList[I]) <> '' then
+          Say(LogList[I]);
+      Exit(0);
+    end;
+
+    Say('Audit log (' + LogPath + '): ' + CountNoun(LogList.Count, 'entry', 'entries'));
+    for I := 0 to LogList.Count - 1 do
+    begin
+      Line := Trim(LogList[I]);
+      if Line = '' then
+        Continue;
+      Data := nil;
+      try
+        Data := GetJSON(Line);
+        if (Data <> nil) and (Data is TJSONObject) then
+        begin
+          Obj := TJSONObject(Data);
+          TimeStr := JsonStr(Obj, 'time', '-');
+          CmdStr := JsonStr(Obj, 'command', '-');
+          ChangeStr := JsonStr(Obj, 'change', '-');
+          UnitStr := JsonStr(Obj, 'unit', '');
+          PkgStr := JsonStr(Obj, 'package', '');
+          CommitStr := JsonStr(Obj, 'commit', '');
+
+          Detail := '';
+          GateObj := Obj.FindPath('gate') as TJSONObject;
+          if GateObj <> nil then
+          begin
+            if JsonBool(GateObj, 'passed', False) then
+              Detail := Format('GATE PASS (%d/%d checks)', [JsonInt(GateObj, 'checks_passed', 0), JsonInt(GateObj, 'checks', 0)])
+            else
+              Detail := Format('GATE FAIL (%d/%d checks)', [JsonInt(GateObj, 'checks_passed', 0), JsonInt(GateObj, 'checks', 0)]);
+          end;
+
+          CasesObj := Obj.FindPath('cases') as TJSONObject;
+          if CasesObj <> nil then
+          begin
+            if Detail <> '' then
+              Detail := Detail + ', ';
+            Detail := Detail + Format('%d/%d cases match', [JsonInt(CasesObj, 'matched', 0), JsonInt(CasesObj, 'total', 0)]);
+          end;
+
+          if JsonBool(Obj, 'forced', False) then
+            Detail := Detail + ' [FORCED]';
+
+          if CommitStr <> '' then
+            CommitStr := ' [' + CommitStr + ']';
+
+          Say(Format('%-20s  %-8s %-8s  %-15s %-15s  %s%s',
+            [TimeStr, CmdStr, ChangeStr, UnitStr, PkgStr, Detail, CommitStr]));
+        end
+        else
+          Say(Line);
+      finally
+        Data.Free;
+      end;
+    end;
+    Result := 0;
+  finally
+    LogList.Free;
+  end;
+end;
+
 function CmdGate(const ACrate: string): Integer;
 var
-  Crate: string;
-  Failures: Integer;
+  Crate, UnitName, PkgName: string;
+  Failures, TotalChecks: Integer;
   Manifest: TJSONObject;
   PortPath, CasesPath: string;
   PortSrc: string;
@@ -1076,16 +1361,19 @@ var
 begin
   Crate := AbsolutePath(ACrate);
   Failures := 0;
+  TotalChecks := 0;
   Matched := 0;
   Total := 0;
   Accepted := 0;
   Mismatches := 0;
   Say('gate ' + Crate);
 
+  Inc(TotalChecks);
   GateCheck('manifest', FileExists(PathJoin(Crate, ManifestFileName)),
     ManifestFileName, 'pascal-anything bridge ...', Failures);
 
   PortPath := PathJoin3(Crate, 'src', 'port.pas');
+  Inc(TotalChecks);
   GateCheck('port.pas', FileExists(PortPath), PortPath,
     'fill in src/port.pas', Failures);
 
@@ -1093,14 +1381,17 @@ begin
   begin
     PortSrc := ReadTextFile(PortPath);
     HasTodo := (Pos('TODO', PortSrc) > 0);
+    Inc(TotalChecks);
     GateCheck('ported', not HasTodo, 'no TODO markers in port.pas',
       'implement remaining stubbed functions', Failures);
   end;
 
   CasesPath := PathJoin(Crate, CasesFileName);
+  Inc(TotalChecks);
   GateCheck('recording', FileExists(CasesPath), CasesFileName,
     'pascal-anything record ' + Crate, Failures);
 
+  Inc(TotalChecks);
   GateCheck('build',
     ResolveBinary(PathJoin3(Crate, 'bin', 'harness')) <> '',
     'harness binary', 'pascal-anything build ' + Crate, Failures);
@@ -1108,6 +1399,7 @@ begin
   if FileExists(CasesPath) and
      (ResolveBinary(PathJoin3(Crate, 'bin', 'harness')) <> '') then
   begin
+    Inc(TotalChecks);
     if CmdDiffInternal(Crate, Matched, Total, Accepted, Mismatches) = 0 then
     begin
       BaselineKnown := 0;
@@ -1136,8 +1428,12 @@ begin
         'pascal-anything diff ' + Crate, Failures);
   end;
 
+  UnitName := '';
+  PkgName := ExtractFileName(Crate);
   if LoadManifest(Crate, Manifest) then
   try
+    UnitName := JsonStr(Manifest, 'unit', '');
+    PkgName := JsonStr(Manifest, 'package', ExtractFileName(Crate));
     Manifest.Booleans['gate_passed'] := Failures = 0;
     Manifest.Strings['gate_at'] := FormatDateTime('yyyy-mm-dd"T"hh:nn:ss', Now);
     if Failures = 0 then
@@ -1146,6 +1442,9 @@ begin
   finally
     Manifest.Free;
   end;
+
+  AppendAuditEntry(Crate, 'gate', 'gate', UnitName, PkgName,
+    Failures = 0, TotalChecks - Failures, TotalChecks, Matched, Total);
 
   if Failures = 0 then
   begin
@@ -1320,8 +1619,9 @@ end;
 
 function CmdEnable(const ACrate: string; Enable: Boolean): Integer;
 var
-  Crate: string;
+  Crate, UnitName, PkgName: string;
   Manifest: TJSONObject;
+  CaseCount: Integer;
 begin
   Crate := AbsolutePath(ACrate);
   if not LoadManifest(Crate, Manifest) then
@@ -1336,11 +1636,20 @@ begin
       Exit(1);
     end;
     Manifest.Booleans['enabled'] := Enable;
+    UnitName := JsonStr(Manifest, 'unit', '');
+    PkgName := JsonStr(Manifest, 'package', ExtractFileName(Crate));
+    CaseCount := JsonInt(Manifest, 'case_count', 0);
     WriteManifest(Crate, Manifest);
     if Enable then
-      Say('enabled')
+    begin
+      AppendAuditEntry(Crate, 'enable', 'on', UnitName, PkgName, True, 0, 0, CaseCount, CaseCount, False);
+      Say('enabled');
+    end
     else
+    begin
+      AppendAuditEntry(Crate, 'disable', 'off', UnitName, PkgName, True, 0, 0, 0, 0, False);
       Say('disabled');
+    end;
     Result := 0;
   finally
     Manifest.Free;
@@ -1373,17 +1682,18 @@ begin
   Say('Usage: pascal-anything <command> [options]');
   Say('');
   Say('Commands:');
-  Say('  doctor                         check fpc/lazbuild/runtimes');
+  Say('  doctor                         check fpc/lazbuild/runtimes/sandbox');
   Say('  setup [repo]                   install skill + MCP snippet for agents');
   Say('  analyze [root] [--json] [--whole-app] [--lang L] [-o file]');
   Say('  bridge <root> <unit> [--out DIR] [--name NAME] [--end-state S] [--force]');
-  Say('  record [crate] [--count N] [--inputs file.jsonl]');
+  Say('  record [crate] [--count N] [--inputs file.jsonl] [--sandbox]');
   Say('  build [crate]');
   Say('  diff [crate]');
   Say('  gate [crate]');
   Say('  go [root] [-- cmd...]');
   Say('  enable|disable [crate]');
   Say('  report [crate]');
+  Say('  log [repo] [--json]            show audit log of switches and gate results');
   Say('  rules');
   Say('  mcp                            MCP stdio server (JSON-RPC)');
   Say('  version | help');

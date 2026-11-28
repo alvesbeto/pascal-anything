@@ -1,4 +1,10 @@
-{"fn": "slugify", "args": ["Hello, Pascal!"], "ok": "hello-pascal"}
-{"fn": "slugify", "args": ["  Foo   Bar  "], "ok": "foo-bar"}
-{"fn": "slugify", "args": ["Already-ok"], "ok": "already-ok"}
+{"fn": "slugify", "args": [""], "ok": ""}
+{"fn": "slugify", "args": [" "], "ok": ""}
+{"fn": "slugify", "args": ["a"], "ok": "a"}
+{"fn": "slugify", "args": ["Hello, World!"], "ok": "hello-world"}
+{"fn": "slugify", "args": ["café"], "ok": "caf"}
+{"fn": "slugify", "args": ["😀"], "ok": ""}
+{"fn": "slugify", "args": ["TAB\tline"], "ok": "tab-line"}
+{"fn": "slugify", "args": ["already-ok"], "ok": "already-ok"}
+{"fn": "slugify", "args": ["  padded  "], "ok": "padded"}
 {"fn": "slugify", "args": [""], "ok": ""}

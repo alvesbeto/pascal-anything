@@ -93,6 +93,34 @@ begin
   Result := Schema;
 end;
 
+function BoolProp(Schema: TJSONObject; const Name, Desc: string; Required: Boolean): TJSONObject;
+var
+  Props, Prop: TJSONObject;
+  Req: TJSONArray;
+begin
+  Props := TJSONObject(Schema.Find('properties'));
+  if Props = nil then
+  begin
+    Props := TJSONObject.Create;
+    Schema.Add('properties', Props);
+  end;
+  Prop := TJSONObject.Create;
+  Prop.Add('type', 'boolean');
+  Prop.Add('description', Desc);
+  Props.Add(Name, Prop);
+  if Required then
+  begin
+    Req := TJSONArray(Schema.Find('required'));
+    if Req = nil then
+    begin
+      Req := TJSONArray.Create;
+      Schema.Add('required', Req);
+    end;
+    Req.Add(Name);
+  end;
+  Result := Schema;
+end;
+
 function EmptySchema: TJSONObject;
 begin
   Result := TJSONObject.Create;
@@ -124,11 +152,17 @@ begin
   S := EmptySchema;
   StringProp(S, 'crate', 'Bridge crate folder', True);
   StringProp(S, 'inputs', 'Optional JSONL of cases', False);
+  BoolProp(S, 'sandbox', 'Run original in sandbox (bubblewrap on Linux, sandbox-exec on macOS)', False);
   Result.Add(ToolDef('record', 'Record original behavior into cases.jsonl', S));
 
   Result.Add(ToolDef('build', 'Compile harness with fpc', CrateSchema));
   Result.Add(ToolDef('diff', 'Replay cases against Pascal harness', CrateSchema));
   Result.Add(ToolDef('gate', 'Definition of done for one port', CrateSchema));
+
+  S := EmptySchema;
+  StringProp(S, 'repo', 'Repository root or bridge crate folder', True);
+  Result.Add(ToolDef('log', 'Read the audit log of every gate, enable and disable', S));
+
   Result.Add(ToolDef('doctor', 'Check toolchains', EmptySchema));
   Result.Add(ToolDef('rules', 'Porting rules', EmptySchema));
 end;
@@ -185,10 +219,12 @@ begin
       'analyze': Code := CmdAnalyze(Root, False, False, '', '');
       'bridge': Code := CmdBridge(ArgStr(Args, 'root', ''), UnitId, '', '', False,
         ArgStr(Args, 'end_state', 'replace'));
-      'record': Code := CmdRecord(Crate, 50, Inputs);
+      'record': Code := CmdRecord(Crate, 50, Inputs,
+        (Args <> nil) and (Args.Find('sandbox') <> nil) and Args.Booleans['sandbox']);
       'build': Code := CmdBuild(Crate);
       'diff': Code := CmdDiff(Crate);
       'gate': Code := CmdGate(Crate);
+      'log': Code := CmdLog(ArgStr(Args, 'repo', Root), False);
     else
       Code := 1;
       Say('unknown tool: ' + Name);
@@ -231,8 +267,8 @@ begin
     ResultObj.Add('capabilities', Caps);
     ResultObj.Add('serverInfo', ServerInfo);
     ResultObj.Add('instructions',
-      'Rewrite TypeScript/JavaScript, Python, C, Go, Ruby, Java, Kotlin, PHP, C# or ' +
-      'PowerShell apps in Free Pascal/Lazarus, one verified piece at a time. Loop per unit: ' +
+      'Rewrite TypeScript/JavaScript, Python, C, Go, Ruby, Java, Kotlin, PHP, C#, ' +
+      'PowerShell or Swift apps in Free Pascal/Lazarus, one verified piece at a time. Loop per unit: ' +
       'analyze -> bridge -> record -> (port src/port.pas) -> build -> diff -> gate. ' +
       'Never mark a port done before gate passes. Prefer official RTL/FCL and LCL.');
     Exit(OkResult(Id, ResultObj));

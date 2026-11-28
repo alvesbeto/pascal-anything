@@ -9,13 +9,14 @@ uses
 
 const
   AppName = 'pascal-anything';
-  AppVersion = '0.3.5';
+  AppVersion = '0.3.8';
   SchemaBridge = 'pascal-anything/bridge@1';
   SchemaAnalyze = 'pascal-anything/analyze@1';
   CasesFileName = 'cases.jsonl';
   ManifestFileName = 'pascal-anything.json';
   KnownDiffsFileName = 'known-diffs.jsonl';
   TaskFileName = 'TASK.md';
+  AuditLogFileName = 'audit.jsonl';
 
 function AbsolutePath(const APath: string): string;
 function PathJoin(const A, B: string): string;
@@ -49,8 +50,13 @@ function FindPython: string;
 function HostPlatform: string;
 function Pluralize(Count: Integer; const SingularNoun, PluralNoun: string): string;
 function CountNoun(Count: Integer; const SingularNoun, PluralNoun: string): string;
+function IsoUtcTimestamp: string;
+function GetGitCommit(const ADir: string): string;
 
 implementation
+
+uses
+  DateUtils;
 
 threadvar
   CaptureBuf: TStringList;
@@ -483,6 +489,8 @@ begin
      FileExists(PathJoin(ARoot, 'build.gradle')) or
      FileExists(PathJoin(ARoot, 'build.gradle.kts')) then
     Exit('java');
+  if FileExists(PathJoin(ARoot, 'Package.swift')) or HasExt(ARoot, '.swift') then
+    Exit('swift');
   if HasPasSources(ARoot) or FileExists(PathJoin(ARoot, 'pascal-anything.json')) then
     Exit('pascal');
   Result := 'unknown';
@@ -499,6 +507,21 @@ end;
 function CountNoun(Count: Integer; const SingularNoun, PluralNoun: string): string;
 begin
   Result := IntToStr(Count) + ' ' + Pluralize(Count, SingularNoun, PluralNoun);
+end;
+
+function IsoUtcTimestamp: string;
+begin
+  Result := FormatDateTime('yyyy-mm-dd"T"hh:nn:ss"Z"', LocalTimeToUniversal(Now));
+end;
+
+function GetGitCommit(const ADir: string): string;
+var
+  OutS, ErrS: string;
+  Code: Integer;
+begin
+  Result := '';
+  if RunCapture('git', ['-C', ADir, 'rev-parse', '--short', 'HEAD'], OutS, ErrS, Code) and (Code = 0) then
+    Result := Trim(OutS);
 end;
 
 end.
