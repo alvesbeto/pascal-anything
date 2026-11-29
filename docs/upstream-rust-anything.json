@@ -1,8 +1,8 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
-  "lastSeenSha": "66a9df0679659f7b812366a16941ba2bfd8f0ec3",
-  "lastSeenMessage": "fix(java): keep a method that reads the clock or the default locale (#1036)",
-  "lastSeenAt": "2026-11-29T09:35:42Z",
-  "lastCheckedAt": "2026-11-29T10:17:18Z",
-  "notes": "Evaluated commit 66a9df0679659f7b812366a16941ba2bfd8f0ec3 (SKIP — Java tree-sitter AST extraction of environment/clock reads in rust-anything). Previous sync evaluated 26 upstream commits up to 4c809cc2c21718d8775b476a8bc9b4350a0c6f7d."
+  "lastSeenSha": "42c34da7ae58420ddb8390d9745da3757b92b328",
+  "lastSeenMessage": "fix(java): keep a function that reads a singleton or a static field, and its callers (#1038)",
+  "lastSeenAt": "2026-11-29T10:52:53Z",
+  "lastCheckedAt": "2026-11-29T11:16:15Z",
+  "notes": "Evaluated commit 42c34da7ae58420ddb8390d9745da3757b92b328 (SKIP — Java/Kotlin JNI bridge keeping functions reading singletons/static fields in rust-anything). Previous sync evaluated commit 66a9df0679659f7b812366a16941ba2bfd8f0ec3."
 }
