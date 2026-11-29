@@ -1,8 +1,8 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
-  "lastSeenSha": "dc4c36dec6c1c18d4f8174df5dc2d1d12a286bfc",
-  "lastSeenMessage": "fix(mcp): check diff's float_tolerance before it builds or replays (#998)",
-  "lastSeenAt": "2026-11-29T05:56:12Z",
-  "lastCheckedAt": "2026-11-29T06:25:00Z",
-  "notes": "Evaluated 2 upstream commits up to dc4c36dec6c1c18d4f8174df5dc2d1d12a286bfc. Ported early float_tolerance range validation for diff before build/replay with invalid_arguments MCP classification (#998), added --float-tolerance to CLI and JSON tolerance diff matching, and classified invalid argument types and values (kind, end_state, lang, timeout) as invalid_arguments with retryable: false (#988)."
+  "lastSeenSha": "919cb4a6f2e2bf1ef20368c7dd02aac289fbb5c4",
+  "lastSeenMessage": "fix(gate): start the clippy detail at the error, not at the build summary (#1006)",
+  "lastSeenAt": "2026-11-29T08:15:17Z",
+  "lastCheckedAt": "2026-11-29T08:23:00Z",
+  "notes": "Evaluated 7 upstream commits up to 919cb4a6f2e2bf1ef20368c7dd02aac289fbb5c4. Ported setup idempotent reporting (say 'pascal-anything is already set up' and omit restart hint when no files change, #1001), adapted enable/disable idempotent reporting ('<crate> was already on/off; nothing changed' and 'switched on/off (it was already on/off)' in audit log, #1002). Skipped Android device MCP check (#987), fuzz empty cases message (#1000), repeated --agent CLI flags (#999), Ruby shadow module indent (#1003), and cargo clippy detail positioning (#1006)."
 }

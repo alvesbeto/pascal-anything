@@ -281,8 +281,19 @@ end;
 function CmdSetup(const ARoot: string): Integer;
 var
   Home, AgentsDir, SkillDir, ClaudeDir: string;
-  SkillSrc: string;
+  SkillSrc, SkillMdDest, WholeAppDest, McpDest: string;
+  SkillMdContent, WholeAppContent: string;
   SelfBin, McpJson: string;
+  Changed: Boolean;
+
+  procedure MaybeWrite(const APath, AContent: string);
+  begin
+    if FileExists(APath) and (Trim(ReadTextFile(APath)) = Trim(AContent)) then
+      Exit;
+    WriteTextFile(APath, AContent);
+    Changed := True;
+  end;
+
 begin
   Home := UserHomeDir;
   SelfBin := Which(AppName);
@@ -291,22 +302,31 @@ begin
   if SelfBin = '' then
     SelfBin := AbsolutePath(ParamStr(0));
 
+  Changed := False;
   AgentsDir := PathJoin(Home, '.agents');
   SkillDir := PathJoin3(AgentsDir, 'skills', AppName);
   EnsureDir(SkillDir);
   SkillSrc := PathJoin3(ARoot, 'skills', AppName);
   if DirectoryExists(SkillSrc) then
   begin
+    SkillMdDest := PathJoin(SkillDir, 'SKILL.md');
+    WholeAppDest := PathJoin(SkillDir, 'whole-app.md');
     if FileExists(PathJoin(SkillSrc, 'SKILL.md')) then
-      WriteTextFile(PathJoin(SkillDir, 'SKILL.md'),
-        ReadTextFile(PathJoin(SkillSrc, 'SKILL.md')));
+    begin
+      SkillMdContent := ReadTextFile(PathJoin(SkillSrc, 'SKILL.md'));
+      MaybeWrite(SkillMdDest, SkillMdContent);
+    end;
     if FileExists(PathJoin(SkillSrc, 'whole-app.md')) then
-      WriteTextFile(PathJoin(SkillDir, 'whole-app.md'),
-        ReadTextFile(PathJoin(SkillSrc, 'whole-app.md')));
-    Say('Skill installed at ' + SkillDir);
+    begin
+      WholeAppContent := ReadTextFile(PathJoin(SkillSrc, 'whole-app.md'));
+      MaybeWrite(WholeAppDest, WholeAppContent);
+    end;
+    if Changed then
+      Say('Skill installed at ' + SkillDir);
   end
   else
     SayErr('skills/' + AppName + ' not found under ' + ARoot);
+
   ClaudeDir := PathJoin(Home, '.claude');
   EnsureDir(ClaudeDir);
   McpJson :=
@@ -318,10 +338,17 @@ begin
     '    }' + LineEnding +
     '  }' + LineEnding +
     '}' + LineEnding;
-  WriteTextFile(PathJoin(ClaudeDir, 'pascal-anything.mcp.json'), McpJson);
-  Say('MCP snippet written to ' + PathJoin(ClaudeDir, 'pascal-anything.mcp.json'));
-  Say('Merge into Claude Code, Cursor, OpenCode or Gemini CLI MCP config if needed. Binary: ' + SelfBin);
-  Say('Restart the agent after setup.');
+  McpDest := PathJoin(ClaudeDir, 'pascal-anything.mcp.json');
+  MaybeWrite(McpDest, McpJson);
+
+  if not Changed then
+    Say('pascal-anything is already set up')
+  else
+  begin
+    Say('MCP snippet written to ' + McpDest);
+    Say('Merge into Claude Code, Cursor, OpenCode or Gemini CLI MCP config if needed. Binary: ' + SelfBin);
+    Say('Restart the agent after setup.');
+  end;
   Result := 0;
 end;
 
@@ -1292,7 +1319,7 @@ end;
 
 procedure AppendAuditEntry(const ACrateOrRepo: string; const ACommand, AChange, AUnit, APkg: string;
   APassed: Boolean; AChecksPassed, ATotalChecks: Integer;
-  AMatched, ATotalCases: Integer; Forced: Boolean = False);
+  AMatched, ATotalCases: Integer; Forced: Boolean = False; Already: Boolean = False);
 var
   LogPath, CommitHash, Line: string;
   Entry, GateObj, CasesObj: TJSONObject;
@@ -1330,9 +1357,11 @@ begin
         Entry.Add('cases', CasesObj);
       end;
     end
-    else if ACommand = 'enable' then
+    else if (ACommand = 'enable') or (ACommand = 'disable') then
     begin
       Entry.Add('forced', Forced);
+      if Already then
+        Entry.Add('already', True);
       if ATotalCases > 0 then
       begin
         CasesObj := TJSONObject.Create;
@@ -1422,6 +1451,20 @@ begin
               ChangeStr := 'lifted to pure Pascal (' + CountNoun(TJSONArray(Obj.Find('units')).Count, 'unit', 'units') + ')'
             else
               ChangeStr := 'lifted to pure Pascal (1 unit)';
+          end
+          else if ChangeStr = 'on' then
+          begin
+            if JsonBool(Obj, 'already', False) then
+              ChangeStr := 'switched on (it was already on)'
+            else
+              ChangeStr := 'switched on';
+          end
+          else if ChangeStr = 'off' then
+          begin
+            if JsonBool(Obj, 'already', False) then
+              ChangeStr := 'switched off (it was already off)'
+            else
+              ChangeStr := 'switched off';
           end;
 
           Detail := '';
@@ -1747,6 +1790,7 @@ var
   Crate, UnitName, PkgName: string;
   Manifest: TJSONObject;
   CaseCount: Integer;
+  WasEnabled: Boolean;
 begin
   Crate := AbsolutePath(ACrate);
   if not LoadManifest(Crate, Manifest) then
@@ -1755,24 +1799,40 @@ begin
     Exit(1);
   end;
   try
+    WasEnabled := JsonBool(Manifest, 'enabled', False);
+    UnitName := JsonStr(Manifest, 'unit', '');
+    PkgName := JsonStr(Manifest, 'package', ExtractFileName(Crate));
+    CaseCount := JsonInt(Manifest, 'case_count', 0);
+
+    if Enable and WasEnabled then
+    begin
+      Say(PkgName + ' was already on; nothing changed');
+      AppendAuditEntry(Crate, 'enable', 'on', UnitName, PkgName, True, 0, 0, CaseCount, CaseCount, False, True);
+      Exit(0);
+    end;
+
+    if (not Enable) and (not WasEnabled) then
+    begin
+      Say(PkgName + ' was already off; nothing changed');
+      AppendAuditEntry(Crate, 'disable', 'off', UnitName, PkgName, True, 0, 0, 0, 0, False, True);
+      Exit(0);
+    end;
+
     if Enable and (not JsonBool(Manifest, 'gate_passed', False)) then
     begin
       SayErr('gate has not passed — enable refused');
       Exit(1);
     end;
     Manifest.Booleans['enabled'] := Enable;
-    UnitName := JsonStr(Manifest, 'unit', '');
-    PkgName := JsonStr(Manifest, 'package', ExtractFileName(Crate));
-    CaseCount := JsonInt(Manifest, 'case_count', 0);
     WriteManifest(Crate, Manifest);
     if Enable then
     begin
-      AppendAuditEntry(Crate, 'enable', 'on', UnitName, PkgName, True, 0, 0, CaseCount, CaseCount, False);
+      AppendAuditEntry(Crate, 'enable', 'on', UnitName, PkgName, True, 0, 0, CaseCount, CaseCount, False, False);
       Say('enabled');
     end
     else
     begin
-      AppendAuditEntry(Crate, 'disable', 'off', UnitName, PkgName, True, 0, 0, 0, 0, False);
+      AppendAuditEntry(Crate, 'disable', 'off', UnitName, PkgName, True, 0, 0, 0, 0, False, False);
       Say('disabled');
     end;
     Result := 0;
