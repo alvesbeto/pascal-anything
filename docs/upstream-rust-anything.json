@@ -1,8 +1,8 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
-  "lastSeenSha": "4c809cc2c21718d8775b476a8bc9b4350a0c6f7d",
-  "lastSeenMessage": "feat: steadier --json for tools (schema, time, port version, saved results, errors as JSON) (#953)",
-  "lastSeenAt": "2026-11-29T09:00:13Z",
-  "lastCheckedAt": "2026-11-29T09:22:45Z",
-  "notes": "Evaluated 26 upstream commits up to 4c809cc2c21718d8775b476a8bc9b4350a0c6f7d. Ported BOM skipping for inputs and known-diffs (#1023) and inputs 'fn'/'args' validation with unit exports reporting (#1011); adapted card report non-switchable status for bindings units (#1009), MCP tool list documentation in SKILL.md (#1017), and machine-readable schema inspection via --version --json (#953). Skipped Rust-specific crates, napi/serde codegen, cargo/clippy checks, Ruby shadow fixes, and Rust analyze perf optimizations."
+  "lastSeenSha": "66a9df0679659f7b812366a16941ba2bfd8f0ec3",
+  "lastSeenMessage": "fix(java): keep a method that reads the clock or the default locale (#1036)",
+  "lastSeenAt": "2026-11-29T09:35:42Z",
+  "lastCheckedAt": "2026-11-29T10:17:18Z",
+  "notes": "Evaluated commit 66a9df0679659f7b812366a16941ba2bfd8f0ec3 (SKIP — Java tree-sitter AST extraction of environment/clock reads in rust-anything). Previous sync evaluated 26 upstream commits up to 4c809cc2c21718d8775b476a8bc9b4350a0c6f7d."
 }
