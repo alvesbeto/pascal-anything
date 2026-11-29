@@ -58,7 +58,8 @@ begin
     if (S = '--json') or (S = '--whole-app') or (S = '--force') or (S = '--sandbox') then
       Continue;
     if (S = '--lang') or (S = '-o') or (S = '--out') or (S = '--name') or
-       (S = '--count') or (S = '--inputs') or (S = '--end-state') or (S = '--add') then
+       (S = '--count') or (S = '--inputs') or (S = '--end-state') or (S = '--add') or
+       (S = '--float-tolerance') then
     begin
       Inc(Idx); { skip value }
       Continue;
@@ -72,7 +73,8 @@ end;
 var
   Cmd: string;
   Idx: Integer;
-  Root, UnitId, OutDir, Name, Lang, OutFile, Inputs: string;
+  Root, UnitId, OutDir, Name, Lang, OutFile, Inputs, TolStr: string;
+  FloatTol: Double;
   Count: Integer;
   Workload: TStringList;
   Code: Integer;
@@ -156,7 +158,18 @@ begin
         Root := NextPositional(Idx);
         if Root = '' then
           Root := '.';
-        Code := CmdDiff(Root);
+        TolStr := OptValue('--float-tolerance', '');
+        FloatTol := 0.0;
+        if TolStr <> '' then
+        begin
+          Val(TolStr, FloatTol, Code);
+          if (Code <> 0) or (FloatTol < 0.0) or (FloatTol >= 1.0) then
+          begin
+            SayErr('--float-tolerance must be at least 0 and below 1 (e.g. 1e-9), not ' + TolStr);
+            Halt(1);
+          end;
+        end;
+        Code := CmdDiff(Root, FloatTol);
       end;
     'gate':
       begin

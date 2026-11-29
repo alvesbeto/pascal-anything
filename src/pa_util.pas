@@ -9,7 +9,7 @@ uses
 
 const
   AppName = 'pascal-anything';
-  AppVersion = '0.3.13';
+  AppVersion = '0.3.14';
   SchemaBridge = 'pascal-anything/bridge@1';
   SchemaAnalyze = 'pascal-anything/analyze@1';
   CasesFileName = 'cases.jsonl';
@@ -57,6 +57,8 @@ function IsoUtcTimestamp: string;
 function GetGitCommit(const ADir: string): string;
 function ShellQuote(const S: string): string;
 function CliRootArg(const ARoot: string): string;
+function NearFloat(A, B, Tolerance: Double): Boolean;
+function CheckFloatTolerance(Tolerance: Double; out ErrMsg: string): Boolean;
 
 implementation
 
@@ -575,6 +577,29 @@ begin
     Result := ''
   else
     Result := ' ' + ShellQuote(ARoot);
+end;
+
+function NearFloat(A, B, Tolerance: Double): Boolean;
+var
+  MaxMag: Double;
+begin
+  MaxMag := Abs(A);
+  if Abs(B) > MaxMag then
+    MaxMag := Abs(B);
+  if MaxMag < 1.0 then
+    MaxMag := 1.0;
+  Result := Abs(A - B) <= Tolerance * MaxMag;
+end;
+
+function CheckFloatTolerance(Tolerance: Double; out ErrMsg: string): Boolean;
+begin
+  if (Tolerance < 0.0) or (Tolerance >= 1.0) then
+  begin
+    ErrMsg := '--float-tolerance must be at least 0 and below 1 (e.g. 1e-9), not ' + FloatToStr(Tolerance);
+    Exit(False);
+  end;
+  ErrMsg := '';
+  Result := True;
 end;
 
 end.

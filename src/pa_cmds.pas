@@ -16,7 +16,7 @@ function CmdBridge(const ARoot, AUnit, OutDir, PkgName: string;
 function CmdRecord(const ACrate: string; Count: Integer;
   const InputsFile: string; Sandbox: Boolean = False): Integer;
 function CmdBuild(const ACrate: string): Integer;
-function CmdDiff(const ACrate: string): Integer;
+function CmdDiff(const ACrate: string; FloatTolerance: Double = 0.0): Integer;
 function CmdGate(const ACrate: string): Integer;
 function CmdGo(const ARoot: string; const Workload: TStringList): Integer;
 function CmdReport(const ACrate: string): Integer;
@@ -1052,7 +1052,60 @@ begin
   end;
 end;
 
-function CmdDiffInternal(const ACrate: string; out Matched, Total, Accepted, Mismatch: Integer): Integer;
+function JsonValuesClose(Expected, Actual: TJSONData; Tolerance: Double): Boolean;
+var
+  I: Integer;
+  EArr, AArr: TJSONArray;
+  EObj, AObj: TJSONObject;
+  Key: string;
+  ValA: TJSONData;
+begin
+  if (Expected = nil) and (Actual = nil) then
+    Exit(True);
+  if (Expected = nil) or (Actual = nil) then
+    Exit(False);
+
+  if (Expected.JSONType = jtNumber) and (Actual.JSONType = jtNumber) then
+  begin
+    if Expected.AsJSON = Actual.AsJSON then
+      Exit(True);
+    Exit(NearFloat(Expected.AsFloat, Actual.AsFloat, Tolerance));
+  end;
+
+  if (Expected.JSONType = jtArray) and (Actual.JSONType = jtArray) then
+  begin
+    EArr := TJSONArray(Expected);
+    AArr := TJSONArray(Actual);
+    if EArr.Count <> AArr.Count then
+      Exit(False);
+    for I := 0 to EArr.Count - 1 do
+      if not JsonValuesClose(EArr[I], AArr[I], Tolerance) then
+        Exit(False);
+    Exit(True);
+  end;
+
+  if (Expected.JSONType = jtObject) and (Actual.JSONType = jtObject) then
+  begin
+    EObj := TJSONObject(Expected);
+    AObj := TJSONObject(Actual);
+    if EObj.Count <> AObj.Count then
+      Exit(False);
+    for I := 0 to EObj.Count - 1 do
+    begin
+      Key := EObj.Names[I];
+      ValA := AObj.Find(Key);
+      if ValA = nil then
+        Exit(False);
+      if not JsonValuesClose(EObj.Items[I], ValA, Tolerance) then
+        Exit(False);
+    end;
+    Exit(True);
+  end;
+
+  Result := Expected.AsJSON = Actual.AsJSON;
+end;
+
+function CmdDiffInternal(const ACrate: string; out Matched, Total, Accepted, Mismatch: Integer; FloatTolerance: Double = 0.0): Integer;
 var
   Crate, CasesPath, BinHarness, OutS, ErrS, Line, Reason, FnName: string;
   Code, I: Integer;
@@ -1122,14 +1175,31 @@ begin
             GOk := TJSONObject(GObj).Find('ok');
             if EOk <> nil then
             begin
-              if (GOk = nil) or (EOk.AsJSON <> GOk.AsJSON) then
-                IsDiff := True;
+              if (GOk = nil) then
+                IsDiff := True
+              else if EOk.AsJSON <> GOk.AsJSON then
+              begin
+                if (FloatTolerance > 0.0) and JsonValuesClose(EOk, GOk, FloatTolerance) then
+                  IsDiff := False
+                else
+                  IsDiff := True;
+              end;
             end
             else if EObj.AsJSON <> GObj.AsJSON then
-              IsDiff := True;
+            begin
+              if (FloatTolerance > 0.0) and JsonValuesClose(EObj, GObj, FloatTolerance) then
+                IsDiff := False
+              else
+                IsDiff := True;
+            end;
           end
           else if EObj.AsJSON <> GObj.AsJSON then
-            IsDiff := True;
+          begin
+            if (FloatTolerance > 0.0) and JsonValuesClose(EObj, GObj, FloatTolerance) then
+              IsDiff := False
+            else
+              IsDiff := True;
+          end;
 
           if IsDiff then
           begin
@@ -1175,11 +1245,11 @@ begin
   end;
 end;
 
-function CmdDiff(const ACrate: string): Integer;
+function CmdDiff(const ACrate: string; FloatTolerance: Double = 0.0): Integer;
 var
   Matched, Total, Accepted, Mismatch: Integer;
 begin
-  Result := CmdDiffInternal(ACrate, Matched, Total, Accepted, Mismatch);
+  Result := CmdDiffInternal(ACrate, Matched, Total, Accepted, Mismatch, FloatTolerance);
 end;
 
 function GateCheck(const Name: string; Passed: Boolean; const Detail, Fix: string;
@@ -1865,7 +1935,7 @@ begin
   Say('  bridge <root> <unit> [--out DIR] [--name NAME] [--end-state S] [--force]');
   Say('  record [crate] [--count N] [--inputs file.jsonl] [--sandbox]');
   Say('  build [crate]');
-  Say('  diff [crate]');
+  Say('  diff [crate] [--float-tolerance <f>]');
   Say('  gate [crate]');
   Say('  go [root] [-- cmd...]');
   Say('  enable|disable [crate]');

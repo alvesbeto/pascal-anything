@@ -121,6 +121,34 @@ begin
   Result := Schema;
 end;
 
+function NumberProp(Schema: TJSONObject; const Name, Desc: string; Required: Boolean): TJSONObject;
+var
+  Props, Prop: TJSONObject;
+  Req: TJSONArray;
+begin
+  Props := TJSONObject(Schema.Find('properties'));
+  if Props = nil then
+  begin
+    Props := TJSONObject.Create;
+    Schema.Add('properties', Props);
+  end;
+  Prop := TJSONObject.Create;
+  Prop.Add('type', 'number');
+  Prop.Add('description', Desc);
+  Props.Add(Name, Prop);
+  if Required then
+  begin
+    Req := TJSONArray(Schema.Find('required'));
+    if Req = nil then
+    begin
+      Req := TJSONArray.Create;
+      Schema.Add('required', Req);
+    end;
+    Req.Add(Name);
+  end;
+  Result := Schema;
+end;
+
 function EmptySchema: TJSONObject;
 begin
   Result := TJSONObject.Create;
@@ -141,12 +169,14 @@ begin
   Result := TJSONArray.Create;
   S := EmptySchema;
   StringProp(S, 'root', 'Repository root', False);
+  StringProp(S, 'lang', 'Optional source language name', False);
   Result.Add(ToolDef('analyze', 'Map a repository for Pascal/Lazarus migration', S));
 
   S := EmptySchema;
   StringProp(S, 'root', 'Repository root', True);
   StringProp(S, 'unit', 'Unit path from analyze', True);
   StringProp(S, 'end_state', 'End state: replace (default), bindings or scaffold', False);
+  StringProp(S, 'kind', 'Target kind: fpc (default), lazarus or standalone', False);
   Result.Add(ToolDef('bridge', 'Scaffold FPC package for one unit', S));
 
   S := EmptySchema;
@@ -156,7 +186,12 @@ begin
   Result.Add(ToolDef('record', 'Record original behavior into cases.jsonl', S));
 
   Result.Add(ToolDef('build', 'Compile harness with fpc', CrateSchema));
-  Result.Add(ToolDef('diff', 'Replay cases against Pascal harness', CrateSchema));
+
+  S := EmptySchema;
+  StringProp(S, 'crate', 'Bridge crate folder', True);
+  NumberProp(S, 'float_tolerance', 'Float comparison tolerance (0.0 to <1.0, e.g. 1e-9)', False);
+  Result.Add(ToolDef('diff', 'Replay cases against Pascal harness', S));
+
   Result.Add(ToolDef('gate', 'Definition of done for one port', CrateSchema));
 
   S := EmptySchema;
@@ -171,13 +206,16 @@ begin
 
   S := EmptySchema;
   StringProp(S, 'root', 'Repository root', True);
+  StringProp(S, 'lang', 'Optional source language name', False);
+  NumberProp(S, 'timeout', 'Command execution timeout in seconds', False);
   Result.Add(ToolDef('go', 'End-to-end hot unit migration: profile, bridge and record', S));
 end;
 
-function TextContent(const Text: string; IsError: Boolean): TJSONObject;
+function TextContent(const Text: string; IsError: Boolean; Args: TJSONObject = nil): TJSONObject;
 var
   Arr: TJSONArray;
-  Item: TJSONObject;
+  Item, Struct: TJSONObject;
+  Code, TargetPath: string;
 begin
   Result := TJSONObject.Create;
   Arr := TJSONArray.Create;
@@ -187,6 +225,57 @@ begin
   Arr.Add(Item);
   Result.Add('content', Arr);
   Result.Add('isError', IsError);
+
+  Struct := TJSONObject.Create;
+  if IsError then
+  begin
+    Code := 'failed';
+    if (Pos('` must be ', Text) > 0) or
+       (Pos('missing `', Text) = 1) or
+       (Pos('--float-tolerance must be ', Text) = 1) or
+       (Pos('--timeout must be ', Text) = 1) or
+       (Pos('root and unit required', Text) > 0) then
+      Code := 'invalid_arguments'
+    else if Pos('unknown tool', Text) = 1 then
+      Code := 'unknown_tool'
+    else if (Pos('run record first', Text) > 0) or (Pos('no recorded cases', Text) > 0) then
+      Code := 'no_recording'
+    else if Pos('changed since it was recorded', Text) > 0 then
+      Code := 'stale_recording'
+    else if Pos('is older than', Text) > 0 then
+      Code := 'stale_build'
+    else if (Pos('harness binary missing', Text) > 0) or (Pos('failed (exit ', Text) > 0) then
+      Code := 'build_failed';
+
+    Struct.Add('code', Code);
+    Struct.Add('message', Text);
+    Struct.Add('retryable', False);
+
+    TargetPath := '<crate>';
+    if Args <> nil then
+    begin
+      if Args.Find('crate') <> nil then TargetPath := Args.Strings['crate']
+      else if Args.Find('repo') <> nil then TargetPath := Args.Strings['repo']
+      else if Args.Find('root') <> nil then TargetPath := Args.Strings['root'];
+    end;
+
+    if Code = 'no_recording' then
+      Struct.Add('next', 'pascal-anything record ' + TargetPath)
+    else if Code = 'stale_recording' then
+      Struct.Add('next', 'pascal-anything record ' + TargetPath)
+    else if Code = 'stale_build' then
+      Struct.Add('next', 'pascal-anything build ' + TargetPath)
+    else if Code = 'build_failed' then
+      Struct.Add('next', 'pascal-anything build ' + TargetPath)
+    else if Code = 'unknown_tool' then
+      Struct.Add('next', 'call tools/list for the tool names');
+  end
+  else
+  begin
+    Struct.Add('ok', True);
+    Struct.Add('output', Text);
+  end;
+  Result.Add('structuredContent', Struct);
 end;
 
 function CheckStr(Args: TJSONObject; const Key: string; out Val: string; out ErrMsg: string; const DefaultVal: string = ''): Boolean;
@@ -229,6 +318,138 @@ begin
   Val := D.AsBoolean;
 end;
 
+function CheckFloat(Args: TJSONObject; const Key: string; out Val: Double; out HasVal: Boolean; out ErrMsg: string): Boolean;
+var
+  D: TJSONData;
+begin
+  Result := True;
+  Val := 0.0;
+  HasVal := False;
+  ErrMsg := '';
+  if Args = nil then
+    Exit;
+  D := Args.Find(Key);
+  if (D = nil) or (D.JSONType = jtNull) then
+    Exit;
+  if D.JSONType <> jtNumber then
+  begin
+    ErrMsg := '`' + Key + '` must be a number';
+    Exit(False);
+  end;
+  Val := D.AsFloat;
+  HasVal := True;
+end;
+
+function CheckTimeout(Args: TJSONObject; out Secs: Integer; out HasVal: Boolean; out ErrMsg: string): Boolean;
+var
+  D: TJSONData;
+begin
+  Result := True;
+  Secs := 0;
+  HasVal := False;
+  ErrMsg := '';
+  if Args = nil then
+    Exit;
+  D := Args.Find('timeout');
+  if (D = nil) or (D.JSONType = jtNull) then
+    Exit;
+  if (D.JSONType <> jtNumber) or (Pos('.', D.AsString) > 0) then
+  begin
+    ErrMsg := '`timeout` must be a whole number of seconds, not ' + D.AsJSON;
+    Exit(False);
+  end;
+  Secs := D.AsInteger;
+  if Secs < 1 then
+  begin
+    ErrMsg := '--timeout must be at least 1 second';
+    Exit(False);
+  end;
+  HasVal := True;
+end;
+
+function CheckLang(Args: TJSONObject; out Lang: string; out ErrMsg: string): Boolean;
+var
+  D: TJSONData;
+  S: string;
+begin
+  Result := True;
+  Lang := '';
+  ErrMsg := '';
+  if Args = nil then
+    Exit;
+  D := Args.Find('lang');
+  if (D = nil) or (D.JSONType = jtNull) then
+    Exit;
+  if D.JSONType <> jtString then
+  begin
+    ErrMsg := '`lang` must be a language name, not ' + D.AsJSON;
+    Exit(False);
+  end;
+  S := LowerCase(Trim(D.AsString));
+  if (S <> 'pascal') and (S <> 'typescript') and (S <> 'python') and
+     (S <> 'go') and (S <> 'rust') and (S <> 'php') and (S <> 'ruby') and
+     (S <> 'java') and (S <> 'csharp') and (S <> 'c') and (S <> 'swift') then
+  begin
+    ErrMsg := '`lang` must be a language name, not ' + D.AsString;
+    Exit(False);
+  end;
+  Lang := S;
+end;
+
+function CheckEndState(Args: TJSONObject; out EndState: string; out ErrMsg: string): Boolean;
+var
+  D: TJSONData;
+  S: string;
+begin
+  Result := True;
+  EndState := 'replace';
+  ErrMsg := '';
+  if Args = nil then
+    Exit;
+  D := Args.Find('end_state');
+  if (D = nil) or (D.JSONType = jtNull) then
+    Exit;
+  if D.JSONType <> jtString then
+  begin
+    ErrMsg := '`end_state` must be "replace", "bindings" or "scaffold", not ' + D.AsJSON;
+    Exit(False);
+  end;
+  S := LowerCase(Trim(D.AsString));
+  if (S <> 'replace') and (S <> 'bindings') and (S <> 'scaffold') then
+  begin
+    ErrMsg := '`end_state` must be "replace", "bindings" or "scaffold", not ' + D.AsString;
+    Exit(False);
+  end;
+  EndState := S;
+end;
+
+function CheckKind(Args: TJSONObject; out Kind: string; out ErrMsg: string): Boolean;
+var
+  D: TJSONData;
+  S: string;
+begin
+  Result := True;
+  Kind := 'fpc';
+  ErrMsg := '';
+  if Args = nil then
+    Exit;
+  D := Args.Find('kind');
+  if (D = nil) or (D.JSONType = jtNull) then
+    Exit;
+  if D.JSONType <> jtString then
+  begin
+    ErrMsg := '`kind` must be "fpc", "lazarus" or "standalone", not ' + D.AsJSON;
+    Exit(False);
+  end;
+  S := LowerCase(Trim(D.AsString));
+  if (S <> 'fpc') and (S <> 'lazarus') and (S <> 'standalone') then
+  begin
+    ErrMsg := '`kind` must be "fpc", "lazarus" or "standalone", not ' + D.AsString;
+    Exit(False);
+  end;
+  Kind := S;
+end;
+
 function CheckStrList(Args: TJSONObject; const Key: string; out List: TStringList; out ErrMsg: string): Boolean;
 var
   D, Item: TJSONData;
@@ -266,12 +487,14 @@ end;
 function CallTool(const Name: string; Args: TJSONObject): TJSONObject;
 var
   Code: Integer;
-  Root, UnitId, Crate, Inputs, EndState, Repo, AddRule, Dummy, ErrMsg, OutText: string;
-  Sandbox: Boolean;
+  Root, UnitId, Crate, Inputs, EndState, Repo, AddRule, Dummy, ErrMsg, OutText, Lang: string;
+  Sandbox, HasFloatTol, HasTimeout: Boolean;
+  FloatTol: Double;
+  TimeoutSecs: Integer;
   CmdList: TStringList;
 begin
   if Name = '' then
-    Exit(TextContent('unknown tool', True));
+    Exit(TextContent('unknown tool', True, Args));
 
   Root := '.';
   UnitId := '';
@@ -282,7 +505,12 @@ begin
   AddRule := '';
   Dummy := '';
   ErrMsg := '';
+  Lang := '';
   Sandbox := False;
+  HasFloatTol := False;
+  FloatTol := 0.0;
+  HasTimeout := False;
+  TimeoutSecs := 0;
   CmdList := nil;
 
   case Name of
@@ -290,78 +518,96 @@ begin
     'rules':
       begin
         if not CheckStr(Args, 'repo', Repo, ErrMsg, '') then
-          Exit(TextContent(ErrMsg, True));
+          Exit(TextContent(ErrMsg, True, Args));
         if not CheckStr(Args, 'add', AddRule, ErrMsg, '') then
-          Exit(TextContent(ErrMsg, True));
+          Exit(TextContent(ErrMsg, True, Args));
       end;
     'analyze':
       begin
         if not CheckStr(Args, 'root', Root, ErrMsg, '.') then
-          Exit(TextContent(ErrMsg, True));
+          Exit(TextContent(ErrMsg, True, Args));
+        if not CheckLang(Args, Lang, ErrMsg) then
+          Exit(TextContent(ErrMsg, True, Args));
       end;
     'bridge':
       begin
         if not CheckStr(Args, 'root', Root, ErrMsg, '') then
-          Exit(TextContent(ErrMsg, True));
+          Exit(TextContent(ErrMsg, True, Args));
         if not CheckStr(Args, 'unit', UnitId, ErrMsg, '') then
-          Exit(TextContent(ErrMsg, True));
-        if not CheckStr(Args, 'end_state', EndState, ErrMsg, 'replace') then
-          Exit(TextContent(ErrMsg, True));
+          Exit(TextContent(ErrMsg, True, Args));
+        if not CheckEndState(Args, EndState, ErrMsg) then
+          Exit(TextContent(ErrMsg, True, Args));
+        if not CheckKind(Args, Dummy, ErrMsg) then
+          Exit(TextContent(ErrMsg, True, Args));
         if not CheckStr(Args, 'out', Dummy, ErrMsg, '') then
-          Exit(TextContent(ErrMsg, True));
+          Exit(TextContent(ErrMsg, True, Args));
         if not CheckStr(Args, 'name', Dummy, ErrMsg, '') then
-          Exit(TextContent(ErrMsg, True));
+          Exit(TextContent(ErrMsg, True, Args));
         if (Root = '') or (UnitId = '') then
-          Exit(TextContent('root and unit required', True));
+          Exit(TextContent('root and unit required', True, Args));
       end;
     'record':
       begin
         if not CheckStr(Args, 'crate', Crate, ErrMsg, '.') then
-          Exit(TextContent(ErrMsg, True));
+          Exit(TextContent(ErrMsg, True, Args));
         if not CheckStr(Args, 'inputs', Inputs, ErrMsg, '') then
-          Exit(TextContent(ErrMsg, True));
+          Exit(TextContent(ErrMsg, True, Args));
         if not CheckBool(Args, 'sandbox', Sandbox, ErrMsg, False) then
-          Exit(TextContent(ErrMsg, True));
+          Exit(TextContent(ErrMsg, True, Args));
         if not CheckStr(Args, 'device', Dummy, ErrMsg, '') then
-          Exit(TextContent(ErrMsg, True));
+          Exit(TextContent(ErrMsg, True, Args));
       end;
     'build':
       begin
         if not CheckStr(Args, 'crate', Crate, ErrMsg, '.') then
-          Exit(TextContent(ErrMsg, True));
+          Exit(TextContent(ErrMsg, True, Args));
       end;
     'diff':
       begin
+        if not CheckFloat(Args, 'float_tolerance', FloatTol, HasFloatTol, ErrMsg) then
+          Exit(TextContent(ErrMsg, True, Args));
+        if HasFloatTol then
+        begin
+          if (FloatTol < 0.0) or (FloatTol >= 1.0) then
+          begin
+            ErrMsg := '--float-tolerance must be at least 0 and below 1 (e.g. 1e-9), not ' + FloatToStr(FloatTol);
+            Exit(TextContent(ErrMsg, True, Args));
+          end;
+        end;
         if not CheckStr(Args, 'crate', Crate, ErrMsg, '.') then
-          Exit(TextContent(ErrMsg, True));
+          Exit(TextContent(ErrMsg, True, Args));
         if not CheckStr(Args, 'device', Dummy, ErrMsg, '') then
-          Exit(TextContent(ErrMsg, True));
+          Exit(TextContent(ErrMsg, True, Args));
         if not CheckStr(Args, 'jni_libs', Dummy, ErrMsg, '') then
-          Exit(TextContent(ErrMsg, True));
+          Exit(TextContent(ErrMsg, True, Args));
       end;
     'gate':
       begin
         if not CheckStr(Args, 'crate', Crate, ErrMsg, '.') then
-          Exit(TextContent(ErrMsg, True));
+          Exit(TextContent(ErrMsg, True, Args));
       end;
     'log':
       begin
         if not CheckStr(Args, 'repo', Repo, ErrMsg, '.') then
-          Exit(TextContent(ErrMsg, True));
+          Exit(TextContent(ErrMsg, True, Args));
       end;
     'go':
       begin
         if not CheckStr(Args, 'root', Root, ErrMsg, '.') then
-          Exit(TextContent(ErrMsg, True));
+          Exit(TextContent(ErrMsg, True, Args));
+        if not CheckLang(Args, Lang, ErrMsg) then
+          Exit(TextContent(ErrMsg, True, Args));
+        if not CheckTimeout(Args, TimeoutSecs, HasTimeout, ErrMsg) then
+          Exit(TextContent(ErrMsg, True, Args));
         if not CheckStr(Args, 'agent', Dummy, ErrMsg, '') then
-          Exit(TextContent(ErrMsg, True));
+          Exit(TextContent(ErrMsg, True, Args));
         if not CheckStr(Args, 'function', Dummy, ErrMsg, '') then
-          Exit(TextContent(ErrMsg, True));
+          Exit(TextContent(ErrMsg, True, Args));
         if not CheckStrList(Args, 'command', CmdList, ErrMsg) then
-          Exit(TextContent(ErrMsg, True));
+          Exit(TextContent(ErrMsg, True, Args));
       end;
   else
-    Exit(TextContent('unknown tool: ' + Name, True));
+    Exit(TextContent('unknown tool: ' + Name, True, Args));
   end;
 
   Code := 1;
@@ -370,11 +616,11 @@ begin
     case Name of
       'doctor': Code := CmdDoctor;
       'rules': Code := CmdRules(Repo, AddRule);
-      'analyze': Code := CmdAnalyze(Root, False, False, '', '');
+      'analyze': Code := CmdAnalyze(Root, False, False, '', Lang);
       'bridge': Code := CmdBridge(Root, UnitId, '', '', False, EndState);
       'record': Code := CmdRecord(Crate, 50, Inputs, Sandbox);
       'build': Code := CmdBuild(Crate);
-      'diff': Code := CmdDiff(Crate);
+      'diff': Code := CmdDiff(Crate, FloatTol);
       'gate': Code := CmdGate(Crate);
       'log': Code := CmdLog(Repo, False);
       'go':
@@ -392,10 +638,10 @@ begin
     OutText := EndCapture;
   end;
   if Code = 0 then
-    Result := TextContent(OutText, False)
+    Result := TextContent(OutText, False, Args)
   else
     Result := TextContent(OutText + LineEnding + Name + ' failed (exit ' +
-      IntToStr(Code) + ')', True);
+      IntToStr(Code) + ')', True, Args);
 end;
 
 function Handle(Request: TJSONObject): string;

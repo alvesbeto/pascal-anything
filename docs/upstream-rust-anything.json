@@ -1,8 +1,8 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
-  "lastSeenSha": "6cdc1dfd1224450c649d1697b32a2368df807b06",
-  "lastSeenMessage": "fix(cli): include repository folder in rules and map hints (#986)",
-  "lastSeenAt": "2026-11-29T04:23:30Z",
-  "lastCheckedAt": "2026-11-29T05:23:00Z",
-  "notes": "Evaluated 1 upstream commit up to 6cdc1dfd1224450c649d1697b32a2368df807b06. Ported repository folder inclusion in rules hints via CliRootArg/ShellQuote (#986), directory validation for rules command refusing files, and added repository-specific port rules in pascal/RULES.md with --add and MCP support."
+  "lastSeenSha": "dc4c36dec6c1c18d4f8174df5dc2d1d12a286bfc",
+  "lastSeenMessage": "fix(mcp): check diff's float_tolerance before it builds or replays (#998)",
+  "lastSeenAt": "2026-11-29T05:56:12Z",
+  "lastCheckedAt": "2026-11-29T06:25:00Z",
+  "notes": "Evaluated 2 upstream commits up to dc4c36dec6c1c18d4f8174df5dc2d1d12a286bfc. Ported early float_tolerance range validation for diff before build/replay with invalid_arguments MCP classification (#998), added --float-tolerance to CLI and JSON tolerance diff matching, and classified invalid argument types and values (kind, end_state, lang, timeout) as invalid_arguments with retryable: false (#988)."
 }
