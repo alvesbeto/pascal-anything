@@ -23,7 +23,7 @@ function CmdReport(const ACrate: string): Integer;
 function CmdEnable(const ACrate: string; Enable: Boolean): Integer;
 function CmdLog(const ATarget: string; AsJson: Boolean): Integer;
 function CmdRules(const ARoot: string = ''; const AddRule: string = ''): Integer;
-function CmdVersion: Integer;
+function CmdVersion(AsJson: Boolean = False): Integer;
 function CmdHelp: Integer;
 
 implementation
@@ -999,14 +999,14 @@ begin
 end;
 
 function LoadJsonl(const APath: string): TStringList;
+var
+  Raw: string;
 begin
   Result := TStringList.Create;
   if FileExists(APath) then
   begin
-    Result.LoadFromFile(APath);
-    if (Result.Count > 0) and (Length(Result[0]) >= 3) and
-       (Result[0][1] = #$EF) and (Result[0][2] = #$BB) and (Result[0][3] = #$BF) then
-      Result[0] := Copy(Result[0], 4, MaxInt);
+    Raw := ReadTextFile(APath);
+    Result.Text := Raw;
   end;
 end;
 
@@ -1695,7 +1695,10 @@ begin
       Md.Add('| Cases | ' + IntToStr(Cases) + ' |');
       Md.Add('| End state | ' + EndStateDescription(EndState) + ' |');
       Md.Add('| Gate passed | ' + BoolToStr(JsonBool(Manifest, 'gate_passed', False), True) + ' |');
-      Md.Add('| Switched on | ' + BoolToStr(JsonBool(Manifest, 'enabled', False), True) + ' |');
+      if LowerCase(EndState) = 'bindings' then
+        Md.Add('| Switched on | n/a (bindings) |')
+      else
+        Md.Add('| Switched on | ' + BoolToStr(JsonBool(Manifest, 'enabled', False), True) + ' |');
 
       KnownPath := PathJoin(Crate, KnownDiffsFileName);
       if FileExists(KnownPath) then
@@ -1976,10 +1979,37 @@ begin
   Result := 0;
 end;
 
-function CmdVersion: Integer;
+function CmdVersion(AsJson: Boolean = False): Integer;
+var
+  Obj, SchemasObj: TJSONObject;
 begin
-  Say(AppName + ' ' + AppVersion);
-  Result := 0;
+  if not AsJson then
+  begin
+    Say(AppName + ' ' + AppVersion);
+    Exit(0);
+  end;
+  Obj := TJSONObject.Create;
+  try
+    Obj.Strings['name'] := AppName;
+    Obj.Strings['version'] := AppVersion;
+    SchemasObj := TJSONObject.Create;
+    SchemasObj.Strings['map'] := AppName + '/map@1';
+    SchemasObj.Strings['analyze'] := AppName + '/analyze@1';
+    SchemasObj.Strings['bridge'] := AppName + '/bridge@1';
+    SchemasObj.Strings['record'] := AppName + '/record@1';
+    SchemasObj.Strings['diff'] := AppName + '/diff@1';
+    SchemasObj.Strings['gate'] := AppName + '/gate@1';
+    SchemasObj.Strings['report'] := AppName + '/report@1';
+    SchemasObj.Strings['enable'] := AppName + '/enable@1';
+    SchemasObj.Strings['disable'] := AppName + '/disable@1';
+    SchemasObj.Strings['log'] := AppName + '/log@1';
+    SchemasObj.Strings['error'] := AppName + '/error@1';
+    Obj.Add('schemas', SchemasObj);
+    Say(Obj.FormatJSON);
+    Result := 0;
+  finally
+    Obj.Free;
+  end;
 end;
 
 function CmdHelp: Integer;

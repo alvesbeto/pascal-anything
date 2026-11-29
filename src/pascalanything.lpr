@@ -86,6 +86,11 @@ begin
   end;
 
   Cmd := LowerCase(ParamStr(1));
+  if HasFlag('--version') or HasFlag('-V') or (Cmd = 'version') or (Cmd = '-v') or (Cmd = '--version') then
+  begin
+    Halt(CmdVersion(HasFlag('--json')));
+  end;
+
   Idx := 2;
   RepoRoot := AbsolutePath(PathJoin(ExtractFilePath(ParamStr(0)), '..'));
   if not DirectoryExists(PathJoin(RepoRoot, 'skills')) then

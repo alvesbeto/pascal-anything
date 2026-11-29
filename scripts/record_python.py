@@ -167,13 +167,23 @@ def generate_cases(fns: dict[str, Callable], count: int) -> list[dict[str, Any]]
 
 def load_inputs(path: Path, fns: dict[str, Callable]) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
-    for line_idx, line in enumerate(path.read_text(encoding="utf-8").splitlines()):
+    text = path.read_text(encoding="utf-8-sig")
+    for line_idx, line in enumerate(text.splitlines()):
         line = line.strip()
         if not line:
             continue
-        data = json.loads(line)
+        try:
+            data = json.loads(line)
+        except json.JSONDecodeError as exc:
+            raise SystemExit(f"{path}:{line_idx + 1}: malformed JSON: {exc}")
+        if not isinstance(data, dict):
+            raise SystemExit(f"{path}:{line_idx + 1}: line must be a JSON object")
+        if "fn" not in data:
+            raise SystemExit(f'{path}:{line_idx + 1}: "fn" is missing')
         name = data["fn"]
         args = data.get("args", [])
+        if "args" in data and not isinstance(args, list):
+            raise SystemExit(f'{path}:{line_idx + 1}: "args" must be an array of arguments')
         kwargs = None
         if "kwargs" in data:
             kw = data["kwargs"]
@@ -187,7 +197,8 @@ def load_inputs(path: Path, fns: dict[str, Callable]) -> list[dict[str, Any]]:
             row: dict[str, Any] = {"fn": name, "args": args}
             if kwargs is not None:
                 row["kwargs"] = kwargs
-            row["err"] = "unknown function"
+            sorted_exports = ", ".join(sorted(fns.keys()))
+            row["err"] = f"`{name}` is not an export of this unit (exports: {sorted_exports})"
             rows.append(row)
             continue
         rows.append(call_case(fns[name], args, kwargs))

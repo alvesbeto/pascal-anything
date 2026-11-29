@@ -19,6 +19,8 @@ Tools: the `pascal-anything` CLI (including `pascal-anything mcp` for MCP stdio)
 ask the user to build it (`fpc` in `src/`) and run `pascal-anything setup`, then restart the agent.
 When a step fails because a runtime is missing, run `pascal-anything doctor`.
 
+MCP server tools exposed via `pascal-anything mcp`: `analyze`, `bridge`, `record`, `build`, `diff`, `gate`, `log`, `doctor`, `rules`, and `go`. Run `pascal-anything --version --json` to list machine-readable command schemas.
+
 
 ## Only the slow part: `go`
 
