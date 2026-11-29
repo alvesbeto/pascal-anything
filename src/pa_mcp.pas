@@ -166,6 +166,7 @@ begin
   Result.Add(ToolDef('doctor', 'Check toolchains', EmptySchema));
   S := EmptySchema;
   StringProp(S, 'repo', 'Optional repository root folder', False);
+  StringProp(S, 'add', 'Optional rule text to add to repository rules', False);
   Result.Add(ToolDef('rules', 'Porting rules', S));
 
   S := EmptySchema;
@@ -265,7 +266,7 @@ end;
 function CallTool(const Name: string; Args: TJSONObject): TJSONObject;
 var
   Code: Integer;
-  Root, UnitId, Crate, Inputs, EndState, Repo, Dummy, ErrMsg, OutText: string;
+  Root, UnitId, Crate, Inputs, EndState, Repo, AddRule, Dummy, ErrMsg, OutText: string;
   Sandbox: Boolean;
   CmdList: TStringList;
 begin
@@ -278,6 +279,7 @@ begin
   Inputs := '';
   EndState := 'replace';
   Repo := '.';
+  AddRule := '';
   Dummy := '';
   ErrMsg := '';
   Sandbox := False;
@@ -288,6 +290,8 @@ begin
     'rules':
       begin
         if not CheckStr(Args, 'repo', Repo, ErrMsg, '') then
+          Exit(TextContent(ErrMsg, True));
+        if not CheckStr(Args, 'add', AddRule, ErrMsg, '') then
           Exit(TextContent(ErrMsg, True));
       end;
     'analyze':
@@ -365,7 +369,7 @@ begin
   try
     case Name of
       'doctor': Code := CmdDoctor;
-      'rules': Code := CmdRules(Repo);
+      'rules': Code := CmdRules(Repo, AddRule);
       'analyze': Code := CmdAnalyze(Root, False, False, '', '');
       'bridge': Code := CmdBridge(Root, UnitId, '', '', False, EndState);
       'record': Code := CmdRecord(Crate, 50, Inputs, Sandbox);

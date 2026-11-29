@@ -41,6 +41,7 @@ CLI + agent skills to migrate any codebase to Free Pascal/Lazarus with behaviora
 - v0.3.10: upstream sync — setup.cfg detection in DetectLang for Python projects, enforce object kwargs in record --inputs with execution support, class/constructor secret scanning in record characterization
 - v0.3.11: upstream sync — strip UTF-8 BOM in ReadTextFile and LoadJsonl (#954, #959), check root directory existence reporting 'no folder' in analyze/bridge/go/log (#966), detect C# (.csproj/.sln/.slnx/Directory.Build.props) and C source files in DetectLang (#952)
 - v0.3.12: upstream sync — refuse workload root pointing to file in analyze/bridge/go reporting '<path> is a file; `<command>` takes the folder of the repository' (#985), strict MCP argument validation rejecting invalid string, boolean and array types with '`<key>` must be a ...' (#970, #972), singular unit formatting in audit log lift summary (#973)
+- v0.3.13: upstream sync — include repository folder in rules hints via CliRootArg/ShellQuote (#986), validate rules root refusing files with '<path> is a file; `rules` takes the folder of the repository', support project-specific port rules in pascal/RULES.md with --add and MCP integration
 
 - OpenBot routine `rust-anything-upstream-sync`: hourly (America/Sao_Paulo :15), thread; tracker `docs/upstream-rust-anything.json`
 - OpenBot routine `awesome-rea-upstream-sync`: hourly (America/Sao_Paulo :45), thread; tracker `docs/upstream-awesome-rea.json`

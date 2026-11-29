@@ -1,8 +1,8 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
-  "lastSeenSha": "7314757bde8bb75be41e138d291c20f3d3211931",
-  "lastSeenMessage": "fix(cli): say that profile and go take a folder when they get a file (#985)",
-  "lastSeenAt": "2026-11-28T22:24:14Z",
-  "lastCheckedAt": "2026-11-28T23:23:00Z",
-  "notes": "Evaluated 9 upstream commits up to 7314757bde8bb75be41e138d291c20f3d3211931. Ported workload root validation refusing files in analyze/bridge/go (#985), strict MCP argument validation rejecting invalid string, boolean and array types (#970, #972), and singular unit count formatting in audit log lift summary (#973)."
+  "lastSeenSha": "6cdc1dfd1224450c649d1697b32a2368df807b06",
+  "lastSeenMessage": "fix(cli): include repository folder in rules and map hints (#986)",
+  "lastSeenAt": "2026-11-29T04:23:30Z",
+  "lastCheckedAt": "2026-11-29T05:23:00Z",
+  "notes": "Evaluated 1 upstream commit up to 6cdc1dfd1224450c649d1697b32a2368df807b06. Ported repository folder inclusion in rules hints via CliRootArg/ShellQuote (#986), directory validation for rules command refusing files, and added repository-specific port rules in pascal/RULES.md with --add and MCP support."
 }

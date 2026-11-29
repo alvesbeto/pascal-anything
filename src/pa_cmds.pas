@@ -5,7 +5,7 @@ unit pa_cmds;
 interface
 
 uses
-  Classes, SysUtils, fpjson, jsonparser, pa_util;
+  Classes, SysUtils, StrUtils, fpjson, jsonparser, pa_util;
 
 function CmdDoctor: Integer;
 function CmdSetup(const ARoot: string): Integer;
@@ -22,7 +22,7 @@ function CmdGo(const ARoot: string; const Workload: TStringList): Integer;
 function CmdReport(const ACrate: string): Integer;
 function CmdEnable(const ACrate: string; Enable: Boolean): Integer;
 function CmdLog(const ATarget: string; AsJson: Boolean): Integer;
-function CmdRules(const ARoot: string = ''): Integer;
+function CmdRules(const ARoot: string = ''; const AddRule: string = ''): Integer;
 function CmdVersion: Integer;
 function CmdHelp: Integer;
 
@@ -1711,19 +1711,130 @@ begin
   end;
 end;
 
-function CmdRules(const ARoot: string = ''): Integer;
+function CmdRules(const ARoot: string = ''; const AddRule: string = ''): Integer;
 var
-  Target: string;
+  Target, RepoRoot, RulesPath, CleanRule, Line, Text: string;
+  RulesList, ExistingRules: TStringList;
+  I: Integer;
+  Found: Boolean;
+  RulesHeader: string;
 begin
   if ARoot <> '' then
   begin
     Target := AbsolutePath(ARoot);
     if not DirectoryExists(Target) then
     begin
+      if FileExists(Target) then
+      begin
+        SayErr(Target + ' is a file; `rules` takes the folder of the repository');
+        Exit(1);
+      end;
       SayErr('no folder ' + Target);
       Exit(1);
     end;
+    RepoRoot := ARoot;
+  end
+  else
+    RepoRoot := '.';
+
+  RulesPath := PathJoin3(RepoRoot, 'pascal', RulesFileName);
+
+  CleanRule := Trim(AddRule);
+  if AddRule <> '' then
+  begin
+    if CleanRule = '' then
+    begin
+      SayErr('a rule needs text');
+      Exit(1);
+    end;
+
+    ExistingRules := TStringList.Create;
+    try
+      if FileExists(RulesPath) then
+      begin
+        Text := ReadTextFile(RulesPath);
+        ExistingRules.Text := Text;
+      end;
+
+      Found := False;
+      for I := 0 to ExistingRules.Count - 1 do
+      begin
+        Line := Trim(ExistingRules[I]);
+        if StartsStr('- ', Line) then
+        begin
+          if Trim(Copy(Line, 3, Length(Line))) = CleanRule then
+          begin
+            Found := True;
+            Break;
+          end;
+        end;
+      end;
+
+      if Found then
+      begin
+        Say('Added to ' + RulesPath + ':');
+        Say('(already there) - ' + CleanRule);
+      end
+      else
+      begin
+        RulesHeader := '# Port rules' + LineEnding + LineEnding +
+          'Behavior the port must keep exactly, learned from corrections. Every agent prompt pascal-anything ' +
+          'writes includes these rules. Edit them by hand, or add one with `pascal-anything rules --add`.' + LineEnding + LineEnding;
+
+        if not FileExists(RulesPath) then
+        begin
+          EnsureDir(ExtractFileDir(RulesPath));
+          WriteTextFile(RulesPath, RulesHeader + '- ' + CleanRule + LineEnding);
+        end
+        else
+        begin
+          Text := ReadTextFile(RulesPath);
+          if (Text <> '') and not (Text[Length(Text)] in [#10, #13]) then
+            Text := Text + LineEnding;
+          WriteTextFile(RulesPath, Text + '- ' + CleanRule + LineEnding);
+        end;
+        Say('Added to ' + RulesPath + ':');
+        Say('- ' + CleanRule);
+      end;
+    finally
+      ExistingRules.Free;
+    end;
+    Exit(0);
   end;
+
+  ExistingRules := TStringList.Create;
+  try
+    if FileExists(RulesPath) then
+    begin
+      RulesList := TStringList.Create;
+      try
+        RulesList.Text := ReadTextFile(RulesPath);
+        for I := 0 to RulesList.Count - 1 do
+        begin
+          Line := Trim(RulesList[I]);
+          if StartsStr('- ', Line) and (Length(Line) > 2) then
+            ExistingRules.Add(Trim(Copy(Line, 3, Length(Line))));
+        end;
+      finally
+        RulesList.Free;
+      end;
+    end;
+
+    if ExistingRules.Count > 0 then
+    begin
+      Say(RulesPath + ':');
+      for I := 0 to ExistingRules.Count - 1 do
+        Say('- ' + ExistingRules[I]);
+    end
+    else
+    begin
+      Say(Format('No port rules yet in %s. Add one with `pascal-anything rules%s --add "..."`.',
+        [RulesPath, CliRootArg(ARoot)]));
+    end;
+  finally
+    ExistingRules.Free;
+  end;
+
   Say('pascal-anything rules (rust-anything loop, Pascal/Lazarus target):');
   Say('1. The original is ground truth — record it, prove with diff/gate.');
   Say('2. One unit at a time; gate must pass before the next.');
@@ -1760,7 +1871,7 @@ begin
   Say('  enable|disable [crate]');
   Say('  report [crate]');
   Say('  log [repo] [--json]            show audit log of switches and gate results');
-  Say('  rules');
+  Say('  rules [root] [--add "..."]     show or add porting rules');
   Say('  mcp                            MCP stdio server (JSON-RPC)');
   Say('  version | help');
   Say('');

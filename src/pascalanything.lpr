@@ -58,7 +58,7 @@ begin
     if (S = '--json') or (S = '--whole-app') or (S = '--force') or (S = '--sandbox') then
       Continue;
     if (S = '--lang') or (S = '-o') or (S = '--out') or (S = '--name') or
-       (S = '--count') or (S = '--inputs') or (S = '--end-state') then
+       (S = '--count') or (S = '--inputs') or (S = '--end-state') or (S = '--add') then
     begin
       Inc(Idx); { skip value }
       Continue;
@@ -99,7 +99,7 @@ begin
     'rules':
       begin
         Root := NextPositional(Idx);
-        Code := CmdRules(Root);
+        Code := CmdRules(Root, OptValue('--add', ''));
       end;
     'setup':
       begin

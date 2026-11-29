@@ -9,7 +9,7 @@ uses
 
 const
   AppName = 'pascal-anything';
-  AppVersion = '0.3.12';
+  AppVersion = '0.3.13';
   SchemaBridge = 'pascal-anything/bridge@1';
   SchemaAnalyze = 'pascal-anything/analyze@1';
   CasesFileName = 'cases.jsonl';
@@ -17,6 +17,8 @@ const
   KnownDiffsFileName = 'known-diffs.jsonl';
   TaskFileName = 'TASK.md';
   AuditLogFileName = 'audit.jsonl';
+  RulesFileName = 'RULES.md';
+  PortMapFileName = 'PORT_MAP.md';
 
 function AbsolutePath(const APath: string): string;
 function PathJoin(const A, B: string): string;
@@ -53,6 +55,8 @@ function Pluralize(Count: Integer; const SingularNoun, PluralNoun: string): stri
 function CountNoun(Count: Integer; const SingularNoun, PluralNoun: string): string;
 function IsoUtcTimestamp: string;
 function GetGitCommit(const ADir: string): string;
+function ShellQuote(const S: string): string;
+function CliRootArg(const ARoot: string): string;
 
 implementation
 
@@ -540,6 +544,37 @@ begin
   Result := '';
   if RunCapture('git', ['-C', ADir, 'rev-parse', '--short', 'HEAD'], OutS, ErrS, Code) and (Code = 0) then
     Result := Trim(OutS);
+end;
+
+function ShellQuote(const S: string): string;
+var
+  I: Integer;
+  Safe: Boolean;
+begin
+  if S = '' then
+    Exit('''''');
+  Safe := True;
+  for I := 1 to Length(S) do
+  begin
+    case S[I] of
+      'a'..'z', 'A'..'Z', '0'..'9', '-', '_', '.', '/', ':', '=', '+', '@': ;
+    else
+      Safe := False;
+      Break;
+    end;
+  end;
+  if Safe then
+    Result := S
+  else
+    Result := '''' + StringReplace(S, '''', '''\''''', [rfReplaceAll]) + '''';
+end;
+
+function CliRootArg(const ARoot: string): string;
+begin
+  if (ARoot = '') or (ARoot = '.') then
+    Result := ''
+  else
+    Result := ' ' + ShellQuote(ARoot);
 end;
 
 end.
