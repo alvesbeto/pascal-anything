@@ -1,8 +1,8 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
-  "lastSeenSha": "42c34da7ae58420ddb8390d9745da3757b92b328",
-  "lastSeenMessage": "fix(java): keep a function that reads a singleton or a static field, and its callers (#1038)",
-  "lastSeenAt": "2026-11-29T10:52:53Z",
-  "lastCheckedAt": "2026-11-29T11:16:15Z",
-  "notes": "Evaluated commit 42c34da7ae58420ddb8390d9745da3757b92b328 (SKIP — Java/Kotlin JNI bridge keeping functions reading singletons/static fields in rust-anything). Previous sync evaluated commit 66a9df0679659f7b812366a16941ba2bfd8f0ec3."
+  "lastSeenSha": "63d9199d0571f87016c71a14c0ed9003193594fe",
+  "lastSeenMessage": "Show starwish.ing and omerrgoren in the site's sponsor images",
+  "lastSeenAt": "2026-12-01T12:24:35Z",
+  "lastCheckedAt": "2026-12-01T12:24:35Z",
+  "notes": "Processed commits through 63d9199. All SKIP: Rust-targeted porting/bridge fixes, fuzz/gate harness specifics, mime charset handling, sponsor/website updates. No portable small edits for Pascal Anything."
 }
