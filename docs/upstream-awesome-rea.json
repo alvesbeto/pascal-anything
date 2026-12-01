@@ -2,14 +2,14 @@
   "upstream": "https://github.com/AIshihzong/awesome-reverse-engineer-anything",
   "role": "curated-list-inspiration",
   "notes": "Not a product twin. Port verification culture, bilingual checks, CONTRIBUTING/AGENTS patterns, and evidence tables. Do not port REA/AI-RE binary tooling as product features. Updated by the hourly OpenBot routine awesome-rea-upstream-sync.",
-  "lastSeenSha": "b993b555c6d4867d44f95be8166c920762040f75",
-  "lastSeenMessage": "Add bridge-anything and the SCP: CB Remaster Android port; refresh new-this-week (#63)",
-  "lastSeenAt": "2026-11-26T13:49:12Z",
-  "lastCheckedAt": "2026-11-28T16:45:57Z",
+  "lastSeenSha": "7eb016e0dd60bb6086492c1fc0535043b6af19cc",
+  "lastSeenMessage": "Add revelix and FireCraft; refresh new-this-week (#64)",
+  "lastSeenAt": "2026-12-01T00:24:34Z",
+  "lastCheckedAt": "2026-12-01T00:24:34Z",
   "ported": [
     "AGENTS.md verification tags and one-rule gate culture",
     "CONTRIBUTING.md PR checklist",
-    "scripts/validate_project.py (bilingual parity + skill↔CLI)",
+    "scripts/validate_project.py (bilingual parity + skill\u2194CLI)",
     "docs/faq.md + docs/faq.pt-BR.md (REA vs behaviour-checked)",
     "docs/showcase.md evidence table",
     ".github/pull_request_template.md and bug issue template"
@@ -18,6 +18,7 @@
     "REA / Craft / binary reverse-engineering product features",
     "awesome-list entry format as the main README",
     "Lychee full link crawler (optional later)",
-    "Claiming affiliation beyond citation"
+    "Claiming affiliation beyond citation",
+    "list-only churn: revelix and FireCraft entries (#64)"
   ]
 }
