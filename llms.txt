@@ -26,10 +26,13 @@ Install Pascal Anything, run `pascal-anything setup`. Run `pascal-anything go --
 
 Prefer official Free Pascal RTL/FCL and Lazarus LCL, then Lazarus CCR / maintained domain frameworks. Do not invent a parallel UI stack. See docs/stack.md.
 
+GUI ports from any language: docs/lazarus-gui-patterns.md (assets, Fortes, LCL patterns).
+
 ## Docs
 
 - [How it works](docs/how-it-works.md)
 - [Preferred stack](docs/stack.md)
+- [Lazarus GUI patterns](docs/lazarus-gui-patterns.md)
 - [SDD](docs/SDD.md)
 - [Research notes](docs/research.md)
 - Upstream inspiration: https://github.com/erkamyaman/rust-anything · https://rustanything.ai/llms.txt

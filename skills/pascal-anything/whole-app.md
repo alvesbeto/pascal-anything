@@ -23,6 +23,10 @@ analyze --whole-app → record app behavior → front door (Pascal owns entry) �
 4. After all units pass, assemble a Lazarus project (`.lpi`) or FPC program that links them.
 5. Replay end-to-end cases against the Pascal front door before calling the migration done.
 
+## GUI from any language
+
+Whole-app migrations with a desktop UI (Delphi, Java Swing, C# WinForms, Python desktop, etc.) converge on **Lazarus LCL**: non-visual units gate first; forms are rewritten, not transpiled. Follow [docs/lazarus-gui-patterns.md](../../docs/lazarus-gui-patterns.md) for toolbar/app assets, FortesReport CE for printable views, and [docs/stack.md](../../docs/stack.md) for component choice. Copy `templates/lazarus/app_assets.pas` when you want shared icon/toolbar helpers without Delphi-specific names.
+
 ## Delphi sources
 
 A Delphi tree (`.dproj`, `.dpr`, `.dpk`, `.dfm`, `.fmx`) uses this same whole-app flow. It is not already a Lazarus project. Port one `.pas` unit at a time. `record` characterizes non-visual functions with `fpc -Mdelphi`. Map VCL onto LCL; rebuild FireMonkey with LCL controls. Assemble the `.lpi` only after each unit gates.

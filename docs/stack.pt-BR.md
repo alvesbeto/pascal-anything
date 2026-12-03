@@ -42,6 +42,10 @@ Código Delphi é origem, não o port. Reescreva-o nesta stack:
 
 Siga as diretrizes canônicas de LCL abaixo para menus, ações e barra de status. Contexto: [notas de pesquisa](research.md).
 
+## De qualquer linguagem (GUI desktop)
+
+Delphi é uma origem comum, não a única. Com Java, C#, Python, Rust, PHP etc., **grave o comportamento** e **reescreva a UI na LCL** com a mesma ordem de preferência acima. Use [lazarus-gui-patterns.pt-BR.md](lazarus-gui-patterns.pt-BR.md) para assets (`pa_png_imagelist.pas`, opcional `app_assets.pas`), relatórios (FortesReport CE) e auditorias de layout. Helpers só Delphi (`extract_dfm_*.py`) quando existir `.dfm`; outros stacks exportam PNG/ICO para `lazarus/assets/` do seu jeito.
+
 ## Diretrizes canônicas de GUI LCL
 
 Ao portar ou gerar interfaces gráficas com o Lazarus LCL:

@@ -13,6 +13,7 @@ Use em qualquer port VCL com `TPngImageList`, `TImageList`, ícones grandes de r
 | `scripts/extract_dfm_app_icon.py` | Gera `.ico` a partir do `TImage` do login (não use PNG da toolbar) |
 | `scripts/vendor_pa_png_imagelist.sh <lazarus/>` | Instala `pa_png_imagelist.pas` no app |
 | `templates/lazarus/pa_png_imagelist.pas` | Lógica **canônica** de carga (alpha correto no GTK/Linux) |
+| `templates/lazarus/app_assets.pas` | Helpers opcionais: manifest da toolbar + `Application.Icon` (qualquer origem) |
 
 ## Regras de carga (não regredir)
 
@@ -36,7 +37,7 @@ No `FormCreate`, use `pa_png_imagelist` como em [png-imagelist.md](png-imagelist
 
 Copie `assets/toolbar/` para junto do executável (`lazarus/bin/assets/toolbar` no dev).
 
-**Caminhos em runtime:** `PaResolveExecutableAssetsDir` procura `PA_ASSETS_DIR` / `BELA_ASSETS_DIR`, depois `assets/...` ao lado do exe e `../` / `../../` (bin **e** `lib/cpu-os` ao rodar pelo Lazarus).
+**Caminhos em runtime:** `PaResolveExecutableAssetsDir` procura `PA_ASSETS_DIR` / `BELA_ASSETS_DIR`, depois `assets/...` ao lado do exe e `../` / `../../` (bin **e** `lib/cpu-os` ao rodar pelo Lazarus). Toolbar: `toolbar-order.txt`. App: `app.ico` por padrão ou `PA_APP_ICON` (`PaAppIconFileName` aceita também `salao.ico`).
 
 **Ícone do programa:** use o `.ico` original do Delphi em `assets/app/` ou extraia do splash:
 
@@ -45,4 +46,4 @@ python3 scripts/extract_dfm_app_icon.py --dfm uLogin.dfm --image Image1 \
   --crop 200x200+46+22 --out-ico lazarus/assets/app/salao.ico
 ```
 
-Veja [lcl-delphi-mapping.pt-BR.md](lcl-delphi-mapping.pt-BR.md).
+Veja [lcl-delphi-mapping.pt-BR.md](lcl-delphi-mapping.pt-BR.md) (Delphi) e [lazarus-gui-patterns.pt-BR.md](lazarus-gui-patterns.pt-BR.md) (qualquer linguagem).

@@ -97,6 +97,8 @@ Mais detalhe: [`docs/how-it-works.md`](docs/how-it-works.md).
 
 **Verificado** significa portado ponta a ponta com código real; **Testado** significa coberto por análise e suítes de testes de harness.
 
+Portes de GUI desktop (qualquer linguagem) devem seguir [docs/stack.pt-BR.md](docs/stack.pt-BR.md) e [docs/lazarus-gui-patterns.pt-BR.md](docs/lazarus-gui-patterns.pt-BR.md) — LCL primeiro, `pa_png_imagelist.pas` no app, FortesReport CE opcional para impressão.
+
 ## Requisitos
 
 - **SO:** Windows, Linux ou macOS

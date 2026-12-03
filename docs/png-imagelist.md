@@ -13,6 +13,7 @@ Use this for any Delphi VCL port that had `TPngImageList`, `TImageList`, ribbon 
 | `scripts/extract_dfm_app_icon.py` | Build `.ico` from embedded `TImage` on login/splash (not toolbar PNGs) |
 | `scripts/vendor_pa_png_imagelist.sh <lazarus/>` | Install `pa_png_imagelist.pas` into the app |
 | `templates/lazarus/pa_png_imagelist.pas` | **Canonical** load logic (alpha-safe on GTK/Linux) |
+| `templates/lazarus/app_assets.pas` | Optional helpers: toolbar manifest + `Application.Icon` (any port source) |
 
 ## Load rules (do not regress)
 
@@ -52,7 +53,7 @@ Ship `assets/toolbar/` next to the executable (`lazarus/bin/assets/toolbar` in d
 
 ### Runtime asset paths
 
-`PaResolveExecutableAssetsDir` searches (in order): `PA_ASSETS_DIR` or `BELA_ASSETS_DIR` (optional), then `assets/<subdir>` next to `ParamStr(0)`, then `../assets/...` and `../../assets/...` (covers `lazarus/bin` **and** `lazarus/lib/<cpu>-<os>` when running from the IDE). Marker files: `toolbar-order.txt` (toolbar), `salao.ico` or your app icon name under `assets/app`.
+`PaResolveExecutableAssetsDir` searches (in order): `PA_ASSETS_DIR` or `BELA_ASSETS_DIR` (optional), then `assets/<subdir>` next to `ParamStr(0)`, then `../assets/...` and `../../assets/...` (covers `lazarus/bin` **and** `lazarus/lib/<cpu>-<os>` when running from the IDE). Marker files: `toolbar-order.txt` (toolbar); under `assets/app`, default `app.ico` or override with env `PA_APP_ICON` (`PaAppIconFileName` also accepts legacy `salao.ico`).
 
 ### Application icon (window / taskbar)
 
@@ -70,4 +71,4 @@ Load at startup (`Application.Icon.LoadFromFile`) after resolving `assets/app` w
 - Bind `FRibbon.LargeImages := ImageList1` after `BuildPrincipalRibbon`.
 - Set each large button `LargeImageIndex := Action.ImageIndex` (same order as Delphi `ImageIndex`).
 
-See also [lcl-delphi-mapping.md](lcl-delphi-mapping.md).
+See also [lcl-delphi-mapping.md](lcl-delphi-mapping.md) (Delphi) and [lazarus-gui-patterns.md](lazarus-gui-patterns.md) (any language).

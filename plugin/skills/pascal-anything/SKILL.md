@@ -49,6 +49,7 @@ pascal-anything gate pascal/<unit>_pas
 - GUI ports use Lazarus LCL; keep business logic in non-visual units.
 - **Delphi source** (`.dproj`, `.dpr`, `.dpk`, `.dfm`, `.fmx`, `Vcl.*` / `FMX.*`): same loop. Do not treat it as an existing Lazarus port and do not paste the unit into `port.pas`. `record` characterizes non-visual interface functions with `fpc -Mdelphi`. Map VCL onto LCL. FireMonkey has no LCL twin; rebuild that UI with LCL controls.
 - **Toolbar PNGs / `TImageList`:** vendor `templates/lazarus/pa_png_imagelist.pas`, run `verify_png_imagelist_assets.py`; load only via `PaImageListAddPngFile` — [docs/png-imagelist.md](../../docs/png-imagelist.md).
+- **Lazarus GUI (any language):** [docs/lazarus-gui-patterns.md](../../docs/lazarus-gui-patterns.md); optional `templates/lazarus/app_assets.pas`. Delphi-only: [docs/lcl-delphi-mapping.md](../../docs/lcl-delphi-mapping.md), `extract_dfm_*.py`.
 
 
 ## Install

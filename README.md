@@ -97,6 +97,8 @@ More detail: [`docs/how-it-works.md`](docs/how-it-works.md).
 
 **Verified** means ported end to end on real code; **Tested** means covered by analysis and harness test suites.
 
+Desktop GUI ports (any language) should follow [docs/stack.md](docs/stack.md) and [docs/lazarus-gui-patterns.md](docs/lazarus-gui-patterns.md) — LCL-first, vendored `pa_png_imagelist.pas`, optional FortesReport CE for printable views.
+
 ## Requirements
 
 - **OS:** Windows, Linux, or macOS

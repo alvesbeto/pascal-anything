@@ -36,6 +36,10 @@ function PaImageListAddPngFile(AList: TCustomImageList; const Path: string;
 procedure PaImageListLoadFiles(AList: TCustomImageList; const AssetsDir: string;
   const FileNames: array of string; const ChromaFallback: TPaPngChromaFallback);
 
+function PaAppIconFileName: string;
+
+function PaAppAssetsDirValid(const AbsDir: string): Boolean;
+
 function PaResolveExecutableAssetsDir(const SubPath: string;
   const DevRelativeFromBin: string): string;
 
@@ -183,26 +187,47 @@ begin
     Result := GetEnvironmentVariable('BELA_ASSETS_DIR');
 end;
 
+function PaAppIconFileName: string;
+begin
+  Result := GetEnvironmentVariable('PA_APP_ICON');
+  if Result = '' then
+    Result := 'app.ico';
+end;
+
+function PaAppAssetsDirValid(const AbsDir: string): Boolean;
+var
+  Prefix: string;
+begin
+  if not DirectoryExists(AbsDir) then
+    Exit(False);
+  Prefix := IncludeTrailingPathDelimiter(AbsDir);
+  Result := FileExists(Prefix + PaAppIconFileName) or
+    FileExists(Prefix + 'salao.ico');
+end;
+
+function PaSubPathAssetsValid(const AbsDir, SubPath: string): Boolean;
+begin
+  if Pos('app', LowerCase(SubPath)) > 0 then
+    Exit(PaAppAssetsDirValid(AbsDir));
+  if Pos('toolbar', LowerCase(SubPath)) > 0 then
+    Exit(PaAssetDirExists(AbsDir, 'toolbar-order.txt'));
+  Result := DirectoryExists(AbsDir);
+end;
+
 function PaResolveExecutableAssetsDir(const SubPath: string;
   const DevRelativeFromBin: string): string;
 var
   Bin, EnvRoot, Abs: string;
   Rels: array[0..4] of string;
   I: Integer;
-  Marker: string;
 begin
   Bin := IncludeTrailingPathDelimiter(ExtractFilePath(ParamStr(0)));
-  Marker := '';
-  if Pos('toolbar', LowerCase(SubPath)) > 0 then
-    Marker := 'toolbar-order.txt'
-  else if Pos('app', LowerCase(SubPath)) > 0 then
-    Marker := 'salao.ico';
 
   EnvRoot := PaAssetsEnvRoot;
   if EnvRoot <> '' then
   begin
     Abs := IncludeTrailingPathDelimiter(ExpandFileName(EnvRoot)) + SubPath;
-    if PaAssetDirExists(Abs, Marker) then
+    if PaSubPathAssetsValid(Abs, SubPath) then
       Exit(IncludeTrailingPathDelimiter(Abs));
   end;
 
@@ -220,7 +245,7 @@ begin
     if Rels[I] = '' then
       Continue;
     Abs := ExpandFileName(Bin + Rels[I]);
-    if PaAssetDirExists(Abs, Marker) then
+    if PaSubPathAssetsValid(Abs, SubPath) then
       Exit(IncludeTrailingPathDelimiter(Abs));
   end;
 
