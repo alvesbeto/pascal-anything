@@ -18,7 +18,7 @@ Install Pascal Anything, run `pascal-anything setup`. Run `pascal-anything go --
 ## Main commands
 
 - `pascal-anything go` — pick a candidate unit and start the loop
-- `pascal-anything record` — record original (Python runs the real module)
+- `pascal-anything record` — record original (Python runs the real module; Delphi non-visual units compile with `fpc -Mdelphi`)
 - `pascal-anything diff` / `gate` — prove the Pascal port
 - `pascal-anything mcp` — MCP stdio tools (analyze, bridge, record, build, diff, gate, doctor, rules)
 

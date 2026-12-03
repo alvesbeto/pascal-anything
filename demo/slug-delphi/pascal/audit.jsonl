@@ -1,0 +1,2 @@
+{ "time" : "2026-12-03T16:32:37Z", "command" : "gate", "change" : "gate", "unit" : "slug.pas", "package" : "slug_pas", "gate" : { "passed" : true, "checks_passed" : 6, "checks" : 6 }, "cases" : { "matched" : 4, "total" : 4 }, "version" : "0.3.17", "commit" : "3f4ec1a" }
+{ "time" : "2026-12-03T16:33:48Z", "command" : "gate", "change" : "gate", "unit" : "slug.pas", "package" : "slug_pas", "gate" : { "passed" : true, "checks_passed" : 6, "checks" : 6 }, "cases" : { "matched" : 4, "total" : 4 }, "version" : "0.3.17", "commit" : "3f4ec1a" }

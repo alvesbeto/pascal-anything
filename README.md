@@ -93,6 +93,7 @@ More detail: [`docs/how-it-works.md`](docs/how-it-works.md).
 | Kotlin | Tested | Android fixtures & CLI harness mapping |
 | PowerShell | Tested | PowerShell scripts & CLI harness mapping |
 | Swift | Tested | Package.swift & CLI harness mapping |
+| Delphi | Verified | `demo/slug-delphi` gate; non-visual units characterized with `fpc -Mdelphi` |
 
 **Verified** means ported end to end on real code; **Tested** means covered by analysis and harness test suites.
 

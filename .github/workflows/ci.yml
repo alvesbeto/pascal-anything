@@ -120,6 +120,21 @@ jobs:
           ./bin/pascalanything record "$DEMO/pascal/slug_pas" --inputs "$DEMO/inputs.jsonl"
           ./bin/pascalanything build "$DEMO/pascal/slug_pas"
           ./bin/pascalanything gate "$DEMO/pascal/slug_pas"
+          python3 - <<'PY'
+          import json, subprocess
+          plan = json.loads(subprocess.check_output(["./bin/pascalanything", "analyze", "demo/slug-delphi", "--json"], text=True))
+          assert plan["lang"] == "delphi", plan["lang"]
+          paths = [u["path"] for u in plan["units"]]
+          assert paths[0].endswith("slug.pas"), paths
+          assert any(p.endswith("welcome.pas") for p in paths), paths
+          assert paths[-1].endswith("slug.dpr"), paths
+          root = json.loads(subprocess.check_output(["./bin/pascalanything", "analyze", ".", "--json"], text=True))
+          assert root["lang"] == "pascal", root["lang"]
+          PY
+          DELPHI=demo/slug-delphi
+          ./bin/pascalanything record "$DELPHI/pascal/slug_pas" --inputs "$DELPHI/inputs.jsonl"
+          ./bin/pascalanything build "$DELPHI/pascal/slug_pas"
+          ./bin/pascalanything gate "$DELPHI/pascal/slug_pas"
 
       - name: Demo gate (Windows)
         if: runner.os == 'Windows'
@@ -129,4 +144,8 @@ jobs:
           ./bin/pascalanything.exe record "$DEMO/pascal/slug_pas" --inputs "$DEMO/inputs.jsonl"
           ./bin/pascalanything.exe build "$DEMO/pascal/slug_pas"
           ./bin/pascalanything.exe gate "$DEMO/pascal/slug_pas"
+          $Delphi = "demo/slug-delphi"
+          ./bin/pascalanything.exe record "$Delphi/pascal/slug_pas" --inputs "$Delphi/inputs.jsonl"
+          ./bin/pascalanything.exe build "$Delphi/pascal/slug_pas"
+          ./bin/pascalanything.exe gate "$Delphi/pascal/slug_pas"
 

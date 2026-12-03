@@ -9,7 +9,7 @@ uses
 
 const
   AppName = 'pascal-anything';
-  AppVersion = '0.3.16';
+  AppVersion = '0.3.17';
   SchemaBridge = 'pascal-anything/bridge@1';
   SchemaAnalyze = 'pascal-anything/analyze@1';
   CasesFileName = 'cases.jsonl';
@@ -369,7 +369,9 @@ begin
       ErrS.CopyFrom(P.Stderr, 0);
       AStdout := OutS.DataString;
       AStderr := ErrS.DataString;
-      AExit := P.ExitCode;
+      { On Unix, ExitCode applies WIFEXITED to a value FPC already decoded,
+        so a non-zero status comes back as 0. ExitStatus is the process code. }
+      AExit := P.ExitStatus;
       Result := True;
     except
       on E: Exception do
@@ -484,6 +486,126 @@ begin
   end;
 end;
 
+function DirHasExt(const ADir, AExt: string): Boolean;
+begin
+  Result := DirectoryExists(ADir) and HasExt(ADir, AExt);
+end;
+
+function DirHasDelphiProjectFile(const ADir: string): Boolean;
+begin
+  Result := DirHasExt(ADir, '.dproj') or DirHasExt(ADir, '.groupproj') or
+    DirHasExt(ADir, '.bdsproj') or DirHasExt(ADir, '.dpk') or
+    DirHasExt(ADir, '.dpr') or DirHasExt(ADir, '.dfm') or
+    DirHasExt(ADir, '.fmx');
+end;
+
+function DirHasLazarusProjectFile(const ADir: string): Boolean;
+begin
+  Result := DirHasExt(ADir, '.lpi') or DirHasExt(ADir, '.lpk') or
+    DirHasExt(ADir, '.lpr') or DirHasExt(ADir, '.lfm');
+end;
+
+function TextHasDelphiCode(const Raw: string): Boolean;
+var
+  SL: TStringList;
+  I: Integer;
+  Low: string;
+  InUses: Boolean;
+begin
+  { Match uses-clause units and form-resource directives, not mentions in strings. }
+  Result := False;
+  SL := TStringList.Create;
+  try
+    SL.Text := Raw;
+    InUses := False;
+    for I := 0 to SL.Count - 1 do
+    begin
+      Low := LowerCase(Trim(SL[I]));
+      if (Low = '') or (Copy(Low, 1, 2) = '//') then
+        Continue;
+      if (Pos('{$r *.dfm}', Low) = 1) or (Pos('{$r *.fmx}', Low) = 1) or
+         (Pos('{$r *.xfm}', Low) = 1) then
+        Exit(True);
+      if Copy(Low, 1, 4) = 'uses' then
+        InUses := True;
+      if InUses then
+      begin
+        if (Pos('vcl.', Low) > 0) or (Pos('fmx.', Low) > 0) or
+           (Pos('winapi.', Low) > 0) or (Pos('system.', Low) > 0) then
+          Exit(True);
+        if Pos(';', Low) > 0 then
+          InUses := False;
+      end;
+    end;
+  finally
+    SL.Free;
+  end;
+end;
+
+function DirHasDelphiUses(const ADir: string): Boolean;
+var
+  Info: TSearchRec;
+  Raw: string;
+begin
+  Result := False;
+  if not DirectoryExists(ADir) then
+    Exit;
+  if FindFirst(PathJoin(ADir, '*.pas'), faAnyFile, Info) <> 0 then
+    Exit;
+  try
+    repeat
+      if (Info.Attr and faDirectory) <> 0 then
+        Continue;
+      Raw := ReadTextFile(PathJoin(ADir, Info.Name));
+      if Length(Raw) > 65536 then
+        SetLength(Raw, 65536);
+      if TextHasDelphiCode(Raw) then
+        Exit(True);
+    until FindNext(Info) <> 0;
+  finally
+    FindClose(Info);
+  end;
+end;
+
+function DirHasDelphiMarker(const ADir: string): Boolean;
+begin
+  Result := DirHasDelphiProjectFile(ADir) or DirHasDelphiUses(ADir);
+end;
+
+function SkipDetectDir(const AName: string): Boolean;
+begin
+  Result := (AName = '.git') or (AName = 'pascal') or (AName = 'node_modules') or
+    (AName = 'lib') or (AName = 'backup') or (AName = '__history') or
+    (AName = 'ConverterBackup');
+end;
+
+function TreeHasDelphiMarker(const ADir: string): Boolean;
+var
+  Info: TSearchRec;
+  Sub: string;
+begin
+  if DirHasDelphiMarker(ADir) then
+    Exit(True);
+  Result := False;
+  if FindFirst(PathJoin(ADir, '*'), faAnyFile, Info) <> 0 then
+    Exit;
+  try
+    repeat
+      if (Info.Name = '.') or (Info.Name = '..') then
+        Continue;
+      if (Info.Attr and faDirectory) = 0 then
+        Continue;
+      if SkipDetectDir(Info.Name) then
+        Continue;
+      Sub := PathJoin(ADir, Info.Name);
+      if TreeHasDelphiMarker(Sub) then
+        Exit(True);
+    until FindNext(Info) <> 0;
+  finally
+    FindClose(Info);
+  end;
+end;
+
 function DetectLang(const ARoot: string): string;
 begin
   if FileExists(PathJoin(ARoot, 'package.json')) then
@@ -516,8 +638,16 @@ begin
     Exit('c');
   if FileExists(PathJoin(ARoot, 'Package.swift')) or HasExt(ARoot, '.swift') then
     Exit('swift');
-  if HasPasSources(ARoot) or FileExists(PathJoin(ARoot, 'pascal-anything.json')) then
+  { Delphi shares .pas with Free Pascal. Project/form markers win over a Pascal port.
+    A tree that already has src/*.pas (this toolkit, a Lazarus crate) stays Pascal
+    unless that folder itself has Delphi markers. }
+  if DirHasDelphiMarker(ARoot) or DirHasDelphiMarker(PathJoin(ARoot, 'src')) then
+    Exit('delphi');
+  if HasPasSources(ARoot) or FileExists(PathJoin(ARoot, 'pascal-anything.json')) or
+     DirHasLazarusProjectFile(ARoot) then
     Exit('pascal');
+  if TreeHasDelphiMarker(ARoot) then
+    Exit('delphi');
   Result := 'unknown';
 end;
 

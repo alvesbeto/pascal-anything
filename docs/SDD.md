@@ -21,6 +21,7 @@ CLI + agent skills to migrate any codebase to Free Pascal/Lazarus with behaviora
 | D11 | Python recorder parameter & Path fidelity | Record `pathlib.Path` as path strings and preserve required parameters (including `T | None`) without omitting required arguments, while honoring parameter defaults |
 | D12 | Secret refusal in record & cases.jsonl | Refuse to leave secrets from environment variables (SECRET, TOKEN, PASSWORD, etc., >= 8 chars) in cases.jsonl; fail and remove/empty file without leaking values |
 | D13 | Sandboxed recording & audit logging | Run original code with bubblewrap (Linux) or sandbox-exec (macOS) via `record --sandbox` (no network, FS isolation); record append-only production audit trail in `pascal/audit.jsonl` via `gate`, `enable`, `disable` and query with `pascal-anything log` |
+| D14 | Delphi is a source language | Detect `.dproj`/`.dpr`/`.dpk`/`.dfm`/`.fmx` (and VCL/FMX/WinAPI units) as Delphi, not as an existing Lazarus port. Same loop: bridge `port.pas`, characterize non-visual functions with `fpc -Mdelphi`, map VCL onto LCL. The Lazarus IDE converter does not replace `gate`. |
 
 
 ## Status
@@ -45,6 +46,7 @@ CLI + agent skills to migrate any codebase to Free Pascal/Lazarus with behaviora
 - v0.3.14: upstream sync — classify invalid MCP argument types and values (kind, end_state, lang, timeout) as invalid_arguments with retryable: false (#988), check diff's float_tolerance before build or replay with early refusal (#998), and add --float-tolerance support to CLI and JSON tolerance comparison
 - v0.3.15: upstream sync — say 'pascal-anything is already set up' and suppress restart hint when setup changes nothing (#1001), report '<crate> was already on/off; nothing changed' and record 'switched on/off (it was already on/off)' in audit log when enable/disable changes nothing (#1002)
 - v0.3.16: upstream sync — read a hand-written port rule whole in `rules`/`--add` (indented continuation lines, `* ` bullets, collapsed whitespace) (#1225), refuse a `known-diffs.jsonl` that is not UTF-8 by name before diff/gate (#1221), answer MCP `initialize` with the client's protocolVersion only when it is supported (#1215), and quote paths in suggested commands (#1178)
+- v0.3.17: Delphi source language — detect Delphi projects and VCL/FMX units, bridge them on the same loop, characterize non-visual interface functions with `fpc -Mdelphi` (`demo/slug-delphi`)
 
 - OpenBot routine `rust-anything-upstream-sync`: hourly (America/Sao_Paulo :15), thread; tracker `docs/upstream-rust-anything.json`
 - OpenBot routine `awesome-rea-upstream-sync`: hourly (America/Sao_Paulo :45), thread; tracker `docs/upstream-awesome-rea.json`

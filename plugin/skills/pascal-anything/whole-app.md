@@ -23,6 +23,10 @@ analyze --whole-app → record app behavior → front door (Pascal owns entry) �
 4. After all units pass, assemble a Lazarus project (`.lpi`) or FPC program that links them.
 5. Replay end-to-end cases against the Pascal front door before calling the migration done.
 
+## Delphi sources
+
+A Delphi tree (`.dproj`, `.dpr`, `.dpk`, `.dfm`, `.fmx`) uses this same whole-app flow. It is not already a Lazarus project. Port one `.pas` unit at a time. `record` characterizes non-visual functions with `fpc -Mdelphi`. Map VCL onto LCL; rebuild FireMonkey with LCL controls. Assemble the `.lpi` only after each unit gates.
+
 ## Lazarus notes
 
 - Non-visual logic lives in units under `pascal/`.

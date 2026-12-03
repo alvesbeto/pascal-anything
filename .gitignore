@@ -12,6 +12,7 @@ backup/
 *.dbg
 .DS_Store
 **/pascal/**/bin/
+**/.delphi-record/
 *.lps
 logs/
 

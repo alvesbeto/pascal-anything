@@ -20,6 +20,18 @@ When porting with Pascal Anything, **prefer the official Lazarus / Free Pascal e
 - Keep business logic in non-visual units so `harness` / `gate` stay usable.
 - Document any third-party `.lpk` in the crate `TASK.md` and in the migration plan.
 
+## From Delphi (VCL / FireMonkey)
+
+Delphi code is a source, not the port. Rewrite it into this stack:
+
+- RTL units lose the `System.` prefix (`System.SysUtils` → `SysUtils`).
+- `Winapi.Windows` / `Windows` → `LCLIntf`, `LCLType`, `LMessages`. `Winapi.Messages` / `Messages` → `LMessages`. These units ease a port; they are not a Win32 emulator.
+- `Vcl.*` forms and controls → the LCL units with the same short names (`Forms`, `StdCtrls`, `ComCtrls`, …), expressed as `.lfm` rather than `.dfm`.
+- FireMonkey (`FMX.*`, `.fmx`) has no LCL twin. Rebuild the UI with LCL controls.
+- Business logic stays in non-visual units so `record` can characterize it with `fpc -Mdelphi` and `gate` can replay it.
+
+Follow the canonical LCL guidelines below for menus, actions and status bars. Background: [research notes](research.md).
+
 ## Canonical LCL GUI guidelines
 
 When porting or generating graphical interfaces with Lazarus LCL:

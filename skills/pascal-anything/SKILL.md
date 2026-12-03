@@ -1,6 +1,6 @@
 ---
 name: pascal-anything
-description: Port TypeScript/JavaScript, Python, C, Go, Ruby, Java, PHP, Rust, Swift and more to Free Pascal/Lazarus with the pascal-anything CLI, from one hot function up to a whole app rewritten as a Pascal/Lazarus app - analyze, bridge one unit at a time, record the original's behavior, port, diff and gate. Use when asked to rewrite, port or migrate code or an app to Pascal, Free Pascal, Lazarus or Object Pascal.
+description: Port TypeScript/JavaScript, Python, C, Go, Ruby, Java, PHP, Rust, Swift, Delphi and more to Free Pascal/Lazarus with the pascal-anything CLI, from one hot function up to a whole app rewritten as a Pascal/Lazarus app - analyze, bridge one unit at a time, record the original's behavior, port, diff and gate. Use when asked to rewrite, port or migrate code or an app to Pascal, Free Pascal, Lazarus or Object Pascal, including Delphi (VCL/FMX) projects.
 ---
 
 # Migration to Free Pascal / Lazarus with pascal-anything
@@ -11,7 +11,7 @@ goal is the whole app, and call a port done only when `gate` passes.
 **Whole app to a pure Pascal/Lazarus app** (the user wants the app rewritten in Pascal, with the
 original kept only as reference): read [whole-app.md](whole-app.md) first and follow it.
 
-Languages detected: TypeScript/JavaScript, Python, Go, Rust, PHP, Ruby, Java, Swift, Pascal. Override with
+Languages detected: TypeScript/JavaScript, Python, Go, Rust, PHP, Ruby, Java, Swift, Delphi, Pascal. Override with
 `--lang`. The steps are the same everywhere; the bridge scaffolds an FPC package under
 `pascal/<name>_pas/` with `src/port.pas` stubs and a `harness.lpr` for replaying cases.
 
@@ -55,6 +55,7 @@ pascal-anything gate pascal/<unit>_pas
 - Prefer Free Pascal style: `{$mode objfpc}{$H+}`, clear units, no unnecessary LCL for CLI ports.
 - **Always prefer official Lazarus/FPC components** (RTL/FCL, LCL) and relevant maintained Lazarus packages/frameworks (CCR, domain libs) over custom widgets or foreign GUI toolkits. See [docs/stack.md](../../docs/stack.md).
 - GUI ports use Lazarus LCL; keep business logic in non-visual units.
+- **Delphi source** (`.dproj`, `.dpr`, `.dpk`, `.dfm`, `.fmx`, `Vcl.*` / `FMX.*`): same loop. Do not treat it as an existing Lazarus port and do not paste the unit into `port.pas`. `record` characterizes non-visual interface functions with `fpc -Mdelphi`. Map VCL onto LCL (`Winapi.Windows` → `LCLIntf, LCLType, LMessages`). FireMonkey has no LCL twin; rebuild that UI with LCL controls. See [docs/stack.md](../../docs/stack.md).
 - **Canonical LCL GUI patterns**: bind `TForm.Menu := MainMenu` for native OS menu bars; preserve full cascaded submenu hierarchies and child `TMenuItem`s with separators (never flatten); wire commands through `TActionList` (`Action := act...`); use `TStatusBar` with `TStatusPanels`; attach native `TPopupMenu` directly to controls; use canonical components (`TSynEdit`, `TSplitter`, etc.). See [docs/stack.md](../../docs/stack.md).
 
 

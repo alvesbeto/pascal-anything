@@ -22,6 +22,10 @@ Only when `pascal-anything gate <crate>` passes. Diff mismatches mean fix the po
 
 Official **Free Pascal RTL/FCL** and **Lazarus LCL** first, then Lazarus CCR or other maintained FPC/Lazarus frameworks relevant to the domain. See [stack.md](stack.md).
 
+## Can a port start from Delphi?
+
+Yes. Delphi is a source language on the same loop. A tree with `.dproj`, `.dpr`, `.dpk`, `.dfm` or `.fmx` is not treated as an already-Lazarus project. `record` compiles non-visual interface functions with `fpc -Mdelphi` and stores what they return. You rewrite each unit into `src/port.pas` (`{$mode objfpc}{$H+}`), map VCL onto LCL, and finish with `gate`. FireMonkey has no LCL equivalent; rebuild that UI with LCL controls. The Lazarus IDE converter is a separate tool and does not replace `gate`. See [research notes](research.md).
+
 ## Which platforms?
 
 Windows, Linux, and macOS. See [platforms.md](platforms.md).

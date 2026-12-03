@@ -20,6 +20,18 @@ Ao portar com o Pascal Anything, **prefira o ecossistema oficial Lazarus / Free 
 - Lógica de negócio em unidades não visuais para o `harness` / `gate` continuarem utilizáveis.
 - Documente qualquer `.lpk` de terceiros no `TASK.md` do crate e no plano de migração.
 
+## A partir de Delphi (VCL / FireMonkey)
+
+Código Delphi é origem, não o port. Reescreva-o nesta stack:
+
+- Unidades da RTL perdem o prefixo `System.` (`System.SysUtils` → `SysUtils`).
+- `Winapi.Windows` / `Windows` → `LCLIntf`, `LCLType`, `LMessages`. `Winapi.Messages` / `Messages` → `LMessages`. Essas unidades facilitam o port; não emulam Win32.
+- Forms e controles `Vcl.*` → unidades LCL com o mesmo nome curto (`Forms`, `StdCtrls`, `ComCtrls`, …), expressos em `.lfm` em vez de `.dfm`.
+- FireMonkey (`FMX.*`, `.fmx`) não tem equivalente na LCL. Reconstrua a UI com controles LCL.
+- Lógica de negócio fica em unidades não visuais para o `record` caracterizar com `fpc -Mdelphi` e o `gate` repetir os casos.
+
+Siga as diretrizes canônicas de LCL abaixo para menus, ações e barra de status. Contexto: [notas de pesquisa](research.md).
+
 ## Diretrizes canônicas de GUI LCL
 
 Ao portar ou gerar interfaces gráficas com o Lazarus LCL:

@@ -1,0 +1,26 @@
+{
+  "schema" : "pascal-anything/bridge@1",
+  "root" : "/home/beto/Documentos/dev/Repositorios/pascal-anything/demo/slug-delphi",
+  "unit" : "slug.pas",
+  "kind" : "fpc-package",
+  "package_name" : "slug_pas",
+  "lang" : "delphi",
+  "target" : "pascal-lazarus",
+  "enabled" : false,
+  "end_state" : "replace",
+  "exports" : [
+    {
+      "name" : "slugify",
+      "file" : "slug.pas",
+      "note" : "non-visual; characterized with fpc -Mdelphi"
+    }
+  ],
+  "recorded_at" : "2026-12-03T13:33:44",
+  "case_count" : 4,
+  "recorder" : "delphi-fpc",
+  "sandboxed" : true,
+  "built_at" : "2026-12-03T13:32:37",
+  "gate_passed" : true,
+  "gate_at" : "2026-12-03T13:33:48",
+  "known_diffs" : 0
+}

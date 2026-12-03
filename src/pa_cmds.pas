@@ -101,6 +101,47 @@ begin
   Result := StringReplace(StringReplace(S, '`', '''', [rfReplaceAll]), '|', '\|', [rfReplaceAll]);
 end;
 
+function DelphiSourceRank(const APath: string): Integer;
+var
+  Ext: string;
+begin
+  Ext := LowerCase(ExtractFileExt(APath));
+  if Ext = '.pas' then
+    Result := 0
+  else if Ext = '.dpk' then
+    Result := 1
+  else if Ext = '.dpr' then
+    Result := 2
+  else
+    Result := 3;
+end;
+
+function CompareDelphiSources(List: TStringList; Index1, Index2: Integer): Integer;
+begin
+  Result := DelphiSourceRank(List[Index1]) - DelphiSourceRank(List[Index2]);
+  if Result = 0 then
+    Result := CompareText(List[Index1], List[Index2]);
+end;
+
+procedure OrderSources(const Lang: string; Files: TStringList);
+begin
+  if (Lang <> 'delphi') or (Files = nil) then
+    Exit;
+  Files.Sorted := False;
+  Files.CustomSort(@CompareDelphiSources);
+end;
+
+function FormSiblingName(const APasPath: string): string;
+begin
+  Result := '';
+  if LowerCase(ExtractFileExt(APasPath)) <> '.pas' then
+    Exit;
+  if FileExists(ChangeFileExt(APasPath, '.dfm')) then
+    Result := ExtractFileName(ChangeFileExt(APasPath, '.dfm'))
+  else if FileExists(ChangeFileExt(APasPath, '.fmx')) then
+    Result := ExtractFileName(ChangeFileExt(APasPath, '.fmx'));
+end;
+
 function EndStateDescription(const State: string): string;
 begin
   case LowerCase(State) of
@@ -185,6 +226,10 @@ begin
         Exts.Add('.c'); Exts.Add('.h');
       end;
     'swift': Exts.Add('.swift');
+    'delphi':
+      begin
+        Exts.Add('.pas'); Exts.Add('.dpr'); Exts.Add('.dpk');
+      end;
     'pascal':
       begin
         Exts.Add('.pas'); Exts.Add('.pp'); Exts.Add('.lpr'); Exts.Add('.dpr');
@@ -194,7 +239,7 @@ begin
       Exts.Add('.ts'); Exts.Add('.js'); Exts.Add('.py'); Exts.Add('.go');
       Exts.Add('.rs'); Exts.Add('.php'); Exts.Add('.rb'); Exts.Add('.java');
       Exts.Add('.cs'); Exts.Add('.c'); Exts.Add('.h');
-      Exts.Add('.swift'); Exts.Add('.pas');
+      Exts.Add('.swift'); Exts.Add('.pas'); Exts.Add('.dpr'); Exts.Add('.dpk');
     end;
   end;
 end;
@@ -251,6 +296,14 @@ begin
     Say('[ok] python: ' + Py)
   else
     Say('[warn] python — useful when recording Python apps (python3 or python)');
+  if Which('dcc64') <> '' then
+    Say('[info] dcc64: ' + Which('dcc64') +
+      ' (present; record still characterizes Delphi units with fpc -Mdelphi)')
+  else if Which('dcc32') <> '' then
+    Say('[info] dcc32: ' + Which('dcc32') +
+      ' (present; record still characterizes Delphi units with fpc -Mdelphi)')
+  else
+    Say('[warn] dcc32 — optional Embarcadero compiler; non-visual Delphi units are characterized with fpc -Mdelphi');
 {$IFDEF LINUX}
   if Which('bwrap') <> '' then
     Say('[ok] sandbox: ' + Which('bwrap') + ' (bubblewrap; record --sandbox can run)')
@@ -376,13 +429,14 @@ begin
     Exit(1);
   end;
   if LangOverride <> '' then
-    Lang := LangOverride
+    Lang := LowerCase(Trim(LangOverride))
   else
     Lang := DetectLang(Root);
 
   FillExts(Lang, Exts);
   Files := ListSourceFiles(Root, Exts);
   Exts.Free;
+  OrderSources(Lang, Files);
   try
     Plan := TJSONObject.Create;
     Arr := TJSONArray.Create;
@@ -392,6 +446,10 @@ begin
       Plan.Add('lang', Lang);
       Plan.Add('whole_app', WholeApp);
       Plan.Add('target', 'pascal-lazarus');
+      if Lang = 'delphi' then
+        Plan.Add('note',
+          'Delphi source, not an existing Lazarus port. Bridge each .pas unit, ' +
+          'characterize non-visual functions with fpc -Mdelphi, and map VCL onto LCL in port.pas.');
       for I := 0 to Files.Count - 1 do
       begin
         U := TJSONObject.Create;
@@ -419,11 +477,23 @@ begin
 
           if WholeApp then
             Md.Add('- mode: whole app (unit by unit, then lift)');
+          if Lang = 'delphi' then
+          begin
+            Md.Add('- source: **Delphi** (`.dproj` / `.dpr` / `.dpk` / `.dfm` / `.fmx`)');
+            Md.Add('- record: non-visual units via `fpc -Mdelphi` on the original source');
+            Md.Add('- GUI: VCL → LCL; FireMonkey has no LCL twin and is rebuilt with LCL controls');
+          end;
           Md.Add('');
           Md.Add('## Units (suggested order)');
           Md.Add('');
           for I := 0 to Files.Count - 1 do
-            Md.Add(Format('%d. `%s`', [I + 1, RelPath(Root, Files[I])]));
+          begin
+            if (Lang = 'delphi') and (FormSiblingName(Files[I]) <> '') then
+              Md.Add(Format('%d. `%s` — form `%s`',
+                [I + 1, RelPath(Root, Files[I]), FormSiblingName(Files[I])]))
+            else
+              Md.Add(Format('%d. `%s`', [I + 1, RelPath(Root, Files[I])]));
+          end;
           if Files.Count = 0 then
             Md.Add('_No source files found for this language._');
           Md.Add('');
@@ -610,6 +680,30 @@ begin
     '7. Call it done only when `pascal-anything gate ' + SuggestedPath(Dest) + '` passes.' + LineEnding +
     LineEnding +
     'Do not paste recorded results into source. Do not weaken tests.' + LineEnding;
+  if Lang = 'delphi' then
+    Task := Task +
+      LineEnding +
+      '## Delphi → Free Pascal / Lazarus' + LineEnding +
+      LineEnding +
+      'The original is Delphi. Rewrite the unit; do not paste it into `port.pas`.' + LineEnding +
+      LineEnding +
+      '- Keep `{$mode objfpc}{$H+}`. Rewrite Delphi-mode habits so the port matches the recording: ' +
+        'default parameters, `PChar` width, and `string` as UTF-16 since Delphi 2009 ' +
+        '(FPC `string` with `{$H+}` is an AnsiString; Lazarus code stores UTF-8 in it).' + LineEnding +
+      '- Scoped units: `System.SysUtils` → `SysUtils`, `System.Classes` → `Classes`, ' +
+        '`Vcl.Forms` → `Forms`, `Winapi.Windows` → `LCLIntf, LCLType, LMessages`, ' +
+        '`Winapi.Messages` → `LMessages`.' + LineEnding +
+      '- VCL forms become LCL. A sibling `.dfm` is the form resource, not another bridge unit. ' +
+        'Express it as an `.lfm` with `TForm.Menu := MainMenu`, cascaded menus, `TActionList`, ' +
+        '`TStatusBar` panels and `TPopupMenu`.' + LineEnding +
+      '- FireMonkey (`.fmx`, `FMX.*`) has no LCL equivalent. Rebuild that UI with LCL controls.' + LineEnding +
+      '- `.dpr`, `.dproj` and `.dpk` are the Delphi project. This crate is the unit under test; ' +
+        'assemble an `.lpi` only after each unit gates.' + LineEnding +
+      '- `record` compiles non-visual interface functions with `fpc -Mdelphi`. ' +
+        'Visual units are not executed; record the logic you can call without a form.' + LineEnding +
+      LineEnding +
+      'See the Free Pascal wiki (Code Conversion Guide, Lazarus For Delphi Users) and the ' +
+      'Lazarus Delphi converter. Those tools do not replace `gate`.' + LineEnding;
 
   WriteTextFile(PathJoin(Dest, TaskFileName), Task);
 
@@ -632,7 +726,7 @@ begin
     try
       Obj.Add('fn', 'TODO');
       case Lang of
-        'python', 'typescript':
+        'python', 'typescript', 'delphi':
           begin
             Args.Add('case-' + IntToStr(I));
             Args.Add(I);
@@ -750,10 +844,110 @@ begin
   end;
 end;
 
+function FindRecordScript(const AFileName: string): string;
+var
+  Candidates: array[0..3] of string;
+  I: Integer;
+  EnvHome: string;
+begin
+  EnvHome := GetEnvironmentVariable('PASCAL_ANYTHING_HOME');
+  Candidates[0] := PathJoin(ExtractFilePath(ParamStr(0)), PathJoin('..', 'scripts/' + AFileName));
+  Candidates[1] := PathJoin(GetCurrentDir, 'scripts/' + AFileName);
+  Candidates[2] := PathJoin(GetCurrentDir, PathJoin('..', 'scripts/' + AFileName));
+  if EnvHome <> '' then
+    Candidates[3] := PathJoin(EnvHome, 'scripts/' + AFileName)
+  else
+    Candidates[3] := '';
+  for I := 0 to High(Candidates) do
+  begin
+    if Candidates[I] = '' then
+      Continue;
+    Result := ExpandFileName(Candidates[I]);
+    if FileExists(Result) then
+      Exit;
+  end;
+  Result := '';
+end;
+
+function ResolveExistingRoot(const ManifestRoot, Crate, UnitPath: string): string;
+var
+  Cand: string;
+begin
+  if (ManifestRoot <> '') and DirectoryExists(ManifestRoot) and
+     ((UnitPath = '') or FileExists(PathJoin(ManifestRoot, UnitPath))) then
+    Exit(ManifestRoot);
+  Cand := ExpandFileName(PathJoin(PathJoin(Crate, '..'), '..'));
+  if (UnitPath <> '') and FileExists(PathJoin(Cand, UnitPath)) then
+    Exit(Cand);
+  Cand := ExpandFileName(PathJoin(Crate, '..'));
+  if (UnitPath <> '') and FileExists(PathJoin(Cand, UnitPath)) then
+    Exit(Cand);
+  Result := ManifestRoot;
+end;
+
+function CaptureRecorder(const ACrate, AInterpreter, AScript, ARoot, AUnit,
+  AOut, AInputs: string; ACount: Integer; ASandbox: Boolean;
+  out AStdout, AStderr: string; out ACode: Integer): Boolean;
+var
+  Args: TStringList;
+  Arr: array of string;
+  I: Integer;
+  Exe, InputsPath: string;
+begin
+  Args := TStringList.Create;
+  try
+    Exe := AInterpreter;
+    if ASandbox then
+    begin
+{$IFDEF LINUX}
+      Exe := Which('bwrap');
+      Args.Add('--ro-bind');
+      Args.Add('/');
+      Args.Add('/');
+      Args.Add('--dev');
+      Args.Add('/dev');
+      Args.Add('--proc');
+      Args.Add('/proc');
+      Args.Add('--bind');
+      Args.Add(ACrate);
+      Args.Add(ACrate);
+      Args.Add('--unshare-net');
+      Args.Add('--die-with-parent');
+      Args.Add('--chdir');
+      Args.Add(ARoot);
+      Args.Add('--');
+      Args.Add(AInterpreter);
+{$ENDIF}
+    end;
+    Args.Add(AScript);
+    Args.Add('--root');
+    Args.Add(ARoot);
+    Args.Add('--unit');
+    Args.Add(AUnit);
+    Args.Add('--out');
+    Args.Add(AOut);
+    Args.Add('--count');
+    Args.Add(IntToStr(ACount));
+    if (AInputs <> '') and FileExists(AInputs) then
+    begin
+      InputsPath := AbsolutePath(AInputs);
+      Args.Add('--inputs');
+      Args.Add(InputsPath);
+    end;
+    SetLength(Arr, Args.Count);
+    for I := 0 to Args.Count - 1 do
+      Arr[I] := Args[I];
+    Result := RunCapture(Exe, Arr, AStdout, AStderr, ACode, ARoot);
+  finally
+    Args.Free;
+  end;
+end;
+
 function CmdRecord(const ACrate: string; Count: Integer;
   const InputsFile: string; Sandbox: Boolean = False): Integer;
 var
-  Crate, Root, UnitPath, Lang, OutPath, Script, OutS, ErrS, SecretVar, ExeToRun: string;
+  Crate, Root, UnitPath, Lang, OutPath, Script, OutS, ErrS, SecretVar, ExeToRun,
+  DelphiRoot: string;
   Manifest: TJSONObject;
   Cases: TStringList;
   Code: Integer;
@@ -921,6 +1115,66 @@ begin
           SayErr('Python recorder failed: ' + ErrS + OutS);
         end;
       end;
+    end;
+
+    if (Lang = 'delphi') and (UnitPath <> '') then
+    begin
+      DelphiRoot := ResolveExistingRoot(Root, Crate, UnitPath);
+      Script := FindRecordScript('record_delphi.py');
+      if (Script <> '') and (FindPython <> '') and (DelphiRoot <> '') then
+      begin
+        if not CaptureRecorder(Crate, FindPython, Script, DelphiRoot, UnitPath,
+             OutPath, InputsFile, Count, Sandbox, OutS, ErrS, Code) then
+        begin
+          SayErr('Delphi recorder failed: ' + ErrS + OutS);
+          Exit(1);
+        end;
+        if Code = 0 then
+        begin
+          if FileExists(OutPath) and FileHoldsSecret(OutPath, SecretVar) then
+          begin
+            RemoveOrEmptyFile(OutPath);
+            SayErr('record refused: cases hold secret from environment variable ' +
+              SecretVar + '. Record with env -u ' + SecretVar + ' or change inputs.');
+            Exit(1);
+          end;
+          Cases := TStringList.Create;
+          try
+            if FileExists(OutPath) then
+              Cases.LoadFromFile(OutPath);
+            Manifest.Strings['recorded_at'] := FormatDateTime('yyyy-mm-dd"T"hh:nn:ss', Now);
+            Manifest.Integers['case_count'] := Cases.Count;
+            Manifest.Strings['recorder'] := 'delphi-fpc';
+            Manifest.Booleans['sandboxed'] := Sandbox;
+            WriteManifest(Crate, Manifest);
+            if ErrS <> '' then
+              Say(Trim(ErrS));
+            if Sandbox then
+              Say('Recording (Delphi unit via fpc -Mdelphi, sandboxed) at ' + OutPath + ' (' +
+                CountNoun(Cases.Count, 'case', 'cases') + ')')
+            else
+              Say('Recording (Delphi unit via fpc -Mdelphi) at ' + OutPath + ' (' +
+                CountNoun(Cases.Count, 'case', 'cases') + ')');
+            Exit(0);
+          finally
+            Cases.Free;
+          end;
+        end;
+        if Code = 3 then
+        begin
+          if Trim(ErrS + OutS) <> '' then
+            Say(Trim(ErrS + OutS));
+        end
+        else
+        begin
+          if FileExists(OutPath) and FileHoldsSecret(OutPath, SecretVar) then
+            RemoveOrEmptyFile(OutPath);
+          SayErr('Delphi recorder failed: ' + ErrS + OutS);
+          Exit(1);
+        end;
+      end
+      else if Script = '' then
+        Say('Delphi recorder script not found; writing case skeletons.');
     end;
 
     Cases := TStringList.Create;
@@ -1667,6 +1921,7 @@ begin
   FillExts(Lang, Exts);
   Files := ListSourceFiles(Root, Exts);
   Exts.Free;
+  OrderSources(Lang, Files);
   try
     if Files.Count = 0 then
     begin
@@ -2098,6 +2353,7 @@ begin
   Say('  version | help');
   Say('');
   Say('Loop: analyze → bridge → record → port.pas → build → diff → gate');
+  Say('Delphi (.dproj, .dpr, .dpk, .dfm, .fmx) is a source language. Non-visual units record via fpc -Mdelphi.');
   Result := 0;
 end;
 

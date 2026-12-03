@@ -1,0 +1,17 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <MainSource>slug.dpr</MainSource>
+    <ProjectVersion>19.0</ProjectVersion>
+    <Config Condition="'$(Config)'==''">Debug</Config>
+    <Platform Condition="'$(Platform)'==''">Win32</Platform>
+    <ProjectGuid>{8C2B1E4A-6F0D-4C3A-9B21-7A1E5D0C4B88}</ProjectGuid>
+    <SanitizedProjectName>slug</SanitizedProjectName>
+  </PropertyGroup>
+  <ItemGroup>
+    <DelphiCompile Include="slug.dpr">
+      <MainSource>MainSource</MainSource>
+    </DelphiCompile>
+    <DCCReference Include="slug.pas"/>
+    <DCCReference Include="welcome.pas"/>
+  </ItemGroup>
+</Project>

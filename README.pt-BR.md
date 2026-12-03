@@ -93,6 +93,7 @@ Mais detalhe: [`docs/how-it-works.md`](docs/how-it-works.md).
 | Kotlin | Testado | fixtures Android e mapeamento de harness |
 | PowerShell | Testado | scripts PowerShell e mapeamento de harness |
 | Swift | Testado | análise de Package.swift e mapeamento de harness |
+| Delphi | Verificado | gate de `demo/slug-delphi`; unidades não visuais caracterizadas com `fpc -Mdelphi` |
 
 **Verificado** significa portado ponta a ponta com código real; **Testado** significa coberto por análise e suítes de testes de harness.
 

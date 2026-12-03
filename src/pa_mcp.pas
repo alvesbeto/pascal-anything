@@ -408,7 +408,8 @@ begin
   S := LowerCase(Trim(D.AsString));
   if (S <> 'pascal') and (S <> 'typescript') and (S <> 'python') and
      (S <> 'go') and (S <> 'rust') and (S <> 'php') and (S <> 'ruby') and
-     (S <> 'java') and (S <> 'csharp') and (S <> 'c') and (S <> 'swift') then
+     (S <> 'java') and (S <> 'csharp') and (S <> 'c') and (S <> 'swift') and
+     (S <> 'delphi') then
   begin
     ErrMsg := '`lang` must be a language name, not ' + D.AsString;
     Exit(False);
@@ -693,7 +694,7 @@ begin
     ResultObj.Add('serverInfo', ServerInfo);
     ResultObj.Add('instructions',
       'Rewrite TypeScript/JavaScript, Python, C, Go, Ruby, Java, Kotlin, PHP, C#, ' +
-      'PowerShell or Swift apps in Free Pascal/Lazarus, one verified piece at a time. Loop per unit: ' +
+      'PowerShell, Swift or Delphi apps in Free Pascal/Lazarus, one verified piece at a time. Loop per unit: ' +
       'analyze -> bridge -> record -> (port src/port.pas) -> build -> diff -> gate. ' +
       'Never mark a port done before gate passes. Prefer official RTL/FCL and LCL.');
     Exit(OkResult(Id, ResultObj));

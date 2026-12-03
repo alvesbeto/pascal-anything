@@ -26,6 +26,10 @@ Needed for GUI ports / `lazbuild`. Install the Lazarus IDE for your OS, or use `
 
 `record` looks for `python3`, then `python` (and `py` on Windows). Set `PASCAL_ANYTHING_HOME` to the repo root if the CLI binary is installed away from the source tree.
 
+## Delphi recorder
+
+Non-visual Delphi units are characterized by `scripts/record_delphi.py`, which needs `python3` (or `python`) and `fpc`. The original unit is compiled with `fpc -Mdelphi`; the Pascal port is a separate `{$mode objfpc}` unit. VCL/FMX form units are not executed. `dcc32` / `dcc64` are optional and are not invoked. See `demo/slug-delphi`.
+
 ## CI
 
 GitHub Actions (`.github/workflows/ci.yml`) builds and runs `doctor` + the slug demo gate on Ubuntu, macOS, and Windows.
