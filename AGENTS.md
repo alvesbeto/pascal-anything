@@ -16,12 +16,14 @@ Inspiration for verification culture and bilingual docs also comes from the cura
 
 ## Stack preference (always)
 
-Prefer **official Lazarus / Free Pascal components and relevant FPC/Lazarus frameworks** over custom UI or foreign toolkits. Order: RTL/FCL → official LCL → Lazarus CCR / maintained packages → domain frameworks → thin FFI. Details: [`docs/stack.md`](docs/stack.md).
+Prefer **official Lazarus / Free Pascal components and relevant FPC/Lazarus frameworks** over custom UI or foreign toolkits. **Open source or free-first:** no commercial TMS/DevExpress/etc. in ports unless the user supplies a license and asks for it. Order: RTL/FCL → official LCL → Lazarus CCR / maintained packages → domain frameworks → thin FFI. Details: [`docs/stack.md`](docs/stack.md).
 
 For GUI ports, follow canonical LCL guidelines:
 - Bind `TMainMenu` via `TForm.Menu := MainMenu` for OS-native menu bars.
 - Strictly preserve cascaded submenu hierarchies and child `TMenuItem` structures (never flatten menus; keep separators with `Caption = '-'`).
 - Centralize actions in `TActionList` (`Action := act...`) across menus, toolbars, popups, and shortcuts.
+- Toolbar/ribbon PNGs: vendor `templates/lazarus/pa_png_imagelist.pas`, verify with `scripts/verify_png_imagelist_assets.py`; see `docs/png-imagelist.md` (never `LoadFromRawImage`+`Add` on GTK).
+- **Form layout:** match Delphi `.dfm` positions and client size; audit with `scripts/dfm_lfm_layout_audit.py`; see `docs/lcl-layout-fidelity.md` (GTK label gaps, `TDBNavigator`, grid row height).
 - Use `TStatusBar` with dedicated `TStatusPanels`.
 - Attach native `TPopupMenu` directly to controls (`TTreeView`, `TPageControl`, `TStringGrid`, etc.).
 - Adopt canonical components (`TSynEdit`, `TSplitter`, `TPageControl`, `TCheckListBox`, `FPCUnit`).

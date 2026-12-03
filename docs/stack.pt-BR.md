@@ -4,6 +4,16 @@
 
 Ao portar com o Pascal Anything, **prefira o ecossistema oficial Lazarus / Free Pascal** antes de inventar UI própria ou reinventar bibliotecas.
 
+## Open source e free primeiro
+
+**Padrão em toda decisão de componente ou biblioteca:**
+
+1. **Código aberto** (fontes disponíveis, licença compatível — RTL/FCL/LCL, pacotes CCR LGPL/LGPL com exceção de linking, MIT/BSD/Apache quando couber).
+2. Se não houver OSS equivalente, aceite pacotes **gratuitos** (sem custo) mantidos no ecossistema FPC/Lazarus, com as mesmas regras abaixo.
+3. **Não** exija stacks **comerciais / proprietárias** do Delphi (TMS `Adv*`, DevExpress `cx*`/`dx*`, skins pagos, ribbons com runtime pago) salvo o usuário **fornecer licença** e pedir explicitamente esse produto.
+4. **Não** substitua um controle proprietário por LCL genérico quando existir **equivalente OSS gratuito** (ex.: `TAdvToolBarPager` → **SpkToolbar** no CCR, não `TPageControl` com abas).
+5. Documente `.lpk` versionados, licenças e `known-diffs.jsonl` visual quando o substituto free não for idêntico ao original.
+
 ## Ordem de preferência
 
 1. **RTL / FCL** — runtime e free-component library do Free Pascal (`Classes`, `SysUtils`, `Generics.*`, `fpjson`, `fphttpclient`, `sqldb`, …).

@@ -12,7 +12,7 @@ function CmdSetup(const ARoot: string): Integer;
 function CmdAnalyze(const ARoot: string; AsJson, WholeApp: Boolean;
   const OutFile, LangOverride: string): Integer;
 function CmdBridge(const ARoot, AUnit, OutDir, PkgName: string;
-  Force: Boolean; const EndState: string = 'replace'): Integer;
+  Force, ResetStubs: Boolean; const EndState: string = 'replace'): Integer;
 function CmdRecord(const ACrate: string; Count: Integer;
   const InputsFile: string; Sandbox: Boolean = False): Integer;
 function CmdBuild(const ACrate: string): Integer;
@@ -101,19 +101,33 @@ begin
   Result := StringReplace(StringReplace(S, '`', '''', [rfReplaceAll]), '|', '\|', [rfReplaceAll]);
 end;
 
+function FormSiblingName(const APasPath: string): string;
+begin
+  Result := '';
+  if LowerCase(ExtractFileExt(APasPath)) <> '.pas' then
+    Exit;
+  if FileExists(ChangeFileExt(APasPath, '.dfm')) then
+    Result := ExtractFileName(ChangeFileExt(APasPath, '.dfm'))
+  else if FileExists(ChangeFileExt(APasPath, '.fmx')) then
+    Result := ExtractFileName(ChangeFileExt(APasPath, '.fmx'));
+end;
+
 function DelphiSourceRank(const APath: string): Integer;
 var
   Ext: string;
 begin
   Ext := LowerCase(ExtractFileExt(APath));
+  if Ext = '.dpr' then
+    Exit(3);
+  if Ext = '.dpk' then
+    Exit(2);
   if Ext = '.pas' then
-    Result := 0
-  else if Ext = '.dpk' then
-    Result := 1
-  else if Ext = '.dpr' then
-    Result := 2
-  else
-    Result := 3;
+  begin
+    if FormSiblingName(APath) <> '' then
+      Exit(1);
+    Exit(0);
+  end;
+  Result := 4;
 end;
 
 function CompareDelphiSources(List: TStringList; Index1, Index2: Integer): Integer;
@@ -129,17 +143,6 @@ begin
     Exit;
   Files.Sorted := False;
   Files.CustomSort(@CompareDelphiSources);
-end;
-
-function FormSiblingName(const APasPath: string): string;
-begin
-  Result := '';
-  if LowerCase(ExtractFileExt(APasPath)) <> '.pas' then
-    Exit;
-  if FileExists(ChangeFileExt(APasPath, '.dfm')) then
-    Result := ExtractFileName(ChangeFileExt(APasPath, '.dfm'))
-  else if FileExists(ChangeFileExt(APasPath, '.fmx')) then
-    Result := ExtractFileName(ChangeFileExt(APasPath, '.fmx'));
 end;
 
 function EndStateDescription(const State: string): string;
@@ -318,6 +321,17 @@ begin
 {$ENDIF}
 {$IFDEF MSWINDOWS}
   Say('[info] sandbox — not applicable on Windows; record runs natively');
+{$ENDIF}
+{$IFDEF LINUX}
+  if FileExists('/lib/x86_64-linux-gnu/libfbclient.so.2') or
+     FileExists('/usr/lib/x86_64-linux-gnu/libfbclient.so.2') then
+    Say('[ok] firebird client: libfbclient (system)')
+  else
+    Say('[warn] firebird client — apt install libfbclient2 or use BelaOffice scripts/setup_local_deps.sh');
+  if Which('isql-fb') <> '' then
+    Say('[ok] isql-fb: ' + Which('isql-fb'))
+  else
+    Say('[warn] isql-fb — optional; firebird3.0-utils for SQL smoke');
 {$ENDIF}
   if Ok then
   begin
@@ -572,9 +586,10 @@ begin
 end;
 
 function CmdBridge(const ARoot, AUnit, OutDir, PkgName: string;
-  Force: Boolean; const EndState: string = 'replace'): Integer;
+  Force, ResetStubs: Boolean; const EndState: string = 'replace'): Integer;
 var
-  Root, UnitPath, Dest, Name, Lang, NormEndState: string;
+  Root, UnitPath, Dest, Name, Lang, NormEndState, PortPath, HarnessPath, CasesPath,
+    PortBody, HarnessBody: string;
   Manifest: TJSONObject;
   ExportList: TJSONArray;
   Exp: TJSONObject;
@@ -625,8 +640,33 @@ begin
   EnsureDir(Dest);
   EnsureDir(PathJoin(Dest, 'src'));
 
-  WriteTextFile(PathJoin3(Dest, 'src', 'port.pas'), BridgeStubPort(UnitPath, Lang));
-  WriteTextFile(PathJoin(Dest, 'harness.lpr'), BridgeHarness(Name));
+  PortPath := PathJoin3(Dest, 'src', 'port.pas');
+  HarnessPath := PathJoin(Dest, 'harness.lpr');
+  CasesPath := PathJoin(Dest, CasesFileName);
+  if ResetStubs or (not FileExists(PortPath)) then
+    WriteTextFile(PortPath, BridgeStubPort(UnitPath, Lang))
+  else if FileExists(PortPath) then
+  begin
+    PortBody := ReadTextFile(PortPath);
+    if PortPasIsStub(PortBody) then
+      WriteTextFile(PortPath, BridgeStubPort(UnitPath, Lang))
+    else
+      Say('keeping existing src/port.pas (use --reset-stubs to replace)');
+  end;
+  if ResetStubs or (not FileExists(HarnessPath)) then
+    WriteTextFile(HarnessPath, BridgeHarness(Name))
+  else if FileExists(HarnessPath) then
+  begin
+    HarnessBody := ReadTextFile(HarnessPath);
+    if HarnessIsStub(HarnessBody) then
+      WriteTextFile(HarnessPath, BridgeHarness(Name))
+    else
+      Say('keeping existing harness.lpr (use --reset-stubs to replace)');
+  end;
+  if FileExists(CasesPath) and (not ResetStubs) then
+    Say('keeping existing cases.jsonl (use --reset-stubs to drop recorded cases)')
+  else if ResetStubs and FileExists(CasesPath) then
+    SysUtils.DeleteFile(CasesPath);
   WriteTextFile(PathJoin(Dest, Name + '.pas'),
     'unit ' + Name + ';' + LineEnding +
     LineEnding +
@@ -947,7 +987,7 @@ function CmdRecord(const ACrate: string; Count: Integer;
   const InputsFile: string; Sandbox: Boolean = False): Integer;
 var
   Crate, Root, UnitPath, Lang, OutPath, Script, OutS, ErrS, SecretVar, ExeToRun,
-  DelphiRoot: string;
+    DelphiRoot, Companion: string;
   Manifest: TJSONObject;
   Cases: TStringList;
   Code: Integer;
@@ -1164,8 +1204,45 @@ begin
         begin
           if Trim(ErrS + OutS) <> '' then
             Say(Trim(ErrS + OutS));
+          if (InputsFile <> '') and FileExists(InputsFile) then
+          begin
+            Companion := CompanionRecordUnit(DelphiRoot, UnitPath);
+            if (Companion <> '') and FileExists(Companion) then
+            begin
+              Say('form unit: retry record on companion ' + ExtractFileName(Companion));
+              if CaptureRecorder(Crate, FindPython, Script, DelphiRoot, Companion,
+                   OutPath, InputsFile, Count, Sandbox, OutS, ErrS, Code) and (Code = 0) then
+              begin
+                if FileExists(OutPath) and FileHoldsSecret(OutPath, SecretVar) then
+                begin
+                  RemoveOrEmptyFile(OutPath);
+                  SayErr('record refused: cases hold secret from environment variable ' +
+                    SecretVar + '. Record with env -u ' + SecretVar + ' or change inputs.');
+                  Exit(1);
+                end;
+                Cases := TStringList.Create;
+                try
+                  if FileExists(OutPath) then
+                    Cases.LoadFromFile(OutPath);
+                  Manifest.Strings['recorded_at'] := FormatDateTime('yyyy-mm-dd"T"hh:nn:ss', Now);
+                  Manifest.Integers['case_count'] := Cases.Count;
+                  Manifest.Strings['recorder'] := 'delphi-fpc';
+                  Manifest.Strings['companion_unit'] := Companion;
+                  Manifest.Booleans['sandboxed'] := Sandbox;
+                  WriteManifest(Crate, Manifest);
+                  if ErrS <> '' then
+                    Say(Trim(ErrS));
+                  Say('Recording (Delphi companion) at ' + OutPath + ' (' +
+                    CountNoun(Cases.Count, 'case', 'cases') + ')');
+                  Exit(0);
+                finally
+                  Cases.Free;
+                end;
+              end;
+            end;
+          end;
         end
-        else
+        else if Code <> 0 then
         begin
           if FileExists(OutPath) and FileHoldsSecret(OutPath, SecretVar) then
             RemoveOrEmptyFile(OutPath);
@@ -1183,10 +1260,19 @@ begin
         Cases.LoadFromFile(InputsFile)
       else
       begin
-        Cases.Free;
-        Cases := SampleCasesForLang(Lang, Count);
-        Say('Generated ' + CountNoun(Count, 'case skeleton', 'case skeletons') +
-          '. Replace ok with returns from the original.');
+        if (Lang = 'delphi') and (Count > 0) then
+        begin
+          Cases.Free;
+          Cases := TStringList.Create;
+          Say('Delphi visual unit: no automatic cases. Add --inputs for implementation helpers or fill cases.jsonl after manual characterization.');
+        end
+        else
+        begin
+          Cases.Free;
+          Cases := SampleCasesForLang(Lang, Count);
+          Say('Generated ' + CountNoun(Count, 'case skeleton', 'case skeletons') +
+            '. Replace ok with returns from the original.');
+        end;
       end;
       Cases.SaveToFile(OutPath);
       if FileHoldsSecret(OutPath, SecretVar) then
@@ -1932,7 +2018,7 @@ begin
     Say('go: simple profile → candidate hot unit: ' + UnitId);
     if Workload.Count > 0 then
       Say('workload: ' + Workload.CommaText);
-    Result := CmdBridge(Root, UnitId, '', '', False);
+    Result := CmdBridge(Root, UnitId, '', '', False, False);
     if Result <> 0 then
       Exit;
     Dest := PathJoin3(Root, 'pascal',
@@ -2339,7 +2425,7 @@ begin
   Say('  doctor                         check fpc/lazbuild/runtimes/sandbox');
   Say('  setup [repo]                   install skill + MCP snippet for agents');
   Say('  analyze [root] [--json] [--whole-app] [--lang L] [-o file]');
-  Say('  bridge <root> <unit> [--out DIR] [--name NAME] [--end-state S] [--force]');
+  Say('  bridge <root> <unit> [--out DIR] [--name NAME] [--end-state S] [--force] [--reset-stubs]');
   Say('  record [crate] [--count N] [--inputs file.jsonl] [--sandbox]');
   Say('  build [crate]');
   Say('  diff [crate] [--float-tolerance <f>]');

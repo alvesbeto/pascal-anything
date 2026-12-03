@@ -55,7 +55,8 @@ begin
       Result := '';
       Exit;
     end;
-    if (S = '--json') or (S = '--whole-app') or (S = '--force') or (S = '--sandbox') then
+    if (S = '--json') or (S = '--whole-app') or (S = '--force') or
+       (S = '--reset-stubs') or (S = '--sandbox') then
       Continue;
     if (S = '--lang') or (S = '-o') or (S = '--out') or (S = '--name') or
        (S = '--count') or (S = '--inputs') or (S = '--end-state') or (S = '--add') or
@@ -139,7 +140,7 @@ begin
           OutDir := OptValue('--out', '');
           Name := OptValue('--name', '');
           Code := CmdBridge(Root, UnitId, OutDir, Name, HasFlag('--force'),
-            OptValue('--end-state', 'replace'));
+            HasFlag('--reset-stubs'), OptValue('--end-state', 'replace'));
         end;
       end;
     'record':

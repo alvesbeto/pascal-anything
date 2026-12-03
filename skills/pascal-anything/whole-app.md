@@ -27,6 +27,8 @@ analyze --whole-app → record app behavior → front door (Pascal owns entry) �
 
 A Delphi tree (`.dproj`, `.dpr`, `.dpk`, `.dfm`, `.fmx`) uses this same whole-app flow. It is not already a Lazarus project. Port one `.pas` unit at a time. `record` characterizes non-visual functions with `fpc -Mdelphi`. Map VCL onto LCL; rebuild FireMonkey with LCL controls. Assemble the `.lpi` only after each unit gates.
 
+**Do not conflate `gate` with “app matches Delphi”.** Recorded crates prove **helper behaviour**; they do not prove layout. For VCL apps, each lifted form must follow the **`.dfm` as source of truth** for `ClientWidth`/`ClientHeight`, control positions, navigator placement, and grid row metrics — see [docs/lcl-layout-fidelity.md](../../docs/lcl-layout-fidelity.md). Stub `.lfm` files (generic sizes, invented panels, duplicate nav bars) are **not** acceptable end state. Document real substitutions in `known-diffs.jsonl`. Run `dfm_lfm_layout_audit.py` before calling a form done.
+
 ## Lazarus notes
 
 - Non-visual logic lives in units under `pascal/`.

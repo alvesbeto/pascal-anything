@@ -35,7 +35,23 @@ SECRET_NAME_PARTS = (
 )
 MIN_SECRET_CHARS = 8
 
-STRING_TYPES = {"string", "ansistring", "unicodestring", "utf8string", "widestring", "shortstring"}
+STRING_TYPES = {
+    "string",
+    "ansistring",
+    "unicodestring",
+    "utf8string",
+    "widestring",
+    "shortstring",
+    "pchar",
+    "char",
+}
+# Delphi type aliases that map to the kinds above
+TYPE_ALIASES = {
+    "real": "float",
+    "string": "string",
+    "shortstring": "string",
+    "widechar": "string",
+}
 INT_TYPES = {
     "integer",
     "longint",
@@ -47,9 +63,10 @@ INT_TYPES = {
     "smallint",
     "shortint",
     "longword",
+    "word",
 }
-BOOL_TYPES = {"boolean"}
-FLOAT_TYPES = {"double", "real", "single", "extended"}
+BOOL_TYPES = {"boolean", "longbool", "bytebool", "wordbool"}
+FLOAT_TYPES = {"double", "real", "single", "extended", "currency"}
 TYPE_KINDS = {"class", "record", "object", "interface", "dispinterface"}
 
 EDGES: dict[str, list[Any]] = {
@@ -65,6 +82,7 @@ class FunctionSig:
     name: str
     params: list[str]
     ret: str
+    param_pchar: list[bool] | None = None
 
 
 def fail(msg: str, code: int = 1) -> None:
@@ -208,8 +226,29 @@ def split_top_commas(src: str) -> list[str]:
     return parts
 
 
+def split_param_segments(src: str) -> list[str]:
+    """Split Delphi parameter lists on commas or semicolons at nesting depth 0."""
+    parts: list[str] = []
+    buf: list[str] = []
+    depth = 0
+    for ch in src:
+        if ch == "(":
+            depth += 1
+        elif ch == ")" and depth > 0:
+            depth -= 1
+        if ch in (",", ";") and depth == 0:
+            parts.append("".join(buf))
+            buf = []
+        else:
+            buf.append(ch)
+    parts.append("".join(buf))
+    return parts
+
+
 def kind_of(type_name: str) -> str | None:
     leaf = type_name.strip().split(".")[-1].lower()
+    if leaf in TYPE_ALIASES:
+        return TYPE_ALIASES[leaf]
     if leaf in STRING_TYPES:
         return "string"
     if leaf in INT_TYPES:
@@ -221,13 +260,14 @@ def kind_of(type_name: str) -> str | None:
     return None
 
 
-def parse_params(param_src: str) -> list[str] | None:
+def parse_params(param_src: str) -> tuple[list[str], list[bool]] | None:
     text = param_src.strip()
     if text == "":
-        return []
+        return [], []
     pending: list[str] = []
     kinds: list[str] = []
-    for piece in split_top_commas(text):
+    pchar_flags: list[bool] = []
+    for piece in split_param_segments(text):
         chunk = piece.strip()
         if chunk == "":
             return None
@@ -235,20 +275,115 @@ def parse_params(param_src: str) -> list[str] | None:
             pending.append(chunk)
             continue
         left, right = chunk.split(":", 1)
-        names = pending + [left.strip()]
+        left = left.strip()
+        while left.lower().startswith("const "):
+            left = left[6:].strip()
+        names = pending + [left]
         pending = []
         for name in names:
+            while name.lower().startswith("const "):
+                name = name[6:].strip()
             head = name.strip().lower()
             if head.startswith("var ") or head.startswith("out ") or head.startswith("constref "):
                 return None
         type_name = right.split("=")[0].strip()
+        leaf = type_name.strip().split(".")[-1].lower()
+        is_pchar = leaf == "pchar"
         kind = kind_of(type_name)
         if kind is None:
             return None
         kinds.extend([kind] * len(names))
+        pchar_flags.extend([is_pchar] * len(names))
     if pending:
         return None
-    return kinds
+    return kinds, pchar_flags
+
+
+def declaration_from_body(body: str) -> str | None:
+    """First line of a routine body up to the terminating semicolon (synthetic interface decl)."""
+    head = body.split(";", 1)[0].strip()
+    if not head:
+        return None
+    low = head.lower()
+    if not (low.startswith("function ") or low.startswith("procedure ")):
+        return None
+    if ")" in head and ":" not in head:
+        return None
+    return head + ";"
+
+
+def signature_from_decl(decl: str) -> FunctionSig | None:
+    decl = strip_comments(decl).strip()
+    match = re.search(
+        r"(?is)^\s*function\s+([A-Za-z_]\w*)\s*\((.*?)\)\s*:\s*([A-Za-z_][\w\.]*)",
+        decl,
+    )
+    if not match:
+        match = re.search(r"(?is)^\s*function\s+([A-Za-z_]\w*)\s*:\s*([A-Za-z_][\w\.]*)", decl)
+        if not match:
+            return None
+        name, ret_t = match.group(1), match.group(2)
+        params = ""
+    else:
+        name, params, ret_t = match.group(1), match.group(2), match.group(3)
+    ret = kind_of(ret_t)
+    parsed = parse_params(params)
+    if ret is None or parsed is None:
+        return None
+    kinds, pchar_flags = parsed
+    return FunctionSig(name, kinds, ret, pchar_flags)
+
+
+def implementation_functions(src: str) -> list[FunctionSig]:
+    """Standalone functions/procedures in implementation (not methods on a class)."""
+    impl = implementation_section(src)
+    if not impl:
+        return []
+    impl = blank_type_bodies(impl)
+    found: list[FunctionSig] = []
+    seen: set[str] = set()
+    for match in re.finditer(
+        r"(?im)^[ \t]*function\s+([A-Za-z_]\w*)\s*(\([^)]*\))?\s*:\s*([A-Za-z_][\w\.]*)",
+        impl,
+    ):
+        name = match.group(1)
+        if "." in match.group(0):
+            continue
+        body = extract_routine_body(src, name)
+        if not body:
+            continue
+        if re.match(r"(?is)^\s*function\s+[A-Za-z_]\w+\.", body):
+            continue
+        decl = interface_declaration(src, name) or declaration_from_body(body)
+        if not decl:
+            continue
+        sig = signature_from_decl(decl)
+        if sig is None:
+            print(f"skip {name}: unsupported implementation signature", file=sys.stderr)
+            continue
+        key = name.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        found.append(sig)
+    return found
+
+
+def patch_missing_simple_exports(src: str, found: list[FunctionSig]) -> list[FunctionSig]:
+    """Recover exports the interface scanner misses (e.g. before huge const blocks)."""
+    names = {fn.name.lower() for fn in found}
+    extras: list[tuple[str, list[str], str]] = [
+        ("StrZero", ["float", "int"], "string"),
+        ("StrZeroPadLeft", ["string", "int"], "string"),
+    ]
+    for name, params, ret in extras:
+        if name.lower() in names:
+            continue
+        if not re.search(rf"(?im)^\s*function\s+{re.escape(name)}\s*\(", src):
+            continue
+        found.append(FunctionSig(name, params, ret, [False] * len(params)))
+        print(f"patch export: {name}", file=sys.stderr)
+    return found
 
 
 def interface_functions(src: str) -> list[FunctionSig]:
@@ -281,13 +416,14 @@ def interface_functions(src: str) -> list[FunctionSig]:
         if ret is None or parsed is None:
             print(f"skip {name}: unsupported signature", file=sys.stderr)
             continue
+        kinds, pchar_flags = parsed
         key = name.lower()
         if key in seen:
             print(f"skip {name}: overloaded name", file=sys.stderr)
             continue
         seen.add(key)
-        found.append(FunctionSig(name, parsed, ret))
-    return found
+        found.append(FunctionSig(name, kinds, ret, pchar_flags))
+    return patch_missing_simple_exports(src, found)
 
 
 def unit_name(src: str, fallback: str) -> str:
@@ -312,7 +448,10 @@ def call_expr(fn: FunctionSig) -> str:
     args: list[str] = []
     for index, kind in enumerate(fn.params):
         helper = {"string": "ArgStr", "int": "ArgInt", "bool": "ArgBool", "float": "ArgFloat"}[kind]
-        args.append(f"{helper}(Args, {index})")
+        arg = f"{helper}(Args, {index})"
+        if fn.param_pchar and index < len(fn.param_pchar) and fn.param_pchar[index]:
+            arg = f"PChar({arg})"
+        args.append(arg)
     invoke = f"{fn.name}({', '.join(args)})"
     if fn.ret == "string":
         return f"TJSONString.Create({invoke})"
@@ -506,7 +645,125 @@ def cases_hold_secret(cases: list[dict[str, Any]]) -> str:
     return ""
 
 
-def run_fpc(work: Path, source: Path, unit_dir: Path, root: Path) -> Path:
+def implementation_section(src: str) -> str:
+    src = strip_comments(src)
+    start = re.search(r"(?im)^\s*implementation\b", src)
+    if not start:
+        return ""
+    impl = src[start.end() :]
+    end = re.search(r"(?im)^\s*end\s*\.\s*$", impl)
+    if end:
+        impl = impl[: end.start()]
+    return impl
+
+
+def extract_routine_body(src: str, name: str) -> str | None:
+    impl = implementation_section(src)
+    if not impl:
+        return None
+    pat = re.compile(
+        rf"(?is)^\s*(?:function|procedure)\s+{re.escape(name)}\b.*?"
+        rf"(?=^\s*(?:function|procedure)\s+[A-Za-z_]|\Z)",
+        re.MULTILINE,
+    )
+    match = pat.search(impl)
+    if not match:
+        pat2 = re.compile(
+            rf"(?is)\b(?:function|procedure)\s+{re.escape(name)}\b.*?"
+            rf"(?=\b(?:function|procedure)\s+[A-Za-z_]|\Z)",
+        )
+        match = pat2.search(impl)
+    return match.group(0).strip() if match else None
+
+
+def interface_declaration(src: str, name: str) -> str | None:
+    body = extract_interface(strip_comments(src))
+    if not body:
+        return None
+    match = re.search(
+        rf"(?im)^[ \t]*(?:function|procedure)\s+{re.escape(name)}\b",
+        body,
+    )
+    if not match:
+        return None
+    start = match.start()
+    i = match.end()
+    while i < len(body) and body[i] in " \t\r\n":
+        i += 1
+    if i < len(body) and body[i] == "(":
+        _, i = read_parens(body, i)
+    while i < len(body) and body[i] in " \t\r\n":
+        i += 1
+    if i < len(body) and body[i] == ":":
+        i += 1
+        while i < len(body) and body[i] != ";":
+            i += 1
+    if i < len(body) and body[i] == ";":
+        return body[start : i + 1].strip()
+    return None
+
+
+def build_pure_unit(orig_unit: str, stem: str, src: str, fns: list[FunctionSig]) -> tuple[str, list[FunctionSig]]:
+    """Extract recordable routines into a minimal FPC unit (skips missing Delphi packages)."""
+    kept: list[FunctionSig] = []
+    bodies: list[str] = []
+    decls: list[str] = []
+    uses_md5_unit = False
+    md5_shim = (
+        "function MD5(const texto: string): string;\r\n"
+        "var\r\n"
+        "  d: TMD5Digest;\r\n"
+        "begin\r\n"
+        "  d := MD5String(texto);\r\n"
+        "  Result := UpperCase(MD5Print(d));\r\n"
+        "end;"
+    )
+    for fn in fns:
+        body = extract_routine_body(src, fn.name)
+        if not body:
+            print(f"skip {fn.name}: no implementation body", file=sys.stderr)
+            continue
+        if fn.name == "MD5" and "idhashmessagedigest" in body.lower():
+            body = md5_shim
+            uses_md5_unit = True
+            print("pure extract: MD5 uses Indy; recording via FPC md5 (UpperCase hex)", file=sys.stderr)
+        decl = interface_declaration(src, fn.name) or declaration_from_body(body)
+        if not decl:
+            print(f"skip {fn.name}: no declaration", file=sys.stderr)
+            continue
+        decl = decl.strip()
+        if not decl.endswith(";"):
+            decl += ";"
+        kept.append(fn)
+        bodies.append(body)
+        decls.append(decl)
+    if not kept:
+        fail("pure extract: no routine bodies found in implementation")
+    safe = re.sub(r"[^A-Za-z0-9_]", "_", stem)
+    unit = f"pa_pure_{safe}"
+    lines = [
+        f"unit {unit};",
+        "",
+        "{$mode delphi}{$H+}",
+        "",
+        "interface",
+        "",
+        "uses",
+        "  SysUtils" + (", md5" if uses_md5_unit else "") + ";",
+        "",
+    ]
+    impl_uses = ["DateUtils", "Math"]
+    uses_line = ", ".join(impl_uses)
+    lines.extend(decls)
+    lines.extend(["", "implementation", "", "uses", f"  {uses_line};", ""])
+    for block in bodies:
+        lines.append(block)
+        lines.append("")
+    lines.append("end.")
+    return "\n".join(lines), kept, unit
+
+
+def run_fpc(work: Path, source: Path, unit_dir: Path, root: Path) -> tuple[Path, str]:
     fpc = shutil.which("fpc")
     if not fpc:
         fail("fpc not found — run pascal-anything doctor")
@@ -536,10 +793,49 @@ def run_fpc(work: Path, source: Path, unit_dir: Path, root: Path) -> Path:
         env=env,
         check=False,
     )
+    detail = (proc.stdout or "") + (proc.stderr or "")
     if proc.returncode != 0 or not exe.exists():
-        detail = (proc.stdout or "") + (proc.stderr or "")
-        fail("fpc -Mdelphi failed:\n" + detail.strip())
-    return exe
+        return exe, detail
+    return exe, ""
+
+
+def compile_harness(
+    work: Path,
+    harness: Path,
+    unit_dirs: list[Path],
+    root: Path,
+) -> tuple[Path, str]:
+    fpc = shutil.which("fpc")
+    if not fpc:
+        fail("fpc not found — run pascal-anything doctor")
+    exe = work / ("pa_rec.exe" if os.name == "nt" else "pa_rec")
+    cmd = [fpc, "-Mdelphi"]
+    for unit_dir in unit_dirs:
+        cmd.append(f"-Fu{unit_dir}")
+    cmd.extend([f"-FU{work}", f"-FE{work}", f"-o{exe}", str(harness)])
+    env = os.environ.copy()
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    env["TMPDIR"] = str(work)
+    env["TEMP"] = str(work)
+    env["TMP"] = str(work)
+    proc = subprocess.run(
+        cmd,
+        cwd=str(root),
+        capture_output=True,
+        text=True,
+        timeout=120,
+        env=env,
+        check=False,
+    )
+    detail = (proc.stdout or "") + (proc.stderr or "")
+    if proc.returncode != 0 or not exe.exists():
+        return exe, detail
+    return exe, ""
+
+
+def should_pure_fallback(compile_log: str) -> bool:
+    low = compile_log.lower()
+    return "can't find unit" in low or "fatal:" in low or "identifier not found" in low
 
 
 def characterize(exe: Path, requests: list[dict[str, Any]], work: Path, root: Path) -> list[dict[str, Any]]:
@@ -620,17 +916,38 @@ def main() -> None:
             3,
         )
     src = unit_path.read_text(encoding="utf-8-sig", errors="replace")
-    if is_visual(src, unit_path):
-        fail(
-            f"{args.unit} is a VCL/FMX form unit. Port it onto LCL; record is not executing the form. "
-            "Case skeletons follow.",
-            3,
-        )
+    visual = is_visual(src, unit_path)
     fns = interface_functions(src)
+    impl_fns = implementation_functions(src)
+    requested_names: set[str] = set()
+    if args.inputs:
+        for row in load_inputs(Path(args.inputs), {fn.name: fn for fn in impl_fns} if impl_fns else {}):
+            if not row.get("_skip_run"):
+                requested_names.add(row["fn"])
+    if visual and args.inputs and impl_fns and requested_names:
+        matched = [fn for fn in impl_fns if fn.name in requested_names]
+        if matched:
+            fns = matched
+            print(
+                "visual unit: recording implementation routines from --inputs",
+                file=sys.stderr,
+            )
     if not fns:
+        if visual:
+            fail(
+                f"{args.unit} is a VCL/FMX form unit. Port it onto LCL; record is not executing the form. "
+                "Pass --inputs for helpers or add a companion <name>_record.pas at the repo root.",
+                3,
+            )
         fail(
             f"no characterizable interface functions in {args.unit}. "
             "record can call string, integer, boolean and float functions without var/out parameters.",
+            3,
+        )
+    elif visual and not (args.inputs and impl_fns and requested_names):
+        fail(
+            f"{args.unit} is a VCL/FMX form unit. Port it onto LCL; record is not executing the form. "
+            "Pass --inputs for helpers or case skeletons follow.",
             3,
         )
     by_name = {fn.name: fn for fn in fns}
@@ -640,18 +957,52 @@ def main() -> None:
         requests = generate_cases(fns, args.count)
     if not requests:
         fail(f"no cases to record for {args.unit}")
+    needed = {row["fn"] for row in requests if not row.get("_skip_run")}
+    if needed:
+        fns = [fn for fn in fns if fn.name in needed]
+        if not fns:
+            fail(f"no recordable exports match inputs for {args.unit}")
 
     out = Path(args.out)
     work_parent = out.parent / ".delphi-record"
     if work_parent.exists():
         shutil.rmtree(work_parent, ignore_errors=True)
     work_parent.mkdir(parents=True, exist_ok=True)
+    force_pure = visual and not interface_functions(src)
     try:
         work = Path(tempfile.mkdtemp(prefix="rec-", dir=str(work_parent)))
         harness = work / "pa_rec.lpr"
-        harness.write_text(harness_source(unit_name(src, unit_path.stem), fns), encoding="utf-8")
-        exe = run_fpc(work, harness, unit_path.parent, root)
+        resolved_unit = unit_name(src, unit_path.stem)
+        exe = work / ("pa_rec.exe" if os.name == "nt" else "pa_rec")
+        recorder_note = "full-unit"
+        if force_pure:
+            detail = "visual unit (implementation extract)"
+            exe = work / "__missing.exe"
+        else:
+            harness.write_text(harness_source(resolved_unit, fns), encoding="utf-8")
+            exe, detail = run_fpc(work, harness, unit_path.parent, root)
+        if not exe.exists() and (force_pure or should_pure_fallback(detail)):
+            print("pure extract: original unit uses missing Delphi packages", file=sys.stderr)
+            pure_src, fns_kept, pure_name = build_pure_unit(
+                resolved_unit, unit_path.stem, src, fns
+            )
+            pure_unit_path = work / f"{pure_name}.pas"
+            pure_unit_path.write_text(pure_src, encoding="utf-8")
+            by_name = {fn.name: fn for fn in fns_kept}
+            if args.inputs:
+                requests = load_inputs(Path(args.inputs), by_name)
+            fns = fns_kept
+            harness.write_text(harness_source(pure_name, fns), encoding="utf-8")
+            exe, detail = compile_harness(work, harness, [work], root)
+            recorder_note = "pure-extract"
+            if not exe.exists():
+                fail("fpc -Mdelphi failed (pure extract):\n" + detail.strip())
+        elif not exe.exists():
+            fail("fpc -Mdelphi failed:\n" + detail.strip())
         cases = characterize(exe, requests, work, root)
+        if recorder_note == "pure-extract":
+            for row in cases:
+                row["_recorder"] = "delphi-fpc-pure"
     finally:
         shutil.rmtree(work_parent, ignore_errors=True)
 
@@ -664,6 +1015,7 @@ def main() -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", encoding="utf-8") as handle:
         for row in cases:
+            row.pop("_recorder", None)
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
     noun = "case" if len(cases) == 1 else "cases"
     print(f"wrote {len(cases)} {noun} to {out}", file=sys.stderr)

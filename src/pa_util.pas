@@ -9,7 +9,7 @@ uses
 
 const
   AppName = 'pascal-anything';
-  AppVersion = '0.3.17';
+  AppVersion = '0.3.18';
   SchemaBridge = 'pascal-anything/bridge@1';
   SchemaAnalyze = 'pascal-anything/analyze@1';
   CasesFileName = 'cases.jsonl';
@@ -58,6 +58,9 @@ function GetGitCommit(const ADir: string): string;
 function ShellQuote(const S: string): string;
 function CliRootArg(const ARoot: string): string;
 function SuggestedPath(const APath: string): string;
+function PortPasIsStub(const Content: string): Boolean;
+function HarnessIsStub(const Content: string): Boolean;
+function CompanionRecordUnit(const Root, UnitRel: string): string;
 function NearFloat(A, B, Tolerance: Double): Boolean;
 function CheckFloatTolerance(Tolerance: Double; out ErrMsg: string): Boolean;
 
@@ -721,6 +724,40 @@ begin
 {$ELSE}
   Result := ShellQuote(APath);
 {$ENDIF}
+end;
+
+function PortPasIsStub(const Content: string): Boolean;
+var
+  L: string;
+begin
+  L := LowerCase(Content);
+  Result := (Pos('function ', L) = 0) and (Pos('procedure ', L) = 0);
+end;
+
+function HarnessIsStub(const Content: string): Boolean;
+begin
+  Result := (Pos('DispatchCase', Content) = 0) and
+    (Pos('port.', Content) = 0);
+end;
+
+function CompanionRecordUnit(const Root, UnitRel: string): string;
+var
+  Base, Cand: string;
+begin
+  Result := '';
+  if Root = '' then
+    Exit;
+  Base := ChangeFileExt(ExtractFileName(UnitRel), '');
+  if Base = '' then
+    Exit;
+  if (Length(Base) >= 2) and (LowerCase(Base[1]) = 'u') then
+    Base := Copy(Base, 2, MaxInt);
+  Cand := PathJoin(Root, LowerCase(Base) + '_record.pas');
+  if FileExists(Cand) then
+    Exit(Cand);
+  Cand := PathJoin(Root, Base + '_record.pas');
+  if FileExists(Cand) then
+    Exit(Cand);
 end;
 
 function NearFloat(A, B, Tolerance: Double): Boolean;

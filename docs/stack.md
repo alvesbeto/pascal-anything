@@ -4,6 +4,16 @@
 
 When porting with Pascal Anything, **prefer the official Lazarus / Free Pascal ecosystem** before inventing custom UI or reinventing libraries.
 
+## Open source and free-first
+
+**Default for every component or library decision:**
+
+1. **Open source** (source available, license allows use in this workflow — RTL/FCL/LCL, LGPL/LGPL-with-linking-exception CCR packages, MIT/BSD/Apache where applicable).
+2. If no matching OSS component exists, **free-as-in-no-cost** maintained FPC/Lazarus packages still count (same ecosystem rules below).
+3. **Do not** port to or require **commercial / proprietary** Delphi stacks (TMS `Adv*`, DevExpress `cx*`/`dx*`, DevExpress skins, vendor ribbons that need a paid runtime) unless the user explicitly supplies a license and asks for that product.
+4. **Do not** approximate a proprietary control with unrelated LCL widgets when a **free OSS equivalent** exists (e.g. Delphi `TAdvToolBarPager` → CCR **SpkToolbar**, not `TPageControl` tabs).
+5. Document vendored `.lpk` paths, licenses, and any visual `known-diffs.jsonl` when the free replacement is not pixel-identical.
+
 ## Order of preference
 
 1. **RTL / FCL** — Free Pascal run-time and free-component library (`Classes`, `SysUtils`, `Generics.*`, `fpjson`, `fphttpclient`, `sqldb`, …).
@@ -26,11 +36,12 @@ Delphi code is a source, not the port. Rewrite it into this stack:
 
 - RTL units lose the `System.` prefix (`System.SysUtils` → `SysUtils`).
 - `Winapi.Windows` / `Windows` → `LCLIntf`, `LCLType`, `LMessages`. `Winapi.Messages` / `Messages` → `LMessages`. These units ease a port; they are not a Win32 emulator.
-- `Vcl.*` forms and controls → the LCL units with the same short names (`Forms`, `StdCtrls`, `ComCtrls`, …), expressed as `.lfm` rather than `.dfm`.
+- `Vcl.*` forms and controls → the LCL units with the same short names (`Forms`, `StdCtrls`, `ComCtrls`, …), expressed as `.lfm` rather than `.dfm`. Every streamed child needs a matching field on the form class (FPC smart-linking); run `scripts/lfm_field_audit.py` on the Lazarus tree.
+- Delphi DBX / `TClientDataSet` / FireDAC → FPC **SQLDB** (`TIBConnection`, `TSQLTransaction`, `TSQLQuery`). Set `TSQLConnection.Transaction` on the connection, wire each query’s `Transaction`, and start a transaction before opening datasets (avoids *Transaction of connection not set*).
 - FireMonkey (`FMX.*`, `.fmx`) has no LCL twin. Rebuild the UI with LCL controls.
 - Business logic stays in non-visual units so `record` can characterize it with `fpc -Mdelphi` and `gate` can replay it.
 
-Follow the canonical LCL guidelines below for menus, actions and status bars. Background: [research notes](research.md).
+Follow the canonical LCL guidelines below for menus, actions and status bars. Detailed Delphi→LCL tables, properties, and events: [lcl-delphi-mapping.md](lcl-delphi-mapping.md). Background: [research notes](research.md).
 
 ## Canonical LCL GUI guidelines
 

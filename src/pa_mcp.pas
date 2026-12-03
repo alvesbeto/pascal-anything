@@ -638,7 +638,7 @@ begin
       'doctor': Code := CmdDoctor;
       'rules': Code := CmdRules(Repo, AddRule);
       'analyze': Code := CmdAnalyze(Root, False, False, '', Lang);
-      'bridge': Code := CmdBridge(Root, UnitId, '', '', False, EndState);
+      'bridge': Code := CmdBridge(Root, UnitId, '', '', False, False, EndState);
       'record': Code := CmdRecord(Crate, 50, Inputs, Sandbox);
       'build': Code := CmdBuild(Crate);
       'diff': Code := CmdDiff(Crate, FloatTol);

@@ -34,8 +34,8 @@ pascal-anything gate pascal/<unit>_pas
 ## The loop (one unit)
 
 1. `pascal-anything analyze <repo>` — ranked units, target Pascal/Lazarus.
-2. `pascal-anything bridge <repo> <unit> [--end-state replace|bindings|scaffold]` — package + `port.pas` + `TASK.md`.
-3. `pascal-anything record <crate> [--sandbox]` — write `cases.jsonl` (run original; `--sandbox` enforces network/FS limits).
+2. `pascal-anything bridge <repo> <unit> [--end-state replace|bindings|scaffold] [--force] [--reset-stubs]` — package + `port.pas` + `TASK.md`. `--force` refreshes manifest/TASK without clobbering a wired `port.pas`, `harness.lpr`, or `cases.jsonl` unless you pass `--reset-stubs`.
+3. `pascal-anything record <crate> [--inputs file.jsonl] [--sandbox]` — write `cases.jsonl`. Delphi **form** units with `--inputs` that name helpers in `\<stem\>_record.pas` auto-record via that companion unit when the form cannot execute.
 4. You (the agent) implement `src/port.pas` and wire `harness.lpr` by function name.
 5. `pascal-anything build <crate>` then `pascal-anything diff <crate>`.
 6. `pascal-anything gate <crate>` — definition of done (logs result to `pascal/audit.jsonl`).
@@ -53,10 +53,14 @@ pascal-anything gate pascal/<unit>_pas
 - Intended behavior differences must be documented in `known-diffs.jsonl` with an explicit reason (`{"fn": "...", "args": [...], "reason": "..."}`).
 - Reviewer reporting: run `pascal-anything report <crate>` to write `report/REPORT.md` documenting end state, metrics, intended differences from `known-diffs.jsonl`, and kept exports.
 - Prefer Free Pascal style: `{$mode objfpc}{$H+}`, clear units, no unnecessary LCL for CLI ports.
-- **Always prefer official Lazarus/FPC components** (RTL/FCL, LCL) and relevant maintained Lazarus packages/frameworks (CCR, domain libs) over custom widgets or foreign GUI toolkits. See [docs/stack.md](../../docs/stack.md).
+- **Open source / free-first:** map Delphi commercial controls (TMS, DevExpress, …) to LCL or **Lazarus CCR** OSS packages—not to ad-hoc LCL stand-ins when a free equivalent exists. No proprietary runtimes unless the user provides a license and explicitly requests them. See [docs/stack.md](../../docs/stack.md).
+- **Always prefer official Lazarus/FPC components** (RTL/FCL, LCL) and relevant maintained Lazarus packages/frameworks (CCR, domain libs) over custom widgets or foreign GUI toolkits.
 - GUI ports use Lazarus LCL; keep business logic in non-visual units.
 - **Delphi source** (`.dproj`, `.dpr`, `.dpk`, `.dfm`, `.fmx`, `Vcl.*` / `FMX.*`): same loop. Do not treat it as an existing Lazarus port and do not paste the unit into `port.pas`. `record` characterizes non-visual interface functions with `fpc -Mdelphi`. Map VCL onto LCL (`Winapi.Windows` → `LCLIntf, LCLType, LMessages`). FireMonkey has no LCL twin; rebuild that UI with LCL controls. See [docs/stack.md](../../docs/stack.md).
 - **Canonical LCL GUI patterns**: bind `TForm.Menu := MainMenu` for native OS menu bars; preserve full cascaded submenu hierarchies and child `TMenuItem`s with separators (never flatten); wire commands through `TActionList` (`Action := act...`); use `TStatusBar` with `TStatusPanels`; attach native `TPopupMenu` directly to controls; use canonical components (`TSynEdit`, `TSplitter`, etc.). See [docs/stack.md](../../docs/stack.md).
+- **LFM ↔ Pascal parity**: every child `object` in a `.lfm` must appear as a field on the form/datamodule class in the matching `.pas` (FPC smart-linking drops unreferenced classes → runtime `Class "T…" not found`). Pull toolbox units into the `.lpr` `uses` when needed (`ComCtrls` for `TToolButton`, etc.). Audit: `python3 scripts/lfm_field_audit.py path/to/lazarus`.
+- **Delphi GUI lift**: follow [docs/lcl-delphi-mapping.md](../../docs/lcl-delphi-mapping.md) — menus, popups, `TActionList` + `TImageList`, events/properties. **Layout fidelity:** copy `.dfm` `Left`/`Top`/`ClientWidth`/`ClientHeight`; `DesignTimePPI = 96`; `Application.Scaled := False`; +2 px on edit `Top` for GTK label gap; no `TDBNavigator.Flat` on GTK; do not map `DBCtrlGrid.PanelHeight` to `TDBGrid.DefaultRowHeight` — [docs/lcl-layout-fidelity.md](../../docs/lcl-layout-fidelity.md). Run `dfm_lfm_layout_audit.py`, `dfm_lfm_property_event_audit.py`, `dfm_lcl_gui_audit.py`, `delphi_oss_component_audit.py`, `extract_dfm_pnglist.py`, `extract_dfm_app_icon.py` (splash/login logo, not toolbar PNGs), `verify_png_imagelist_assets.py`, and vendor `templates/lazarus/pa_png_imagelist.pas` into the app (`scripts/vendor_pa_png_imagelist.sh lazarus/`). Load PNGs only via `pa_png_imagelist` — see [docs/png-imagelist.md](../../docs/png-imagelist.md).
+- **Reports (`RLReport` / QuickReport):** target [FortesReport CE](../../docs/fortesreport-port.md); do not treat LazReport memo previews as done.
 
 
 ## Install
