@@ -13,6 +13,26 @@ implementation
 
 const
   ProtocolVersion = '2025-06-18';
+  SupportedProtocolVersions: array[0..2] of string =
+    ('2025-06-18', '2025-03-26', '2024-11-05');
+
+function NegotiateProtocolVersion(Request: TJSONObject): string;
+var
+  Params: TJSONObject;
+  Asked: string;
+  I: Integer;
+begin
+  Result := ProtocolVersion;
+  if not (Request.Find('params') is TJSONObject) then
+    Exit;
+  Params := TJSONObject(Request.Find('params'));
+  if not (Params.Find('protocolVersion') is TJSONString) then
+    Exit;
+  Asked := Params.Strings['protocolVersion'];
+  for I := Low(SupportedProtocolVersions) to High(SupportedProtocolVersions) do
+    if Asked = SupportedProtocolVersions[I] then
+      Exit(SupportedProtocolVersions[I]);
+end;
 
 procedure WriteLine(const S: string);
 begin
@@ -668,7 +688,7 @@ begin
     Caps.Add('tools', Tools);
     ServerInfo.Add('name', AppName);
     ServerInfo.Add('version', AppVersion);
-    ResultObj.Add('protocolVersion', ProtocolVersion);
+    ResultObj.Add('protocolVersion', NegotiateProtocolVersion(Request));
     ResultObj.Add('capabilities', Caps);
     ResultObj.Add('serverInfo', ServerInfo);
     ResultObj.Add('instructions',

@@ -1,8 +1,8 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
-  "lastSeenSha": "63d9199d0571f87016c71a14c0ed9003193594fe",
-  "lastSeenMessage": "Show starwish.ing and omerrgoren in the site's sponsor images",
-  "lastSeenAt": "2026-12-01T12:24:35Z",
-  "lastCheckedAt": "2026-12-01T12:24:35Z",
-  "notes": "Processed commits through 63d9199. All SKIP: Rust-targeted porting/bridge fixes, fuzz/gate harness specifics, mime charset handling, sponsor/website updates. No portable small edits for Pascal Anything."
+  "lastSeenSha": "5d5d3fe57b121181c496b036e80d156e76f333d3",
+  "lastSeenMessage": "fix(directory): ship the Claude directory skill without the local MCP server",
+  "lastSeenAt": "2026-12-02T23:58:43Z",
+  "lastCheckedAt": "2026-12-03T00:26:15Z",
+  "notes": "Processed 71 commits through 5d5d3fe (2026-12-02). Ported: whole-rule parsing for hand-written RULES.md (#1225), non-UTF-8 known-diffs refusal by name (#1221), MCP protocolVersion negotiation against supported revisions (#1215), and path quoting in suggested commands (#1178). SKIP: PyO3/napi/WASM/PHP/C#/Swift bridge internals, cargo/deps bumps, fuzz/bench/held-out/app-lift features with no Pascal analog yet, sponsor/site/book content and release chores."
 }

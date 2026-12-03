@@ -9,7 +9,7 @@ uses
 
 const
   AppName = 'pascal-anything';
-  AppVersion = '0.3.15';
+  AppVersion = '0.3.16';
   SchemaBridge = 'pascal-anything/bridge@1';
   SchemaAnalyze = 'pascal-anything/analyze@1';
   CasesFileName = 'cases.jsonl';
@@ -57,6 +57,7 @@ function IsoUtcTimestamp: string;
 function GetGitCommit(const ADir: string): string;
 function ShellQuote(const S: string): string;
 function CliRootArg(const ARoot: string): string;
+function SuggestedPath(const APath: string): string;
 function NearFloat(A, B, Tolerance: Double): Boolean;
 function CheckFloatTolerance(Tolerance: Double; out ErrMsg: string): Boolean;
 
@@ -577,6 +578,19 @@ begin
     Result := ''
   else
     Result := ' ' + ShellQuote(ARoot);
+end;
+
+function SuggestedPath(const APath: string): string;
+begin
+{$IFDEF MSWINDOWS}
+  if (APath <> '') and ((Pos(' ', APath) > 0) or (Pos('&', APath) > 0)) and
+     (Pos('"', APath) = 0) then
+    Result := '"' + APath + '"'
+  else
+    Result := APath;
+{$ELSE}
+  Result := ShellQuote(APath);
+{$ENDIF}
 end;
 
 function NearFloat(A, B, Tolerance: Double): Boolean;

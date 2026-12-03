@@ -604,17 +604,17 @@ begin
     '3. For GUI units: apply canonical LCL guidelines (bind `TForm.Menu := MainMenu`, ' +
       'preserve full nested cascaded submenus and separators without flattening, wire `TActionList` ' +
       '(`Action := act...`), use `TStatusBar` with `TStatusPanels`, attach native `TPopupMenu`).' + LineEnding +
-    '4. `pascal-anything record ' + Dest + '`' + LineEnding +
+    '4. `pascal-anything record ' + SuggestedPath(Dest) + '`' + LineEnding +
     '5. Wire `harness.lpr` to dispatch each `fn` from `cases.jsonl`.' + LineEnding +
-    '6. `pascal-anything build ' + Dest + '` && `pascal-anything diff ' + Dest + '`' + LineEnding +
-    '7. Call it done only when `pascal-anything gate ' + Dest + '` passes.' + LineEnding +
+    '6. `pascal-anything build ' + SuggestedPath(Dest) + '` && `pascal-anything diff ' + SuggestedPath(Dest) + '`' + LineEnding +
+    '7. Call it done only when `pascal-anything gate ' + SuggestedPath(Dest) + '` passes.' + LineEnding +
     LineEnding +
     'Do not paste recorded results into source. Do not weaken tests.' + LineEnding;
 
   WriteTextFile(PathJoin(Dest, TaskFileName), Task);
 
   Say('Bridge created at ' + Dest);
-  Say('Edit src/port.pas per TASK.md, then: pascal-anything record ' + Dest);
+  Say('Edit src/port.pas per TASK.md, then: pascal-anything record ' + SuggestedPath(Dest));
   Result := 0;
 end;
 
@@ -998,6 +998,31 @@ begin
   Result := 0;
 end;
 
+function KnownDiffsEncodingProblem(const APath: string): string;
+var
+  FS: TFileStream;
+  Buf: array[0..1023] of Byte;
+  N, I: Integer;
+begin
+  Result := '';
+  if not FileExists(APath) then
+    Exit;
+  FS := TFileStream.Create(APath, fmOpenRead or fmShareDenyNone);
+  try
+    N := FS.Read(Buf, SizeOf(Buf));
+  finally
+    FS.Free;
+  end;
+  Result := APath + ' is not UTF-8 (UTF-16 from PowerShell?): save it as UTF-8';
+  if (N >= 2) and
+     (((Buf[0] = $FF) and (Buf[1] = $FE)) or ((Buf[0] = $FE) and (Buf[1] = $FF))) then
+    Exit;
+  for I := 0 to N - 1 do
+    if Buf[I] = 0 then
+      Exit;
+  Result := '';
+end;
+
 function LoadJsonl(const APath: string): TStringList;
 var
   Raw: string;
@@ -1134,7 +1159,7 @@ end;
 
 function CmdDiffInternal(const ACrate: string; out Matched, Total, Accepted, Mismatch: Integer; FloatTolerance: Double = 0.0): Integer;
 var
-  Crate, CasesPath, BinHarness, OutS, ErrS, Line, Reason, FnName: string;
+  Crate, CasesPath, BinHarness, OutS, ErrS, Line, Reason, FnName, Problem: string;
   Code, I: Integer;
   Expected, Got: TStringList;
   EObj, GObj, EOk, GOk, ArgsData: TJSONData;
@@ -1146,6 +1171,12 @@ begin
   Accepted := 0;
   Mismatch := 0;
   Crate := AbsolutePath(ACrate);
+  Problem := KnownDiffsEncodingProblem(PathJoin(Crate, KnownDiffsFileName));
+  if Problem <> '' then
+  begin
+    SayErr(Problem);
+    Exit(1);
+  end;
   CasesPath := PathJoin(Crate, CasesFileName);
   if not FileExists(CasesPath) then
   begin
@@ -1547,12 +1578,12 @@ begin
   CasesPath := PathJoin(Crate, CasesFileName);
   Inc(TotalChecks);
   GateCheck('recording', FileExists(CasesPath), CasesFileName,
-    'pascal-anything record ' + Crate, Failures);
+    'pascal-anything record ' + SuggestedPath(Crate), Failures);
 
   Inc(TotalChecks);
   GateCheck('build',
     ResolveBinary(PathJoin3(Crate, 'bin', 'harness')) <> '',
-    'harness binary', 'pascal-anything build ' + Crate, Failures);
+    'harness binary', 'pascal-anything build ' + SuggestedPath(Crate), Failures);
 
   if FileExists(CasesPath) and
      (ResolveBinary(PathJoin3(Crate, 'bin', 'harness')) <> '') then
@@ -1583,7 +1614,7 @@ begin
     end
     else
       GateCheck('behavior', False, 'mismatches remain',
-        'pascal-anything diff ' + Crate, Failures);
+        'pascal-anything diff ' + SuggestedPath(Crate), Failures);
   end;
 
   UnitName := '';
@@ -1655,8 +1686,8 @@ begin
     if Result <> 0 then
       Exit;
     Say('Port ' + PathJoin(Dest, 'src/port.pas') + ' per TASK.md, then:');
-    Say('  pascal-anything build ' + Dest);
-    Say('  pascal-anything gate ' + Dest);
+    Say('  pascal-anything build ' + SuggestedPath(Dest));
+    Say('  pascal-anything gate ' + SuggestedPath(Dest));
   finally
     Files.Free;
   end;
@@ -1844,10 +1875,69 @@ begin
   end;
 end;
 
+function CollapseWhitespace(const S: string): string;
+var
+  I: Integer;
+  PendingSpace: Boolean;
+begin
+  Result := '';
+  PendingSpace := False;
+  for I := 1 to Length(S) do
+  begin
+    if S[I] in [' ', #9, #10, #13] then
+      PendingSpace := Result <> ''
+    else
+    begin
+      if PendingSpace then
+        Result := Result + ' ';
+      Result := Result + S[I];
+      PendingSpace := False;
+    end;
+  end;
+end;
+
+function ParsePortRules(const AText: string): TStringList;
+var
+  Lines: TStringList;
+  I, Current: Integer;
+  Raw, Trimmed, Rule: string;
+  InRule: Boolean;
+begin
+  Result := TStringList.Create;
+  Lines := TStringList.Create;
+  try
+    Lines.Text := AText;
+    InRule := False;
+    Current := -1;
+    for I := 0 to Lines.Count - 1 do
+    begin
+      Raw := Lines[I];
+      Trimmed := TrimLeft(Raw);
+      if StartsStr('- ', Trimmed) or StartsStr('* ', Trimmed) then
+      begin
+        Rule := CollapseWhitespace(Copy(Trimmed, 3, MaxInt));
+        InRule := True;
+        Current := -1;
+        if Rule <> '' then
+        begin
+          Result.Add(Rule);
+          Current := Result.Count - 1;
+        end;
+      end
+      else if InRule and (Trimmed <> '') and (Trimmed <> Raw) and (Current >= 0) then
+        Result[Current] := CollapseWhitespace(Result[Current] + ' ' + Trimmed)
+      else
+        InRule := False;
+    end;
+  finally
+    Lines.Free;
+  end;
+end;
+
 function CmdRules(const ARoot: string = ''; const AddRule: string = ''): Integer;
 var
-  Target, RepoRoot, RulesPath, CleanRule, Line, Text: string;
-  RulesList, ExistingRules: TStringList;
+  Target, RepoRoot, RulesPath, CleanRule, Text: string;
+  ExistingRules: TStringList;
   I: Integer;
   Found: Boolean;
   RulesHeader: string;
@@ -1872,7 +1962,7 @@ begin
 
   RulesPath := PathJoin3(RepoRoot, 'pascal', RulesFileName);
 
-  CleanRule := Trim(AddRule);
+  CleanRule := CollapseWhitespace(AddRule);
   if AddRule <> '' then
   begin
     if CleanRule = '' then
@@ -1884,24 +1974,9 @@ begin
     ExistingRules := TStringList.Create;
     try
       if FileExists(RulesPath) then
-      begin
-        Text := ReadTextFile(RulesPath);
-        ExistingRules.Text := Text;
-      end;
+        ExistingRules.Assign(ParsePortRules(ReadTextFile(RulesPath)));
 
-      Found := False;
-      for I := 0 to ExistingRules.Count - 1 do
-      begin
-        Line := Trim(ExistingRules[I]);
-        if StartsStr('- ', Line) then
-        begin
-          if Trim(Copy(Line, 3, Length(Line))) = CleanRule then
-          begin
-            Found := True;
-            Break;
-          end;
-        end;
-      end;
+      Found := ExistingRules.IndexOf(CleanRule) >= 0;
 
       if Found then
       begin
@@ -1938,20 +2013,7 @@ begin
   ExistingRules := TStringList.Create;
   try
     if FileExists(RulesPath) then
-    begin
-      RulesList := TStringList.Create;
-      try
-        RulesList.Text := ReadTextFile(RulesPath);
-        for I := 0 to RulesList.Count - 1 do
-        begin
-          Line := Trim(RulesList[I]);
-          if StartsStr('- ', Line) and (Length(Line) > 2) then
-            ExistingRules.Add(Trim(Copy(Line, 3, Length(Line))));
-        end;
-      finally
-        RulesList.Free;
-      end;
-    end;
+      ExistingRules.Assign(ParsePortRules(ReadTextFile(RulesPath)));
 
     if ExistingRules.Count > 0 then
     begin
