@@ -1,8 +1,8 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
-  "lastSeenSha": "ed5795afd300672b7e4f6ba1374d00ce6ebd1d73",
-  "lastSeenMessage": "README: Product Hunt launch banner in every language (#1414)",
-  "lastSeenAt": "2026-12-03T22:47:18Z",
-  "lastCheckedAt": "2026-12-04T00:27:15Z",
-  "notes": "Processed 64 commits from 5d5d3fe through ed5795af (2026-12-03). Ported: doctor --json ok verdict naming failed required checks (#1281), usage errors as JSON on stdout under --json (#1369), and no-folder / no-manifest wording for every crate command (#1361). SKIP: language-specific risk analyzers (C#, Swift, Java, Kotlin, Ruby, PowerShell, PHP, Go, C) with no Pascal analog yet, PyO3/napi/bridge internals for other targets, website/book/sponsor content, release chores and rust-anything app-only front-door/snapshot work."
+  "lastSeenSha": "3bdd462f8608bace5cfc46830e4879fe56f7ec4f",
+  "lastSeenMessage": "analyze: propose Laravel Rust as the destination for Laravel apps (#1488)",
+  "lastSeenAt": "2026-12-04T11:35:38Z",
+  "lastCheckedAt": "2026-12-04T12:25:00Z",
+  "notes": "Processed 35 commits from deb9214 through 3bdd462 (2026-12-04). Ported: none. SKIP: per-language analyze/bridge risk counters (C, C#, PHP, Go, Ruby, Python, Swift, PowerShell, Kotlin, TS/JS), language-specific bridge fixes (PowerShell char params, Ruby constants, Python kwargs, C keywords, C# namespaces, MIME percent escapes), app replay and bench/profile wording for rust-anything app features, gate coverage/accept-known-diffs wording with no Pascal analog, Laravel-Rust analyzer destination, packaging (npm optional packages, Homebrew/Scoop/apt/Nix), website/book/CI docs, and contributing table text. No Free Pascal/Lazarus behavior changed."
 }
