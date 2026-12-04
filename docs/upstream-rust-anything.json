@@ -1,8 +1,8 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
-  "lastSeenSha": "5d5d3fe57b121181c496b036e80d156e76f333d3",
-  "lastSeenMessage": "fix(directory): ship the Claude directory skill without the local MCP server",
-  "lastSeenAt": "2026-12-02T23:58:43Z",
-  "lastCheckedAt": "2026-12-03T00:26:15Z",
-  "notes": "Processed 71 commits through 5d5d3fe (2026-12-02). Ported: whole-rule parsing for hand-written RULES.md (#1225), non-UTF-8 known-diffs refusal by name (#1221), MCP protocolVersion negotiation against supported revisions (#1215), and path quoting in suggested commands (#1178). SKIP: PyO3/napi/WASM/PHP/C#/Swift bridge internals, cargo/deps bumps, fuzz/bench/held-out/app-lift features with no Pascal analog yet, sponsor/site/book content and release chores."
+  "lastSeenSha": "ed5795afd300672b7e4f6ba1374d00ce6ebd1d73",
+  "lastSeenMessage": "README: Product Hunt launch banner in every language (#1414)",
+  "lastSeenAt": "2026-12-03T22:47:18Z",
+  "lastCheckedAt": "2026-12-04T00:27:15Z",
+  "notes": "Processed 64 commits from 5d5d3fe through ed5795af (2026-12-03). Ported: doctor --json ok verdict naming failed required checks (#1281), usage errors as JSON on stdout under --json (#1369), and no-folder / no-manifest wording for every crate command (#1361). SKIP: language-specific risk analyzers (C#, Swift, Java, Kotlin, Ruby, PowerShell, PHP, Go, C) with no Pascal analog yet, PyO3/napi/bridge internals for other targets, website/book/sponsor content, release chores and rust-anything app-only front-door/snapshot work."
 }

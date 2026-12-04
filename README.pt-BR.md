@@ -73,7 +73,7 @@ analyze → bridge → record → port.pas → build → diff → gate → repor
 | `report` | Relatório de revisão em `report/REPORT.md` (end-state, métricas, intended diffs) |
 | `log` | Lê o log de auditoria de switches, gates e commits de `pascal/audit.jsonl` |
 | `go` | Atalho para a unidade candidata óbvia |
-| `setup` / `doctor` | Skill nos agentes + checagem de ferramentas (FPC, lazbuild, sandbox) |
+| `setup` / `doctor` | Skill nos agentes + checagem de ferramentas (FPC, lazbuild, sandbox); `doctor --json` traz um veredito `ok` com cada checagem |
 | `mcp` | Ferramentas MCP stdio dos mesmos passos |
 
 Mais detalhe: [`docs/how-it-works.md`](docs/how-it-works.md).

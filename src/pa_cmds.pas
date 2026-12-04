@@ -7,7 +7,7 @@ interface
 uses
   Classes, SysUtils, StrUtils, fpjson, jsonparser, pa_util;
 
-function CmdDoctor: Integer;
+function CmdDoctor(AsJson: Boolean = False): Integer;
 function CmdSetup(const ARoot: string): Integer;
 function CmdAnalyze(const ARoot: string; AsJson, WholeApp: Boolean;
   const OutFile, LangOverride: string): Integer;
@@ -55,6 +55,24 @@ begin
   end;
   Obj := TJSONObject(Data);
   Result := True;
+end;
+
+function CratePreflight(const ACrate: string): Integer;
+var
+  Path: string;
+begin
+  if not DirectoryExists(ACrate) then
+  begin
+    SayErr('no folder ' + ACrate + ' (run ' + AppName + ' bridge first)');
+    Exit(2);
+  end;
+  Path := PathJoin(ACrate, ManifestFileName);
+  if not FileExists(Path) then
+  begin
+    SayErr('no ' + ManifestFileName + ' in ' + ACrate + ' (run ' + AppName + ' bridge first)');
+    Exit(2);
+  end;
+  Result := 0;
 end;
 
 function WriteManifest(const ACrate: string; Obj: TJSONObject): Boolean;
@@ -247,101 +265,159 @@ begin
   end;
 end;
 
-function CmdDoctor: Integer;
+function CmdDoctor(AsJson: Boolean = False): Integer;
 var
   Ok: Boolean;
+  Py, Laz, MissingList: string;
+  I: Integer;
+  Checks: TJSONArray;
+  Missing: TStringList;
+  Root: TJSONObject;
 
-  procedure Check(const Name, Cmd, Hint: string);
+  procedure AddCheck(const AName, AStatus, ADetail, AFix: string; ARequired: Boolean);
+  var
+    C: TJSONObject;
   begin
-    if Which(Cmd) <> '' then
-      Say(Format('[ok] %s: %s', [Name, Which(Cmd)]))
-    else
+    if ARequired and (AStatus <> 'ok') then
     begin
-      Say(Format('[missing] %s — %s', [Name, Hint]));
       Ok := False;
+      Missing.Add(AName);
     end;
+    if AsJson then
+    begin
+      C := TJSONObject.Create;
+      C.Strings['name'] := AName;
+      C.Strings['status'] := AStatus;
+      C.Add('required', ARequired);
+      C.Strings['detail'] := ADetail;
+      if AFix <> '' then
+        C.Strings['fix'] := AFix;
+      Checks.Add(C);
+      Exit;
+    end;
+    if AStatus = 'ok' then
+      Say(Format('[ok] %s: %s', [AName, ADetail]))
+    else if AStatus = 'info' then
+      Say(Format('[info] %s: %s', [AName, ADetail]))
+    else if AStatus = 'warn' then
+      Say(Format('[warn] %s — %s', [AName, ADetail]))
+    else
+      Say(Format('[missing] %s — %s', [AName, ADetail]));
   end;
 
-var
-  Py, Laz: string;
+  procedure Tool(const AName, ACmd, AHint: string; ARequired: Boolean);
+  begin
+    if Which(ACmd) <> '' then
+      AddCheck(AName, 'ok', Which(ACmd), AHint, ARequired)
+    else
+      AddCheck(AName, 'missing', AHint, AHint, ARequired);
+  end;
+
 begin
   Ok := True;
-  Say(AppName + ' doctor ' + AppVersion + ' (' + HostPlatform + ')');
-  Check('fpc', 'fpc', 'install Free Pascal for your OS (see README / docs/platforms.md)');
+  Checks := TJSONArray.Create;
+  Missing := TStringList.Create;
+  try
+    if not AsJson then
+      Say(AppName + ' doctor ' + AppVersion + ' (' + HostPlatform + ')');
+    Tool('fpc', 'fpc', 'install Free Pascal for your OS (see README / docs/platforms.md)', True);
 {$IFDEF CPUX86_64}
-  Check('ppcx64', 'ppcx64', 'ships with FPC; put the FPC bin dir on PATH');
+    Tool('ppcx64', 'ppcx64', 'ships with FPC; put the FPC bin dir on PATH', True);
 {$ENDIF}
 {$IFDEF CPUAARCH64}
-  if Which('ppca64') <> '' then
-    Say('[ok] ppca64: ' + Which('ppca64'))
-  else if Which('ppcarm64') <> '' then
-    Say('[ok] ppcarm64: ' + Which('ppcarm64'))
-  else
-  begin
-    Say('[missing] aarch64 code generator (ppca64) — install matching FPC');
-    Ok := False;
-  end;
+    if Which('ppca64') <> '' then
+      AddCheck('ppca64', 'ok', Which('ppca64'), 'install matching FPC', True)
+    else if Which('ppcarm64') <> '' then
+      AddCheck('ppcarm64', 'ok', Which('ppcarm64'), 'install matching FPC', True)
+    else
+      AddCheck('aarch64 code generator', 'missing', 'install matching FPC', 'install matching FPC', True);
 {$ENDIF}
-  Laz := Which('lazbuild');
-  if Laz <> '' then
-    Say('[ok] lazbuild: ' + Laz)
-  else if FileExists(PathJoin3(PathJoin3(UserHomeDir, '.local', 'fpclaz'), 'lazarus',
-            WithExeSuffix('lazbuild'))) then
-    Say('[ok] lazbuild (fpclazup under ~/.local/fpclaz)')
-  else
-    Say('[warn] lazbuild — optional; install Lazarus for your OS');
-  if Which('node') <> '' then
-    Say('[ok] node: ' + Which('node'))
-  else
-    Say('[warn] node — useful when recording TypeScript/JavaScript apps');
-  Py := FindPython;
-  if Py <> '' then
-    Say('[ok] python: ' + Py)
-  else
-    Say('[warn] python — useful when recording Python apps (python3 or python)');
-  if Which('dcc64') <> '' then
-    Say('[info] dcc64: ' + Which('dcc64') +
-      ' (present; record still characterizes Delphi units with fpc -Mdelphi)')
-  else if Which('dcc32') <> '' then
-    Say('[info] dcc32: ' + Which('dcc32') +
-      ' (present; record still characterizes Delphi units with fpc -Mdelphi)')
-  else
-    Say('[warn] dcc32 — optional Embarcadero compiler; non-visual Delphi units are characterized with fpc -Mdelphi');
+    Laz := Which('lazbuild');
+    if Laz <> '' then
+      AddCheck('lazbuild', 'ok', Laz, 'install Lazarus for your OS', False)
+    else if FileExists(PathJoin3(PathJoin3(UserHomeDir, '.local', 'fpclaz'), 'lazarus',
+              WithExeSuffix('lazbuild'))) then
+      AddCheck('lazbuild', 'ok', 'fpclazup under ~/.local/fpclaz', 'install Lazarus for your OS', False)
+    else
+      AddCheck('lazbuild', 'warn', 'optional; install Lazarus for your OS', 'install Lazarus for your OS', False);
+    if Which('node') <> '' then
+      AddCheck('node', 'ok', Which('node'), 'install Node.js', False)
+    else
+      AddCheck('node', 'warn', 'useful when recording TypeScript/JavaScript apps', 'install Node.js', False);
+    Py := FindPython;
+    if Py <> '' then
+      AddCheck('python', 'ok', Py, 'install Python 3', False)
+    else
+      AddCheck('python', 'warn', 'useful when recording Python apps (python3 or python)', 'install Python 3', False);
+    if Which('dcc64') <> '' then
+      AddCheck('dcc64', 'info', Which('dcc64') +
+        ' (present; record still characterizes Delphi units with fpc -Mdelphi)', '', False)
+    else if Which('dcc32') <> '' then
+      AddCheck('dcc32', 'info', Which('dcc32') +
+        ' (present; record still characterizes Delphi units with fpc -Mdelphi)', '', False)
+    else
+      AddCheck('dcc32', 'warn',
+        'optional Embarcadero compiler; non-visual Delphi units are characterized with fpc -Mdelphi', '', False);
 {$IFDEF LINUX}
-  if Which('bwrap') <> '' then
-    Say('[ok] sandbox: ' + Which('bwrap') + ' (bubblewrap; record --sandbox can run)')
-  else
-    Say('[warn] sandbox — optional; install bubblewrap (bwrap) to run record --sandbox with network and filesystem isolation');
+    if Which('bwrap') <> '' then
+      AddCheck('sandbox', 'ok', Which('bwrap') + ' (bubblewrap; record --sandbox can run)', '', False)
+    else
+      AddCheck('sandbox', 'warn',
+        'optional; install bubblewrap (bwrap) to run record --sandbox with network and filesystem isolation', '', False);
 {$ENDIF}
 {$IFDEF DARWIN}
-  if Which('sandbox-exec') <> '' then
-    Say('[ok] sandbox: ' + Which('sandbox-exec') + ' (sandbox-exec; record --sandbox can run)')
-  else
-    Say('[warn] sandbox — optional; sandbox-exec is missing');
+    if Which('sandbox-exec') <> '' then
+      AddCheck('sandbox', 'ok', Which('sandbox-exec') + ' (sandbox-exec; record --sandbox can run)', '', False)
+    else
+      AddCheck('sandbox', 'warn', 'sandbox-exec is missing', 'install sandbox-exec', False);
 {$ENDIF}
 {$IFDEF MSWINDOWS}
-  Say('[info] sandbox — not applicable on Windows; record runs natively');
+    AddCheck('sandbox', 'info', 'not applicable on Windows; record runs natively', '', False);
 {$ENDIF}
 {$IFDEF LINUX}
-  if FileExists('/lib/x86_64-linux-gnu/libfbclient.so.2') or
-     FileExists('/usr/lib/x86_64-linux-gnu/libfbclient.so.2') then
-    Say('[ok] firebird client: libfbclient (system)')
-  else
-    Say('[warn] firebird client — apt install libfbclient2 or use BelaOffice scripts/setup_local_deps.sh');
-  if Which('isql-fb') <> '' then
-    Say('[ok] isql-fb: ' + Which('isql-fb'))
-  else
-    Say('[warn] isql-fb — optional; firebird3.0-utils for SQL smoke');
+    if FileExists('/lib/x86_64-linux-gnu/libfbclient.so.2') or
+       FileExists('/usr/lib/x86_64-linux-gnu/libfbclient.so.2') then
+      AddCheck('firebird client', 'ok', 'libfbclient (system)', '', False)
+    else
+      AddCheck('firebird client', 'warn',
+        'apt install libfbclient2 or use BelaOffice scripts/setup_local_deps.sh', '', False);
+    if Which('isql-fb') <> '' then
+      AddCheck('isql-fb', 'ok', Which('isql-fb'), 'firebird3.0-utils for SQL smoke', False)
+    else
+      AddCheck('isql-fb', 'warn', 'optional; firebird3.0-utils for SQL smoke', '', False);
 {$ENDIF}
-  if Ok then
-  begin
-    Say('Minimum CLI environment looks good.');
-    Result := 0;
-  end
-  else
-  begin
-    Say('Required tool missing. Fix it and run doctor again.');
-    Result := 1;
+    if AsJson then
+    begin
+      Root := TJSONObject.Create;
+      try
+        Root.Add('ok', Ok);
+        Root.Add('checks', Checks);
+        Checks := nil;
+        Say(Root.FormatJSON);
+      finally
+        Root.Free;
+      end;
+    end
+    else if Ok then
+      Say('Minimum CLI environment looks good.')
+    else
+    begin
+      MissingList := '';
+      for I := 0 to Missing.Count - 1 do
+      begin
+        if MissingList <> '' then
+          MissingList := MissingList + ', ';
+        MissingList := MissingList + Missing[I];
+      end;
+      Say('Required tool missing: ' + MissingList + '. Fix it and run doctor again.');
+    end;
+    if Ok then
+      Result := 0
+    else
+      Result := 1;
+  finally
+    Checks.Free;
+    Missing.Free;
   end;
 end;
 
@@ -994,10 +1070,12 @@ var
   Args: array of string;
 begin
   Crate := AbsolutePath(ACrate);
+  if CratePreflight(Crate) <> 0 then
+    Exit(2);
   if not LoadManifest(Crate, Manifest) then
   begin
-    SayErr('missing ' + ManifestFileName + ' in ' + Crate + ' — run bridge first');
-    Exit(1);
+    SayErr('cannot read ' + PathJoin(Crate, ManifestFileName));
+    Exit(2);
   end;
   try
     Lang := JsonStr(Manifest, 'lang', 'unknown');
@@ -1302,6 +1380,8 @@ var
   Manifest: TJSONObject;
 begin
   Crate := AbsolutePath(ACrate);
+  if CratePreflight(Crate) <> 0 then
+    Exit(2);
   Harness := PathJoin(Crate, 'harness.lpr');
   if not FileExists(Harness) then
   begin
@@ -1511,6 +1591,8 @@ begin
   Accepted := 0;
   Mismatch := 0;
   Crate := AbsolutePath(ACrate);
+  if CratePreflight(Crate) <> 0 then
+    Exit(2);
   Problem := KnownDiffsEncodingProblem(PathJoin(Crate, KnownDiffsFileName));
   if Problem <> '' then
   begin
@@ -1889,6 +1971,8 @@ var
   Detail: string;
 begin
   Crate := AbsolutePath(ACrate);
+  if CratePreflight(Crate) <> 0 then
+    Exit(2);
   Failures := 0;
   TotalChecks := 0;
   Matched := 0;
@@ -2045,10 +2129,12 @@ var
   ExportArr: TJSONArray;
 begin
   Crate := AbsolutePath(ACrate);
+  if CratePreflight(Crate) <> 0 then
+    Exit(2);
   if not LoadManifest(Crate, Manifest) then
   begin
-    SayErr('manifest missing');
-    Exit(1);
+    SayErr('cannot read ' + PathJoin(Crate, ManifestFileName));
+    Exit(2);
   end;
   try
     Cases := JsonInt(Manifest, 'case_count', 0);
@@ -2168,10 +2254,12 @@ var
   WasEnabled: Boolean;
 begin
   Crate := AbsolutePath(ACrate);
+  if CratePreflight(Crate) <> 0 then
+    Exit(2);
   if not LoadManifest(Crate, Manifest) then
   begin
-    SayErr('manifest missing');
-    Exit(1);
+    SayErr('cannot read ' + PathJoin(Crate, ManifestFileName));
+    Exit(2);
   end;
   try
     WasEnabled := JsonBool(Manifest, 'enabled', False);
@@ -2405,6 +2493,7 @@ begin
     SchemasObj.Strings['report'] := AppName + '/report@1';
     SchemasObj.Strings['enable'] := AppName + '/enable@1';
     SchemasObj.Strings['disable'] := AppName + '/disable@1';
+    SchemasObj.Strings['doctor'] := AppName + '/doctor@1';
     SchemasObj.Strings['log'] := AppName + '/log@1';
     SchemasObj.Strings['error'] := AppName + '/error@1';
     Obj.Add('schemas', SchemasObj);
@@ -2422,7 +2511,7 @@ begin
   Say('Usage: pascal-anything <command> [options]');
   Say('');
   Say('Commands:');
-  Say('  doctor                         check fpc/lazbuild/runtimes/sandbox');
+  Say('  doctor [--json]                check fpc/lazbuild/runtimes/sandbox');
   Say('  setup [repo]                   install skill + MCP snippet for agents');
   Say('  analyze [root] [--json] [--whole-app] [--lang L] [-o file]');
   Say('  bridge <root> <unit> [--out DIR] [--name NAME] [--end-state S] [--force] [--reset-stubs]');

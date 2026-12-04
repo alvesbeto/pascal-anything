@@ -3,7 +3,7 @@ program pascalanything;
 {$mode objfpc}{$H+}
 
 uses
-  Classes, SysUtils, pa_util, pa_cmds, pa_mcp;
+  Classes, SysUtils, fpjson, pa_util, pa_cmds, pa_mcp;
 
 function HasFlag(const Flag: string): Boolean;
 var
@@ -13,6 +13,34 @@ begin
   for I := 1 to ParamCount do
     if ParamStr(I) = Flag then
       Exit(True);
+end;
+
+function WantsJson: Boolean;
+begin
+  Result := HasFlag('--json');
+end;
+
+function UsageFailure(const ACmd, AMessage: string): Integer;
+var
+  Root, Err: TJSONObject;
+begin
+  if WantsJson then
+  begin
+    Root := TJSONObject.Create;
+    try
+      Root.Strings['schema'] := AppName + '/error@1';
+      Err := TJSONObject.Create;
+      Err.Strings['code'] := 'usage';
+      Err.Strings['command'] := ACmd;
+      Err.Strings['message'] := AMessage;
+      Root.Add('error', Err);
+      WriteLn(Root.AsJSON);
+    finally
+      Root.Free;
+    end;
+  end;
+  SayErr(AMessage);
+  Result := 2;
 end;
 
 function OptValue(const Flag: string; const DefaultVal: string = ''): string;
@@ -103,7 +131,7 @@ begin
     'version', '-V', '--version':
       Code := CmdVersion;
     'doctor':
-      Code := CmdDoctor;
+      Code := CmdDoctor(HasFlag('--json'));
     'rules':
       begin
         Root := NextPositional(Idx);
@@ -131,10 +159,8 @@ begin
         Root := NextPositional(Idx);
         UnitId := NextPositional(Idx);
         if (Root = '') or (UnitId = '') then
-        begin
-          SayErr('usage: pascal-anything bridge <root> <unit> [--end-state replace|bindings|scaffold]');
-          Code := 2;
-        end
+          Code := UsageFailure('bridge',
+            'usage: pascal-anything bridge <root> <unit> [--end-state replace|bindings|scaffold]')
         else
         begin
           OutDir := OptValue('--out', '');
@@ -170,10 +196,8 @@ begin
         begin
           Val(TolStr, FloatTol, Code);
           if (Code <> 0) or (FloatTol < 0.0) or (FloatTol >= 1.0) then
-          begin
-            SayErr('--float-tolerance must be at least 0 and below 1 (e.g. 1e-9), not ' + TolStr);
-            Halt(1);
-          end;
+            Halt(UsageFailure('diff',
+              '--float-tolerance must be at least 0 and below 1 (e.g. 1e-9), not ' + TolStr));
         end;
         Code := CmdDiff(Root, FloatTol);
       end;
@@ -227,10 +251,14 @@ begin
     'mcp':
       Code := CmdMcp;
   else
+  begin
+    if WantsJson then
+      Halt(UsageFailure(Cmd, 'unknown command: ' + Cmd));
     SayErr('unknown command: ' + Cmd);
     Code := CmdHelp;
     if Code = 0 then
       Code := 2;
+  end;
   end;
 
   Halt(Code);

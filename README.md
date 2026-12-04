@@ -73,7 +73,7 @@ analyze → bridge → record → port.pas → build → diff → gate → repor
 | `report` | Reviewer report in `report/REPORT.md` (end-state, metrics, intended diffs) |
 | `log` | Read audit log of switches, gate runs and commits from `pascal/audit.jsonl` |
 | `go` | Shortcut for the obvious candidate unit |
-| `setup` / `doctor` | Agent skill + toolchain checks (FPC, lazbuild, sandbox) |
+| `setup` / `doctor` | Agent skill + toolchain checks (FPC, lazbuild, sandbox); `doctor --json` carries an `ok` verdict and every check |
 | `mcp` | MCP stdio tools for the same steps |
 
 More detail: [`docs/how-it-works.md`](docs/how-it-works.md).
