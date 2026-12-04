@@ -2,10 +2,10 @@
   "upstream": "https://github.com/AIshihzong/awesome-reverse-engineer-anything",
   "role": "curated-list-inspiration",
   "notes": "Not a product twin. Port verification culture, bilingual checks, CONTRIBUTING/AGENTS patterns, and evidence tables. Do not port REA/AI-RE binary tooling as product features. Updated by the hourly OpenBot routine awesome-rea-upstream-sync.",
-  "lastSeenSha": "7eb016e0dd60bb6086492c1fc0535043b6af19cc",
-  "lastSeenMessage": "Add revelix and FireCraft; refresh new-this-week (#64)",
-  "lastSeenAt": "2026-12-01T00:24:34Z",
-  "lastCheckedAt": "2026-12-03T00:24:00Z",
+  "lastSeenSha": "498a9dacef54d48050a7641d366d15d848241e5e",
+  "lastSeenMessage": "Add git-sanbu/awesome-rea and the conda-forge REA package; refresh new-this-week (#65)",
+  "lastSeenAt": "2026-12-03T13:49:22Z",
+  "lastCheckedAt": "2026-12-04T00:23:27Z",
   "ported": [
     "AGENTS.md verification tags and one-rule gate culture",
     "CONTRIBUTING.md PR checklist",
@@ -19,6 +19,7 @@
     "awesome-list entry format as the main README",
     "Lychee full link crawler (optional later)",
     "Claiming affiliation beyond citation",
-    "list-only churn: revelix and FireCraft entries (#64)"
+    "list-only churn: revelix and FireCraft entries (#64)",
+    "list-only churn: git-sanbu/awesome-rea and conda-forge feedstock entries (#65)"
   ]
 }
