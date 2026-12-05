@@ -43,6 +43,29 @@ begin
   Result := 2;
 end;
 
+function MissingNames(const AValues, ANames: array of string): string;
+var
+  I: Integer;
+begin
+  Result := '';
+  for I := 0 to High(AValues) do
+    if AValues[I] = '' then
+    begin
+      if Result <> '' then
+        Result := Result + ', ';
+      Result := Result + ANames[I];
+    end;
+end;
+
+function UsageMessage(const AUsage, AMissing: string): string;
+begin
+  if AMissing = '' then
+    Result := AUsage
+  else
+    Result := 'the following required arguments were not provided: ' + AMissing +
+      '; ' + AUsage;
+end;
+
 function OptValue(const Flag: string; const DefaultVal: string = ''): string;
 var
   I: Integer;
@@ -159,8 +182,9 @@ begin
         Root := NextPositional(Idx);
         UnitId := NextPositional(Idx);
         if (Root = '') or (UnitId = '') then
-          Code := UsageFailure('bridge',
-            'usage: pascal-anything bridge <root> <unit> [--end-state replace|bindings|scaffold]')
+          Code := UsageFailure('bridge', UsageMessage(
+            'usage: pascal-anything bridge <root> <unit> [--end-state replace|bindings|scaffold]',
+            MissingNames([Root, UnitId], ['<root>', '<unit>'])))
         else
         begin
           OutDir := OptValue('--out', '');

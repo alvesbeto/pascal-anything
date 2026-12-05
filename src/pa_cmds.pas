@@ -1988,7 +1988,8 @@ begin
   PortPath := PathJoin3(Crate, 'src', 'port.pas');
   Inc(TotalChecks);
   GateCheck('port.pas', FileExists(PortPath), PortPath,
-    'fill in src/port.pas', Failures);
+    'fill in ' + PortPath + ', then `pascal-anything gate ' + SuggestedPath(Crate) + '` again',
+    Failures);
 
   if FileExists(PortPath) then
   begin
@@ -1996,7 +1997,8 @@ begin
     HasTodo := (Pos('TODO', PortSrc) > 0);
     Inc(TotalChecks);
     GateCheck('ported', not HasTodo, 'no TODO markers in port.pas',
-      'implement remaining stubbed functions', Failures);
+      'implement the functions still stubbed in ' + PortPath +
+      ', then `pascal-anything gate ' + SuggestedPath(Crate) + '` again', Failures);
   end;
 
   CasesPath := PathJoin(Crate, CasesFileName);
@@ -2283,7 +2285,9 @@ begin
 
     if Enable and (not JsonBool(Manifest, 'gate_passed', False)) then
     begin
-      SayErr('gate has not passed — enable refused');
+      SayErr('gate has not passed — `pascal-anything gate ' + SuggestedPath(Crate) +
+        '` and `pascal-anything diff ' + SuggestedPath(Crate) +
+        '` show what is left, then enable again');
       Exit(1);
     end;
     Manifest.Booleans['enabled'] := Enable;

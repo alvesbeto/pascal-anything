@@ -1,8 +1,8 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
-  "lastSeenSha": "3bdd462f8608bace5cfc46830e4879fe56f7ec4f",
-  "lastSeenMessage": "analyze: propose Laravel Rust as the destination for Laravel apps (#1488)",
-  "lastSeenAt": "2026-12-04T11:35:38Z",
-  "lastCheckedAt": "2026-12-04T12:25:00Z",
-  "notes": "Processed 35 commits from deb9214 through 3bdd462 (2026-12-04). Ported: none. SKIP: per-language analyze/bridge risk counters (C, C#, PHP, Go, Ruby, Python, Swift, PowerShell, Kotlin, TS/JS), language-specific bridge fixes (PowerShell char params, Ruby constants, Python kwargs, C keywords, C# namespaces, MIME percent escapes), app replay and bench/profile wording for rust-anything app features, gate coverage/accept-known-diffs wording with no Pascal analog, Laravel-Rust analyzer destination, packaging (npm optional packages, Homebrew/Scoop/apt/Nix), website/book/CI docs, and contributing table text. No Free Pascal/Lazarus behavior changed."
+  "lastSeenSha": "d0c4bb7190d5caf1f05e9532c8e21f22b348d20f",
+  "lastSeenMessage": "fix(map): say why instead of counting 0 of 0 units (#1524)",
+  "lastSeenAt": "2026-12-05T00:04:21Z",
+  "lastCheckedAt": "2026-12-05T00:23:00Z",
+  "notes": "Processed 16 commits from ccc21c4b through d0c4bb71 (2026-12-04/05). Ported: usage errors name missing required arguments (#1459 -> bridge <root>/<unit>); gate port.pas/ported hints and enable refusal name the full port.pas and crate paths for the retry command (#1487). SKIP: C#/Swift/PHP/Go/TS/C environment-read and clock counters (no Pascal analog in analyze yet), C effect detection (putc/dprintf/vprintf), Python wrapper name clashes, obligations source file and whole-app wiring, map 0 of 0 units wording (no map command), README centered logo, MIT-only license (kept dual MIT OR Apache-2.0), Rust for Everyone book removal, contributing/docs text."
 }
