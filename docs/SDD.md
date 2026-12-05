@@ -50,6 +50,7 @@ CLI + agent skills to migrate any codebase to Free Pascal/Lazarus with behaviora
 - v0.3.17: Delphi source language — detect Delphi projects and VCL/FMX units, bridge them on the same loop, characterize non-visual interface functions with `fpc -Mdelphi` (`demo/slug-delphi`)
 - v0.3.19: upstream sync — `doctor --json` reports an `ok` verdict with every check and names the required tools that failed (#1281), usage errors print as error JSON on stdout under `--json` (#1369), and every crate command names a missing folder or `pascal-anything.json` once (#1361)
 - v0.3.20: upstream sync — usage errors name the missing required arguments (`bridge` names `<root>` / `<unit>`, #1459), and gate/enable guidance names the full `src/port.pas` path and the crate path for the retry command (#1487)
+- v0.3.21: upstream sync — MCP failures use their own codes for a missing folder or file (`not_found`) and for remaining case mismatches (`cases_mismatch`, next names `pascal-anything diff <crate>`) (#1513, #1510), refused argument combinations stay `invalid_arguments` (#1516), and out-of-range `timeout` / `float_tolerance` name the JSON argument and the value as singular "must be at least 1, not 0" (#1520); MCP `bridge` names missing arguments like the CLI (#1459)
 
 - OpenBot routine `rust-anything-upstream-sync`: hourly (America/Sao_Paulo :15), thread; tracker `docs/upstream-rust-anything.json`
 - OpenBot routine `awesome-rea-upstream-sync`: hourly (America/Sao_Paulo :45), thread; tracker `docs/upstream-awesome-rea.json`

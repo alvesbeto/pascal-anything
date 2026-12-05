@@ -1,8 +1,8 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
-  "lastSeenSha": "d0c4bb7190d5caf1f05e9532c8e21f22b348d20f",
-  "lastSeenMessage": "fix(map): say why instead of counting 0 of 0 units (#1524)",
-  "lastSeenAt": "2026-12-05T00:04:21Z",
-  "lastCheckedAt": "2026-12-05T00:23:00Z",
-  "notes": "Processed 16 commits from ccc21c4b through d0c4bb71 (2026-12-04/05). Ported: usage errors name missing required arguments (#1459 -> bridge <root>/<unit>); gate port.pas/ported hints and enable refusal name the full port.pas and crate paths for the retry command (#1487). SKIP: C#/Swift/PHP/Go/TS/C environment-read and clock counters (no Pascal analog in analyze yet), C effect detection (putc/dprintf/vprintf), Python wrapper name clashes, obligations source file and whole-app wiring, map 0 of 0 units wording (no map command), README centered logo, MIT-only license (kept dual MIT OR Apache-2.0), Rust for Everyone book removal, contributing/docs text."
+  "lastSeenSha": "c5e5438b0f0089ba1c76a5a8d2c86afff07efbf2",
+  "lastSeenMessage": "fix(effects): count Swift FileHandle writes as printing (#1509)",
+  "lastSeenAt": "2026-12-05T12:22:31Z",
+  "lastCheckedAt": "2026-12-05T12:26:33Z",
+  "notes": "Processed 16 commits from cdb41c71 through c5e5438b (2026-12-05). Ported: MCP not_found for a missing folder/file and cases_mismatch with a diff next step for remaining case mismatches (#1510, #1513); refused argument combinations and '` needs `' stay invalid_arguments (#1516, #1520); out-of-range timeout/float_tolerance name the JSON argument and value ('`timeout` must be at least 1, not 0') (#1520); MCP bridge names missing arguments as the CLI does (#1459). SKIP: language-specific effect counters for C#, Swift, PHP, Ruby, Java, Kotlin and Python (no Pascal analyzer counterpart), spec approve/check wording (no spec command), app/lift/front-door wire hints (no app command), profile workload rerun hints (no profile command), Windows binary name in usage lines (AppName constant), open-world tool notes and README layout/license changes (kept dual MIT OR Apache-2.0)."
 }

@@ -251,10 +251,10 @@ begin
   begin
     Code := 'failed';
     if (Pos('` must be ', Text) > 0) or
+       (Pos('` needs `', Text) > 0) or
        (Pos('missing `', Text) = 1) or
-       (Pos('--float-tolerance must be ', Text) = 1) or
-       (Pos('--timeout must be ', Text) = 1) or
-       (Pos('root and unit required', Text) > 0) then
+       (Pos('required arguments were not provided', Text) > 0) or
+       (Pos('cannot be combined with', Text) > 0) then
       Code := 'invalid_arguments'
     else if Pos('unknown tool', Text) = 1 then
       Code := 'unknown_tool'
@@ -262,8 +262,13 @@ begin
       Code := 'no_recording'
     else if Pos('changed since it was recorded', Text) > 0 then
       Code := 'stale_recording'
+    else if (Pos('mismatches remain', Text) > 0) or
+            ((Pos('diff: ', Text) > 0) and (Pos('mismatch', Text) > 0)) then
+      Code := 'cases_mismatch'
     else if Pos('is older than', Text) > 0 then
       Code := 'stale_build'
+    else if (Pos('no folder ', Text) > 0) or (Pos('No such file or directory', Text) > 0) then
+      Code := 'not_found'
     else if (Pos('harness binary missing', Text) > 0) or (Pos('failed (exit ', Text) > 0) then
       Code := 'build_failed';
 
@@ -283,6 +288,8 @@ begin
       Struct.Add('next', 'pascal-anything record ' + TargetPath)
     else if Code = 'stale_recording' then
       Struct.Add('next', 'pascal-anything record ' + TargetPath)
+    else if Code = 'cases_mismatch' then
+      Struct.Add('next', 'pascal-anything diff ' + TargetPath)
     else if Code = 'stale_build' then
       Struct.Add('next', 'pascal-anything build ' + TargetPath)
     else if Code = 'build_failed' then
@@ -381,7 +388,7 @@ begin
   Secs := D.AsInteger;
   if Secs < 1 then
   begin
-    ErrMsg := '--timeout must be at least 1 second';
+    ErrMsg := '`timeout` must be at least 1, not ' + IntToStr(Secs);
     Exit(False);
   end;
   HasVal := True;
@@ -565,7 +572,18 @@ begin
         if not CheckStr(Args, 'name', Dummy, ErrMsg, '') then
           Exit(TextContent(ErrMsg, True, Args));
         if (Root = '') or (UnitId = '') then
-          Exit(TextContent('root and unit required', True, Args));
+        begin
+          ErrMsg := '';
+          if Root = '' then
+            ErrMsg := '<root>';
+          if UnitId = '' then
+          begin
+            if ErrMsg <> '' then
+              ErrMsg := ErrMsg + ', ';
+            ErrMsg := ErrMsg + '<unit>';
+          end;
+          Exit(TextContent('the following required arguments were not provided: ' + ErrMsg, True, Args));
+        end;
       end;
     'record':
       begin
@@ -591,7 +609,7 @@ begin
         begin
           if (FloatTol < 0.0) or (FloatTol >= 1.0) then
           begin
-            ErrMsg := '--float-tolerance must be at least 0 and below 1 (e.g. 1e-9), not ' + FloatToStr(FloatTol);
+            ErrMsg := '`float_tolerance` must be at least 0 and below 1 (e.g. 1e-9), not ' + FloatToStr(FloatTol);
             Exit(TextContent(ErrMsg, True, Args));
           end;
         end;
