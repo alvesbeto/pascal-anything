@@ -258,7 +258,13 @@ begin
       Code := 'invalid_arguments'
     else if Pos('unknown tool', Text) = 1 then
       Code := 'unknown_tool'
-    else if (Pos('run record first', Text) > 0) or (Pos('no recorded cases', Text) > 0) then
+    else if (Pos('run ' + AppName + ' bridge first', Text) > 0) and
+            ((Pos('no folder ', Text) > 0) or
+             (Pos('no ' + ManifestFileName + ' in ', Text) > 0)) then
+      Code := 'not_bridged'
+    else if (Pos('run record first', Text) = 1) or
+            (Pos('no recorded cases', Text) > 0) or
+            (Pos('(run ' + AppName + ' record first)', Text) > 0) then
       Code := 'no_recording'
     else if Pos('changed since it was recorded', Text) > 0 then
       Code := 'stale_recording'
@@ -288,12 +294,15 @@ begin
       Struct.Add('next', 'pascal-anything record ' + TargetPath)
     else if Code = 'stale_recording' then
       Struct.Add('next', 'pascal-anything record ' + TargetPath)
+    else if Code = 'not_bridged' then
+      Struct.Add('next', AppName + ' bridge <root> <unit>')
     else if Code = 'cases_mismatch' then
       Struct.Add('next', 'pascal-anything diff ' + TargetPath)
     else if Code = 'stale_build' then
       Struct.Add('next', 'pascal-anything build ' + TargetPath)
     else if Code = 'build_failed' then
-      Struct.Add('next', 'pascal-anything build ' + TargetPath)
+      Struct.Add('next', 'fix the compiler errors in the message, then ' +
+        AppName + ' build ' + TargetPath)
     else if Code = 'unknown_tool' then
       Struct.Add('next', 'call tools/list for the tool names');
   end

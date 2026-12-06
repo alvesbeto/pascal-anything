@@ -1,8 +1,8 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
-  "lastSeenSha": "c5e5438b0f0089ba1c76a5a8d2c86afff07efbf2",
-  "lastSeenMessage": "fix(effects): count Swift FileHandle writes as printing (#1509)",
-  "lastSeenAt": "2026-12-05T12:22:31Z",
-  "lastCheckedAt": "2026-12-05T12:26:33Z",
-  "notes": "Processed 16 commits from cdb41c71 through c5e5438b (2026-12-05). Ported: MCP not_found for a missing folder/file and cases_mismatch with a diff next step for remaining case mismatches (#1510, #1513); refused argument combinations and '` needs `' stay invalid_arguments (#1516, #1520); out-of-range timeout/float_tolerance name the JSON argument and value ('`timeout` must be at least 1, not 0') (#1520); MCP bridge names missing arguments as the CLI does (#1459). SKIP: language-specific effect counters for C#, Swift, PHP, Ruby, Java, Kotlin and Python (no Pascal analyzer counterpart), spec approve/check wording (no spec command), app/lift/front-door wire hints (no app command), profile workload rerun hints (no profile command), Windows binary name in usage lines (AppName constant), open-world tool notes and README layout/license changes (kept dual MIT OR Apache-2.0)."
+  "lastSeenSha": "cd835764",
+  "lastSeenMessage": "fix(obligations): refuse attest, waive and --check in a folder with no source (#1758)",
+  "lastSeenAt": "2026-12-05T22:27:29Z",
+  "lastCheckedAt": "2026-12-06T00:25:47Z",
+  "notes": "Processed 94 commits from c5e5438b through cd835764 (2026-12-05). Ported: MCP not_bridged for a crate folder or manifest that bridge never made, next naming 'pascal-anything bridge <root> <unit>' (#1561); no_recording also matches the CLI's bare 'run record first' line in the combined error text, while the bridge hint wins for a missing folder so a path cannot spoof the recording hint (#1631, #1645); build_failed says to fix the compiler errors in the message before rebuilding (#1552). SKIP: language-specific analyzer and effect-counter work for TS/JS, Python, Go, Ruby, Java, Kotlin, C#, C, PHP, PowerShell and Swift; napi/wasm binding naming; commands without a Pascal counterpart (app, lift, map, obligations, spec, profile, card, bench, shadow, selftest, new); HTTP response bindings; gate error-case wording (no error-case check); float/$int/$float codecs; MCP open-world annotations for bridge/refresh/enable (local enable only flips the manifest flag); -V with --json already works in either order."
 }
