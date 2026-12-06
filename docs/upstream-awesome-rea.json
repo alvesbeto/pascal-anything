@@ -5,7 +5,7 @@
   "lastSeenSha": "498a9dacef54d48050a7641d366d15d848241e5e",
   "lastSeenMessage": "Add git-sanbu/awesome-rea and the conda-forge REA package; refresh new-this-week (#65)",
   "lastSeenAt": "2026-12-03T13:49:22Z",
-  "lastCheckedAt": "2026-12-05T12:23:27Z",
+  "lastCheckedAt": "2026-12-06T00:23:21Z",
   "ported": [
     "AGENTS.md verification tags and one-rule gate culture",
     "CONTRIBUTING.md PR checklist",
