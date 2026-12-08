@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/logo.svg" width="140" height="140" alt="Pascal Anything">
+</p>
+
 <h1 align="center">Pascal Anything</h1>
 
 <p align="center">
