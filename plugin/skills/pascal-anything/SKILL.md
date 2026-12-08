@@ -44,6 +44,7 @@ pascal-anything gate pascal/<unit>_pas
 - The original is the source of truth.
 - Do not paste recorded results into the port.
 - Do not weaken tests or edit `cases.jsonl` to force a pass.
+- Open mismatches live in `gaps.jsonl`. `gate` fails while a row is open. Accept one in `known-diffs.jsonl` with `check`, `differs` and `reason`. `record --twice` records fields that move. On a form unit, `gate` records layout misses from `dfm_lfm_layout_audit.py`. `record` runs Python, TypeScript/JavaScript, Go and non-visual Delphi. `shadow` and `fuzz` add gaps; `bench` writes `bench.json`; `skill-eval` checks this skill against the CLI.
 - Prefer Free Pascal style: `{$mode objfpc}{$H+}`, clear units, no unnecessary LCL for CLI ports.
 - **Always prefer official Lazarus/FPC components** (RTL/FCL, LCL) and relevant maintained Lazarus packages/frameworks (CCR, domain libs) over custom widgets or foreign GUI toolkits. See [docs/stack.md](../../docs/stack.md).
 - GUI ports use Lazarus LCL; keep business logic in non-visual units.

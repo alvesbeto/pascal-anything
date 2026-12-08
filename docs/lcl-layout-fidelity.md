@@ -125,7 +125,9 @@ Run after `lfm_field_audit.py` and `dfm_lcl_gui_audit.py` in the Delphi GUI lift
 
 ## When to document `known-diffs.jsonl`
 
-Record intentional layout differences (e.g. `TDBCtrlGrid` → `TDBGrid`, ribbon → SpkToolbar) with `reason`, so audits can ignore them in review.
+`gate` on a form crate runs this audit and writes each miss to `gaps.jsonl`. The form is done when behavior passes and that list has no open layout row.
+
+Record intentional layout differences (e.g. `TDBCtrlGrid` → `TDBGrid`, ribbon → SpkToolbar) with `check`, `differs` (the audit line) and `reason`, so the row leaves the open list.
 
 **`WindowState = wsMaximized` on the Delphi form:** design-time `ClientWidth`/`ClientHeight` are not runtime fidelity targets; set the same `WindowState` on the `.lfm` and do not shrink the Lazarus shell to the design canvas only.
 

@@ -1,0 +1,4 @@
+{"args":["Hello, Pascal!"],"fn":"Slugify","ok":"hello-pascal"}
+{"args":["  Foo   Bar  "],"fn":"Slugify","ok":"foo-bar"}
+{"args":["Already-ok"],"fn":"Slugify","ok":"already-ok"}
+{"args":[""],"fn":"Slugify","ok":""}

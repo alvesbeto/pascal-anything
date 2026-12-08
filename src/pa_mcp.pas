@@ -203,6 +203,7 @@ begin
   StringProp(S, 'crate', 'Bridge crate folder', True);
   StringProp(S, 'inputs', 'Optional JSONL of cases (supports "args", "kwargs", "stdin", "env", "files", "remove")', False);
   BoolProp(S, 'sandbox', 'Run original in sandbox (bubblewrap on Linux, sandbox-exec on macOS)', False);
+  BoolProp(S, 'twice', 'Capture the original twice and record fields that moved in gaps.jsonl', False);
   Result.Add(ToolDef('record', 'Record original behavior into cases.jsonl', S));
 
   Result.Add(ToolDef('build', 'Compile harness with fpc', CrateSchema));
@@ -211,6 +212,21 @@ begin
   StringProp(S, 'crate', 'Bridge crate folder', True);
   NumberProp(S, 'float_tolerance', 'Float comparison tolerance (0.0 to <1.0, e.g. 1e-9)', False);
   Result.Add(ToolDef('diff', 'Replay cases against Pascal harness', S));
+
+  Result.Add(ToolDef('shadow',
+    'Rerun the original beside the harness and write differences to gaps.jsonl', CrateSchema));
+
+  S := EmptySchema;
+  StringProp(S, 'crate', 'Bridge crate folder', True);
+  NumberProp(S, 'rounds', 'Timing rounds (default 3)', False);
+  Result.Add(ToolDef('bench', 'Time the original and the Pascal port; writes bench.json', S));
+
+  S := EmptySchema;
+  StringProp(S, 'crate', 'Bridge crate folder', True);
+  NumberProp(S, 'seed', 'Fresh-input seed (default 1)', False);
+  NumberProp(S, 'count', 'How many fresh inputs (default 20)', False);
+  Result.Add(ToolDef('fuzz',
+    'Run fresh inputs on the original and the harness; differences go to gaps.jsonl', S));
 
   Result.Add(ToolDef('gate', 'Definition of done for one port', CrateSchema));
 
@@ -229,6 +245,7 @@ begin
   StringProp(S, 'lang', 'Optional source language name', False);
   NumberProp(S, 'timeout', 'Command execution timeout in seconds', False);
   Result.Add(ToolDef('go', 'End-to-end hot unit migration: profile, bridge and record', S));
+  Result.Add(ToolDef('skill-eval', 'Check the skill against the CLI help', EmptySchema));
 end;
 
 function TextContent(const Text: string; IsError: Boolean; Args: TJSONObject = nil): TJSONObject;
@@ -525,9 +542,10 @@ function CallTool(const Name: string; Args: TJSONObject): TJSONObject;
 var
   Code: Integer;
   Root, UnitId, Crate, Inputs, EndState, Repo, AddRule, Dummy, ErrMsg, OutText, Lang: string;
-  Sandbox, HasFloatTol, HasTimeout: Boolean;
+  Sandbox, Twice, HasFloatTol, HasTimeout, HasNum: Boolean;
   FloatTol: Double;
-  TimeoutSecs: Integer;
+  TimeoutSecs, Rounds, FuzzCount: Integer;
+  Seed: Cardinal;
   CmdList: TStringList;
 begin
   if Name = '' then
@@ -544,10 +562,14 @@ begin
   ErrMsg := '';
   Lang := '';
   Sandbox := False;
+  Twice := False;
   HasFloatTol := False;
   FloatTol := 0.0;
   HasTimeout := False;
   TimeoutSecs := 0;
+  Rounds := 3;
+  FuzzCount := 20;
+  Seed := 1;
   CmdList := nil;
 
   case Name of
@@ -602,6 +624,8 @@ begin
           Exit(TextContent(ErrMsg, True, Args));
         if not CheckBool(Args, 'sandbox', Sandbox, ErrMsg, False) then
           Exit(TextContent(ErrMsg, True, Args));
+        if not CheckBool(Args, 'twice', Twice, ErrMsg, False) then
+          Exit(TextContent(ErrMsg, True, Args));
         if not CheckStr(Args, 'device', Dummy, ErrMsg, '') then
           Exit(TextContent(ErrMsg, True, Args));
       end;
@@ -629,6 +653,46 @@ begin
         if not CheckStr(Args, 'jni_libs', Dummy, ErrMsg, '') then
           Exit(TextContent(ErrMsg, True, Args));
       end;
+    'shadow':
+      begin
+        if not CheckStr(Args, 'crate', Crate, ErrMsg, '.') then
+          Exit(TextContent(ErrMsg, True, Args));
+      end;
+    'bench':
+      begin
+        if not CheckStr(Args, 'crate', Crate, ErrMsg, '.') then
+          Exit(TextContent(ErrMsg, True, Args));
+        if not CheckFloat(Args, 'rounds', FloatTol, HasNum, ErrMsg) then
+          Exit(TextContent(ErrMsg, True, Args));
+        if HasNum then
+        begin
+          if FloatTol < 1 then
+            Exit(TextContent('`rounds` must be at least 1, not ' + FloatToStr(FloatTol), True, Args));
+          Rounds := Trunc(FloatTol);
+        end;
+      end;
+    'fuzz':
+      begin
+        if not CheckStr(Args, 'crate', Crate, ErrMsg, '.') then
+          Exit(TextContent(ErrMsg, True, Args));
+        if not CheckFloat(Args, 'seed', FloatTol, HasNum, ErrMsg) then
+          Exit(TextContent(ErrMsg, True, Args));
+        if HasNum then
+        begin
+          if FloatTol < 0 then
+            Exit(TextContent('`seed` must be at least 0, not ' + FloatToStr(FloatTol), True, Args));
+          Seed := Cardinal(Trunc(FloatTol));
+        end;
+        if not CheckFloat(Args, 'count', FloatTol, HasNum, ErrMsg) then
+          Exit(TextContent(ErrMsg, True, Args));
+        if HasNum then
+        begin
+          if FloatTol < 1 then
+            Exit(TextContent('`count` must be at least 1, not ' + FloatToStr(FloatTol), True, Args));
+          FuzzCount := Trunc(FloatTol);
+        end;
+      end;
+    'skill-eval': ;
     'gate':
       begin
         if not CheckStr(Args, 'crate', Crate, ErrMsg, '.') then
@@ -666,9 +730,13 @@ begin
       'rules': Code := CmdRules(Repo, AddRule);
       'analyze': Code := CmdAnalyze(Root, False, False, '', Lang);
       'bridge': Code := CmdBridge(Root, UnitId, '', '', False, False, EndState);
-      'record': Code := CmdRecord(Crate, 50, Inputs, Sandbox);
+      'record': Code := CmdRecord(Crate, 50, Inputs, Sandbox, Twice);
       'build': Code := CmdBuild(Crate);
       'diff': Code := CmdDiff(Crate, FloatTol);
+      'shadow': Code := CmdShadow(Crate);
+      'bench': Code := CmdBench(Crate, Rounds);
+      'fuzz': Code := CmdFuzz(Crate, Seed, FuzzCount);
+      'skill-eval': Code := CmdSkillEval;
       'gate': Code := CmdGate(Crate);
       'log': Code := CmdLog(Repo, False);
       'go':
@@ -723,6 +791,7 @@ begin
       'Rewrite TypeScript/JavaScript, Python, C, Go, Ruby, Java, Kotlin, PHP, C#, ' +
       'PowerShell, Swift or Delphi apps in Free Pascal/Lazarus, one verified piece at a time. Loop per unit: ' +
       'analyze -> bridge -> record -> (port src/port.pas) -> build -> diff -> gate. ' +
+      'shadow, bench and fuzz are extra checks; gate is still the done bar. ' +
       'Never mark a port done before gate passes. Prefer official RTL/FCL and LCL.');
     Exit(OkResult(Id, ResultObj));
   end;

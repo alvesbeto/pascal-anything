@@ -19,7 +19,7 @@ Tools: the `pascal-anything` CLI (including `pascal-anything mcp` for MCP stdio)
 ask the user to build it (`fpc` in `src/`) and run `pascal-anything setup`, then restart the agent.
 When a step fails because a runtime is missing, run `pascal-anything doctor`.
 
-MCP server tools exposed via `pascal-anything mcp`: `analyze`, `bridge`, `record`, `build`, `diff`, `gate`, `log`, `doctor`, `rules`, and `go`. Run `pascal-anything --version --json` to list machine-readable command schemas.
+MCP server tools exposed via `pascal-anything mcp`: `analyze`, `bridge`, `record`, `build`, `diff`, `shadow`, `bench`, `fuzz`, `gate`, `log`, `doctor`, `rules`, `go`, and `skill-eval`. Run `pascal-anything --version --json` to list machine-readable command schemas.
 
 
 ## Only the slow part: `go`
@@ -35,9 +35,9 @@ pascal-anything gate pascal/<unit>_pas
 
 1. `pascal-anything analyze <repo>` — ranked units, target Pascal/Lazarus.
 2. `pascal-anything bridge <repo> <unit> [--end-state replace|bindings|scaffold] [--force] [--reset-stubs]` — package + `port.pas` + `TASK.md`. `--force` refreshes manifest/TASK without clobbering a wired `port.pas`, `harness.lpr`, or `cases.jsonl` unless you pass `--reset-stubs`.
-3. `pascal-anything record <crate> [--inputs file.jsonl] [--sandbox]` — write `cases.jsonl`. Delphi **form** units with `--inputs` that name helpers in `\<stem\>_record.pas` auto-record via that companion unit when the form cannot execute.
+3. `pascal-anything record <crate> [--inputs file.jsonl] [--sandbox] [--twice]` — write `cases.jsonl` from Python, TypeScript/JavaScript (node), Go (a temporary `go test` that is removed) or a non-visual Delphi unit (`fpc -Mdelphi`). Delphi **form** units with `--inputs` that name helpers in `\<stem\>_record.pas` auto-record via that companion unit when the form cannot execute.
 4. You (the agent) implement `src/port.pas` and wire `harness.lpr` by function name.
-5. `pascal-anything build <crate>` then `pascal-anything diff <crate>`.
+5. `pascal-anything build <crate>` then `pascal-anything diff <crate>`. `shadow` reruns the original beside the harness, `fuzz` tries fresh inputs, and `bench` times both (`bench.json`). `shadow` and `fuzz` write `gaps.jsonl`. `gate` is still the done bar.
 6. `pascal-anything gate <crate>` — definition of done (logs result to `pascal/audit.jsonl`).
 7. `pascal-anything report <crate>` — generate reviewer report in `report/REPORT.md`.
 8. `pascal-anything enable <crate>` only after gate passes.
@@ -51,7 +51,8 @@ pascal-anything gate pascal/<unit>_pas
 - Do not weaken tests or edit `cases.jsonl` to force a pass.
 - A port preserves original behavior, bugs included; fixes land in a separate change after `gate` passes.
 - Intended behavior differences must be documented in `known-diffs.jsonl` with an explicit reason (`{"fn": "...", "args": [...], "reason": "..."}`).
-- Reviewer reporting: run `pascal-anything report <crate>` to write `report/REPORT.md` documenting end state, metrics, intended differences from `known-diffs.jsonl`, and kept exports.
+- Open mismatches live in `gaps.jsonl` (`check`, `differs`, `evidence`). `gate` fails while any row is open. Accept one by copying `check` and `differs` into `known-diffs.jsonl` with a `reason`. `record --twice` fills `stability` rows from two captures; `diff` skips those fields. On a form unit, `gate` fills `layout` rows from `dfm_lfm_layout_audit.py`.
+- Reviewer reporting: run `pascal-anything report <crate>` to write `report/REPORT.md` documenting end state, metrics, intended differences from `known-diffs.jsonl`, open gaps, and kept exports.
 - Prefer Free Pascal style: `{$mode objfpc}{$H+}`, clear units, no unnecessary LCL for CLI ports.
 - **Open source / free-first:** map Delphi commercial controls (TMS, DevExpress, …) to LCL or **Lazarus CCR** OSS packages—not to ad-hoc LCL stand-ins when a free equivalent exists. No proprietary runtimes unless the user provides a license and explicitly requests them. See [docs/stack.md](../../docs/stack.md).
 - **Always prefer official Lazarus/FPC components** (RTL/FCL, LCL) and relevant maintained Lazarus packages/frameworks (CCR, domain libs) over custom widgets or foreign GUI toolkits.

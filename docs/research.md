@@ -50,11 +50,13 @@ String note from the same guides: Delphi 2009+ `string` is UTF-16. FPC `{$H+}` `
 | README parity with upstream | Centered header, badges, agent paste + TIP, dual-license blurb, `docs/translations.md`; skip sponsors/Discord/npm/crates branding |
 | Verification culture (awesome-REA) | `AGENTS.md`, `CONTRIBUTING.md`, `scripts/validate_project.py`, FAQ, showcase, PR/issue templates |
 | Delphi source not detected (`.pas` looked like a finished Pascal port) | `delphi` language: project/form markers, `fpc -Mdelphi` recorder, `demo/slug-delphi` |
+| Whole-app done was only a unit `gate` | `gaps.jsonl`, `record --twice`, layout audit inside `gate` (D16–D18) |
+| TS/JS and Go recorders were skeletons | node recorder and a temporary Go test (D19); demos `slug-js` and `slug-go` |
+| No side-by-side check after diff | `shadow`, `bench`, `fuzz` (D20). `known-diffs.jsonl` was already D10 |
+| Cursor MCP was a snippet to merge by hand | `setup` writes `~/.cursor/mcp.json` and keeps other servers (D21) |
+| Skill and CLI could drift | `skill-eval` (D22) |
 
 ## Next
 
-- TS/JS and Go recorders
-- `shadow` / `bench` / `known-diffs.jsonl`
-- Auto-merge into `~/.cursor/mcp.json`
-- Skill eval harness (upstream pattern)
+Nothing from that list is still open. Comparing a live non-Delphi window is still out of scope; a form unit keeps the `.dfm` / `.lfm` audit.
 

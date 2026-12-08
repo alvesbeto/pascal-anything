@@ -2,7 +2,7 @@
 
 **Português (Brasil)** · [English](lcl-layout-fidelity.md) · [lcl-delphi-mapping.pt-BR.md](lcl-delphi-mapping.pt-BR.md)
 
-Agentes devem manter **posições, tamanhos, propriedades e eventos** do `.dfm` original (`DataField`, `DataSource`, `OnClick`, …). O audit de layout não cobre bindings ignorados — use `dfm_lfm_property_event_audit.py`. Gates de comportamento não detectam rótulos sobrepostos nem grades gigantes; use este doc e `dfm_lfm_layout_audit.py` após cada lift de form.
+Agentes devem manter **posições, tamanhos, propriedades e eventos** do `.dfm` original (`DataField`, `DataSource`, `OnClick`, …). O audit de layout não cobre bindings ignorados — use `dfm_lfm_property_event_audit.py`. No crate de um form, `gate` roda `dfm_lfm_layout_audit.py` e grava cada folga em `gaps.jsonl`. O form fica pronto quando o comportamento passa e essa lista não tem linha de layout aberta. Uma diferença intencional sai da lista com `check`, `differs` (a linha do audit) e `reason` em `known-diffs.jsonl`.
 
 ## Métricas do programa e do form
 

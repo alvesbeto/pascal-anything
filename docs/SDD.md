@@ -23,6 +23,13 @@ CLI + agent skills to migrate any codebase to Free Pascal/Lazarus with behaviora
 | D13 | Sandboxed recording & audit logging | Run original code with bubblewrap (Linux) or sandbox-exec (macOS) via `record --sandbox` (no network, FS isolation); record append-only production audit trail in `pascal/audit.jsonl` via `gate`, `enable`, `disable` and query with `pascal-anything log` |
 | D14 | Delphi is a source language | Detect `.dproj`/`.dpr`/`.dpk`/`.dfm`/`.fmx` (and VCL/FMX/WinAPI units) as Delphi, not as an existing Lazarus port. Same loop: bridge `port.pas`, characterize non-visual functions with `fpc -Mdelphi`, map VCL onto LCL. The Lazarus IDE converter does not replace `gate`. |
 | D15 | Machine-readable verdicts and failures | `doctor --json` returns an `ok` verdict plus every check, and a usage error under `--json` prints `pascal-anything/error@1` on stdout naming the missing arguments; agents never have to parse stderr or the help text |
+| D16 | Open gap ledger beside known diffs | `gaps.jsonl` lists what still does not match (`check`, `differs`, `evidence`). `report` prints the open rows. A crate is done only when `gate` passes and no row is left open. An accepted difference stays in `known-diffs.jsonl` as `{"check","differs","reason"}` and drops off the open list |
+| D17 | Two captures, compare what stayed still | `record --twice` runs the original twice, keeps the first capture in `cases.jsonl`, and writes each field that moved to `gaps.jsonl` (`check` = `stability`). `diff` requires equality everywhere else and skips the moved fields |
+| D18 | Layout audit is a gate check on a form | When the bridged unit has a sibling `.dfm`, `gate` runs `dfm_lfm_layout_audit.py` against the `.lfm` and writes each miss as a `layout` gap. A missing `.lfm` is itself a gap |
+| D19 | TypeScript/JavaScript and Go recorders | `record` runs exported JS/TS functions with node, and exported Go functions through a temporary `go test` that is deleted afterwards. Both write `cases.jsonl` the same way Python and Delphi already do |
+| D20 | shadow, bench and fuzz sit beside diff | `shadow` reruns the original and the harness and writes mismatches to `gaps.jsonl` (`check` = `shadow`). `fuzz` does that for fresh inputs (`check` = `fuzz`). `bench` times both and writes `bench.json`. `gate` stays the done bar |
+| D21 | setup merges the Cursor MCP entry | `setup` adds or updates the `pascal-anything` server in `~/.cursor/mcp.json` and leaves every other server in place. A file that is not valid JSON is left unchanged |
+| D22 | skill-eval checks the skill against the CLI | `skill-eval` fails when one of the loop commands is missing from `pascal-anything --help` or from `skills/pascal-anything/SKILL.md` |
 
 
 ## Status
@@ -52,8 +59,9 @@ CLI + agent skills to migrate any codebase to Free Pascal/Lazarus with behaviora
 - v0.3.20: upstream sync — usage errors name the missing required arguments (`bridge` names `<root>` / `<unit>`, #1459), and gate/enable guidance names the full `src/port.pas` path and the crate path for the retry command (#1487)
 - v0.3.21: upstream sync — MCP failures use their own codes for a missing folder or file (`not_found`) and for remaining case mismatches (`cases_mismatch`, next names `pascal-anything diff <crate>`) (#1513, #1510), refused argument combinations stay `invalid_arguments` (#1516), and out-of-range `timeout` / `float_tolerance` name the JSON argument and the value as singular "must be at least 1, not 0" (#1520); MCP `bridge` names missing arguments like the CLI (#1459)
 - v0.3.22: upstream sync — MCP names `not_bridged` when `bridge` never made the crate folder or its `pascal-anything.json`, with `pascal-anything bridge <root> <unit>` as the next step (#1561); a missing `cases.jsonl` stays `no_recording` even when the combined error text carries the CLI's `run record first` line, and it never overrides the missing-folder hint (#1631, #1645); `build_failed` says to fix the compiler errors in the message before rebuilding (#1552)
+- v0.3.23: open `gaps.jsonl` (D16), `record --twice` stability (D17), layout audit inside `gate` for a form unit (D18)
+- v0.3.24: TypeScript/JavaScript and Go recorders (D19), `shadow` / `bench` / `fuzz` (D20), Cursor `mcp.json` merge (D21), `skill-eval` (D22)
 
 - OpenBot routine `rust-anything-upstream-sync`: hourly (America/Sao_Paulo :15), thread; tracker `docs/upstream-rust-anything.json`
 - OpenBot routine `awesome-rea-upstream-sync`: hourly (America/Sao_Paulo :45), thread; tracker `docs/upstream-awesome-rea.json`
-- Pending: TS/JS/Go recorders, shadow/bench/fuzz, Cursor MCP merge, skill-eval
 

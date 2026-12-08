@@ -13,6 +13,8 @@ backup/
 .DS_Store
 **/pascal/**/bin/
 **/.delphi-record/
+**/.pa-go-record/
+**/zz_pascal_anything_record_test.go
 *.lps
 logs/
 

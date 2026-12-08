@@ -1,0 +1,1 @@
+{ "time" : "2026-12-08T20:19:13Z", "command" : "gate", "change" : "gate", "unit" : "slug.go", "package" : "slug_pas", "gate" : { "passed" : true, "checks_passed" : 7, "checks" : 7 }, "cases" : { "matched" : 4, "total" : 4 }, "version" : "0.3.24", "commit" : "391c295" }

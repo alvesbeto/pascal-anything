@@ -7,6 +7,7 @@ See docs/lcl-layout-fidelity.md.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -269,6 +270,16 @@ def main() -> int:
         action="store_true",
         help="Only form ClientWidth/ClientHeight and DesignTimePPI (ignore control coords)",
     )
+    ap.add_argument(
+        "--stem",
+        default="",
+        help="Compare only the .dfm whose stem matches (case-insensitive)",
+    )
+    ap.add_argument(
+        "--jsonl",
+        action="store_true",
+        help="Write one gaps.jsonl object per issue to stdout",
+    )
     args = ap.parse_args()
     issues: list[str] = []
 
@@ -279,8 +290,11 @@ def main() -> int:
         print(f"lazarus_root not found: {args.lazarus_root}", file=sys.stderr)
         return 2
 
+    want = args.stem.lower()
     for dfm in sorted(args.delphi_root.glob("*.dfm")):
         stem = dfm.stem
+        if want and stem.lower() != want:
+            continue
         lfm = find_lfm(args.delphi_root, args.lazarus_root, stem)
         if lfm is None:
             continue
@@ -289,10 +303,24 @@ def main() -> int:
     issues.extend(check_lpr_scaled(args.lazarus_root))
 
     if not issues:
-        print("dfm_lfm_layout_audit: ok")
+        if not args.jsonl:
+            print("dfm_lfm_layout_audit: ok")
         return 0
-    for line in issues:
-        print(line, file=sys.stderr)
+    if args.jsonl:
+        for line in issues:
+            print(
+                json.dumps(
+                    {
+                        "check": "layout",
+                        "differs": line,
+                        "evidence": "dfm_lfm_layout_audit",
+                    },
+                    ensure_ascii=False,
+                )
+            )
+    else:
+        for line in issues:
+            print(line, file=sys.stderr)
     print(
         f"dfm_lfm_layout_audit: {len(issues)} issue(s) — see docs/lcl-layout-fidelity.md",
         file=sys.stderr,

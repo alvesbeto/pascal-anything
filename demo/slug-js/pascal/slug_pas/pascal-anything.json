@@ -1,0 +1,27 @@
+{
+  "schema" : "pascal-anything/bridge@1",
+  "root" : "/Users/beto/Documents/dev/Repositorios/pascal-anything/demo/slug-js",
+  "unit" : "slug.js",
+  "kind" : "fpc-package",
+  "package_name" : "slug_pas",
+  "lang" : "typescript",
+  "target" : "pascal-lazarus",
+  "enabled" : false,
+  "end_state" : "replace",
+  "exports" : [
+    {
+      "name" : "TODO",
+      "file" : "slug.js",
+      "note" : "fill after inspecting the unit"
+    }
+  ],
+  "recorded_at" : "2026-12-08T17:19:14",
+  "case_count" : 4,
+  "recorder" : "node",
+  "sandboxed" : false,
+  "built_at" : "2026-12-08T17:18:22",
+  "gate_passed" : true,
+  "gate_at" : "2026-12-08T17:19:42",
+  "known_diffs" : 0,
+  "open_gaps" : 0
+}

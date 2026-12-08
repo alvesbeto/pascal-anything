@@ -9,12 +9,14 @@ uses
 
 const
   AppName = 'pascal-anything';
-  AppVersion = '0.3.22';
+  AppVersion = '0.3.24';
   SchemaBridge = 'pascal-anything/bridge@1';
   SchemaAnalyze = 'pascal-anything/analyze@1';
   CasesFileName = 'cases.jsonl';
   ManifestFileName = 'pascal-anything.json';
   KnownDiffsFileName = 'known-diffs.jsonl';
+  GapsFileName = 'gaps.jsonl';
+  BenchFileName = 'bench.json';
   TaskFileName = 'TASK.md';
   AuditLogFileName = 'audit.jsonl';
   RulesFileName = 'RULES.md';

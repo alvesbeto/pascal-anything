@@ -14,9 +14,14 @@ function CmdAnalyze(const ARoot: string; AsJson, WholeApp: Boolean;
 function CmdBridge(const ARoot, AUnit, OutDir, PkgName: string;
   Force, ResetStubs: Boolean; const EndState: string = 'replace'): Integer;
 function CmdRecord(const ACrate: string; Count: Integer;
-  const InputsFile: string; Sandbox: Boolean = False): Integer;
+  const InputsFile: string; Sandbox: Boolean = False;
+  Twice: Boolean = False): Integer;
 function CmdBuild(const ACrate: string): Integer;
 function CmdDiff(const ACrate: string; FloatTolerance: Double = 0.0): Integer;
+function CmdShadow(const ACrate: string): Integer;
+function CmdBench(const ACrate: string; Rounds: Integer): Integer;
+function CmdFuzz(const ACrate: string; Seed: Cardinal; Count: Integer): Integer;
+function CmdSkillEval: Integer;
 function CmdGate(const ACrate: string): Integer;
 function CmdGo(const ARoot: string; const Workload: TStringList): Integer;
 function CmdReport(const ACrate: string): Integer;
@@ -344,6 +349,10 @@ begin
       AddCheck('node', 'ok', Which('node'), 'install Node.js', False)
     else
       AddCheck('node', 'warn', 'useful when recording TypeScript/JavaScript apps', 'install Node.js', False);
+    if Which('go') <> '' then
+      AddCheck('go', 'ok', Which('go'), 'install Go', False)
+    else
+      AddCheck('go', 'warn', 'useful when recording Go packages', 'install Go', False);
     Py := FindPython;
     if Py <> '' then
       AddCheck('python', 'ok', Py, 'install Python 3', False)
@@ -421,6 +430,94 @@ begin
   end;
 end;
 
+function MergeCursorMcp(const Home, Command: string; var Changed: Boolean): Boolean;
+var
+  Dir, Path: string;
+  Data: TJSONData;
+  Root, Servers, Entry, Existing: TJSONObject;
+  Args: TJSONArray;
+  Idx: Integer;
+begin
+  Result := True;
+  Dir := PathJoin(Home, '.cursor');
+  Path := PathJoin(Dir, 'mcp.json');
+  EnsureDir(Dir);
+  if not FileExists(Path) or (Trim(ReadTextFile(Path)) = '') then
+    Root := TJSONObject.Create
+  else
+  begin
+    try
+      Data := GetJSON(ReadTextFile(Path));
+    except
+      on E: Exception do
+      begin
+        SayErr(Path + ' is not valid JSON; left it unchanged');
+        Exit(False);
+      end;
+    end;
+    if not (Data is TJSONObject) then
+    begin
+      Data.Free;
+      SayErr(Path + ' is not a JSON object; left it unchanged');
+      Exit(False);
+    end;
+    Root := TJSONObject(Data);
+  end;
+  try
+    if not (Root.Find('mcpServers') is TJSONObject) then
+    begin
+      if Root.Find('mcpServers') <> nil then
+      begin
+        SayErr(Path + ' has mcpServers that is not an object; left it unchanged');
+        Exit(False);
+      end;
+      Servers := TJSONObject.Create;
+      Root.Add('mcpServers', Servers);
+    end
+    else
+      Servers := TJSONObject(Root.Find('mcpServers'));
+    if (Servers.Find(AppName) <> nil) and not (Servers.Find(AppName) is TJSONObject) then
+    begin
+      SayErr(Path + ' already has ' + AppName + ' in a shape that is not an object; left it unchanged');
+      Exit(False);
+    end;
+    Args := TJSONArray.Create;
+    Args.Add('mcp');
+    if Servers.Find(AppName) is TJSONObject then
+    begin
+      Existing := TJSONObject(Servers.Find(AppName));
+      if (JsonStr(Existing, 'command', '') = Command) and
+         (Existing.Find('args') is TJSONArray) and
+         (TJSONArray(Existing.Find('args')).Count = 1) and
+         (TJSONArray(Existing.Find('args')).Strings[0] = 'mcp') then
+      begin
+        Args.Free;
+        Exit(True);
+      end;
+      Idx := Existing.IndexOfName('command');
+      if Idx >= 0 then
+        Existing.Delete(Idx);
+      Existing.Add('command', Command);
+      Idx := Existing.IndexOfName('args');
+      if Idx >= 0 then
+        Existing.Delete(Idx);
+      Existing.Add('args', Args);
+    end
+    else
+    begin
+      Entry := TJSONObject.Create;
+      Entry.Add('command', Command);
+      Entry.Add('args', Args);
+      Servers.Add(AppName, Entry);
+    end;
+    Changed := True;
+    WriteTextFile(Path, Root.FormatJSON + LineEnding);
+    Say('Merged ' + AppName + ' into ' + Path);
+  finally
+    Root.Free;
+  end;
+end;
+
 function CmdSetup(const ARoot: string): Integer;
 var
   Home, AgentsDir, SkillDir, ClaudeDir: string;
@@ -483,13 +580,14 @@ begin
     '}' + LineEnding;
   McpDest := PathJoin(ClaudeDir, 'pascal-anything.mcp.json');
   MaybeWrite(McpDest, McpJson);
+  MergeCursorMcp(Home, StringReplace(SelfBin, '\', '/', [rfReplaceAll]), Changed);
 
   if not Changed then
     Say('pascal-anything is already set up')
   else
   begin
     Say('MCP snippet written to ' + McpDest);
-    Say('Merge into Claude Code, Cursor, OpenCode or Gemini CLI MCP config if needed. Binary: ' + SelfBin);
+    Say('Binary: ' + SelfBin);
     Say('Restart the agent after setup.');
   end;
   Result := 0;
@@ -842,7 +940,7 @@ begin
     try
       Obj.Add('fn', 'TODO');
       case Lang of
-        'python', 'typescript', 'delphi':
+        'python', 'typescript', 'javascript', 'go', 'delphi':
           begin
             Args.Add('case-' + IntToStr(I));
             Args.Add(I);
@@ -1059,11 +1157,341 @@ begin
   end;
 end;
 
+function ClipText(const S: string; MaxLen: Integer): string;
+begin
+  if Length(S) <= MaxLen then
+    Exit(S);
+  Result := Copy(S, 1, MaxLen) + '...';
+end;
+
+function JsonPtrEscape(const S: string): string;
+begin
+  Result := StringReplace(S, '~', '~0', [rfReplaceAll]);
+  Result := StringReplace(Result, '/', '~1', [rfReplaceAll]);
+end;
+
+function PtrJoin(const Parent, Child: string): string;
+begin
+  Result := Parent + '/' + JsonPtrEscape(Child);
+end;
+
+function GapLine(const CheckName, Differs, Evidence: string): string;
+var
+  Obj: TJSONObject;
+begin
+  Obj := TJSONObject.Create;
+  try
+    Obj.Add('check', CheckName);
+    Obj.Add('differs', Differs);
+    Obj.Add('evidence', Evidence);
+    Result := Obj.AsJSON;
+  finally
+    Obj.Free;
+  end;
+end;
+
+procedure ReplaceGapCheck(const Crate, CheckName: string; Fresh: TStringList);
+var
+  Path, Line: string;
+  Lines, Kept: TStringList;
+  I: Integer;
+  Data: TJSONData;
+  Keep: Boolean;
+begin
+  Path := PathJoin(Crate, GapsFileName);
+  Kept := TStringList.Create;
+  Lines := TStringList.Create;
+  try
+    if FileExists(Path) then
+      Lines.Text := ReadTextFile(Path);
+    for I := 0 to Lines.Count - 1 do
+    begin
+      Line := Trim(Lines[I]);
+      if Line = '' then
+        Continue;
+      Keep := True;
+      try
+        Data := GetJSON(Line);
+        try
+          if (Data is TJSONObject) and
+             (JsonStr(TJSONObject(Data), 'check', '') = CheckName) then
+            Keep := False;
+        finally
+          Data.Free;
+        end;
+      except
+        Keep := True;
+      end;
+      if Keep then
+        Kept.Add(Line);
+    end;
+    if Fresh <> nil then
+      for I := 0 to Fresh.Count - 1 do
+        if Trim(Fresh[I]) <> '' then
+          Kept.Add(Trim(Fresh[I]));
+    if Kept.Count = 0 then
+      RemoveOrEmptyFile(Path)
+    else
+      WriteTextFile(Path, Kept.Text);
+  finally
+    Lines.Free;
+    Kept.Free;
+  end;
+end;
+
+procedure CollectUnstable(E, G: TJSONData; const Path: string; Paths: TStringList);
+
+  procedure Mark;
+  begin
+    Paths.Add(Path);
+  end;
+
+var
+  I: Integer;
+  Key: string;
+  Child: TJSONData;
+  Seen: TStringList;
+begin
+  if Paths = nil then
+    Exit;
+  if (E = nil) and (G = nil) then
+    Exit;
+  if (E = nil) or (G = nil) or (E.JSONType <> G.JSONType) then
+  begin
+    Mark;
+    Exit;
+  end;
+  case E.JSONType of
+    jtArray:
+      begin
+        if TJSONArray(E).Count <> TJSONArray(G).Count then
+        begin
+          Mark;
+          Exit;
+        end;
+        for I := 0 to TJSONArray(E).Count - 1 do
+          CollectUnstable(TJSONArray(E).Items[I], TJSONArray(G).Items[I],
+            PtrJoin(Path, IntToStr(I)), Paths);
+      end;
+    jtObject:
+      begin
+        Seen := TStringList.Create;
+        try
+          for I := 0 to TJSONObject(E).Count - 1 do
+          begin
+            Key := TJSONObject(E).Names[I];
+            Seen.Add(Key);
+            Child := TJSONObject(G).Find(Key);
+            if Child = nil then
+              Paths.Add(PtrJoin(Path, Key))
+            else
+              CollectUnstable(TJSONObject(E).Items[I], Child, PtrJoin(Path, Key), Paths);
+          end;
+          for I := 0 to TJSONObject(G).Count - 1 do
+          begin
+            Key := TJSONObject(G).Names[I];
+            if Seen.IndexOf(Key) < 0 then
+              Paths.Add(PtrJoin(Path, Key));
+          end;
+        finally
+          Seen.Free;
+        end;
+      end;
+  else
+    if E.AsJSON <> G.AsJSON then
+      Mark;
+  end;
+end;
+
+function SettleTwice(const Crate, FirstPath, SecondPath: string): Integer;
+var
+  ALines, BLines, Fresh, Rel: TStringList;
+  I, J: Integer;
+  AEmpty, BEmpty: Boolean;
+  EA, EB: TJSONData;
+  Differs, Evidence: string;
+begin
+  Result := 0;
+  ALines := TStringList.Create;
+  BLines := TStringList.Create;
+  Fresh := TStringList.Create;
+  try
+    if FileExists(FirstPath) then
+      ALines.Text := ReadTextFile(FirstPath);
+    if FileExists(SecondPath) then
+      BLines.Text := ReadTextFile(SecondPath);
+    I := 0;
+    while (I < ALines.Count) or (I < BLines.Count) do
+    begin
+      AEmpty := (I >= ALines.Count) or (Trim(ALines[I]) = '');
+      BEmpty := (I >= BLines.Count) or (Trim(BLines[I]) = '');
+      if AEmpty and BEmpty then
+      begin
+        Inc(I);
+        Continue;
+      end;
+      if AEmpty or BEmpty then
+      begin
+        if AEmpty then
+          Evidence := 'first=(none) second=' + ClipText(Trim(BLines[I]), 240)
+        else
+          Evidence := 'first=' + ClipText(Trim(ALines[I]), 240) + ' second=(none)';
+        Fresh.Add(GapLine('stability', '/' + IntToStr(I), Evidence));
+      end
+      else
+      begin
+        try
+          EA := GetJSON(Trim(ALines[I]));
+          EB := GetJSON(Trim(BLines[I]));
+          try
+            Rel := TStringList.Create;
+            try
+              CollectUnstable(EA, EB, '', Rel);
+              Evidence := 'first=' + ClipText(Trim(ALines[I]), 240) +
+                ' second=' + ClipText(Trim(BLines[I]), 240);
+              for J := 0 to Rel.Count - 1 do
+              begin
+                if Rel[J] = '' then
+                  Differs := '/' + IntToStr(I)
+                else
+                  Differs := '/' + IntToStr(I) + Rel[J];
+                Fresh.Add(GapLine('stability', Differs, Evidence));
+              end;
+            finally
+              Rel.Free;
+            end;
+          finally
+            EA.Free;
+            EB.Free;
+          end;
+        except
+          if Trim(ALines[I]) <> Trim(BLines[I]) then
+            Fresh.Add(GapLine('stability', '/' + IntToStr(I),
+              'first=' + ClipText(Trim(ALines[I]), 240) +
+              ' second=' + ClipText(Trim(BLines[I]), 240)));
+        end;
+      end;
+      Inc(I);
+    end;
+    ReplaceGapCheck(Crate, 'stability', Fresh);
+    if FileExists(FirstPath) then
+      WriteTextFile(SecondPath, ReadTextFile(FirstPath));
+    Say('record --twice: ' + CountNoun(Fresh.Count, 'field moved', 'fields moved') +
+      ' between two captures; stable cases stay in ' + CasesFileName +
+      ', moved fields are in ' + GapsFileName);
+  finally
+    ALines.Free;
+    BLines.Free;
+    Fresh.Free;
+  end;
+end;
+
+function FinishSecondRun(const Crate, OutPath, Side: string; SecondOk: Boolean;
+  const FailText: string): Boolean;
+var
+  SecretVar: string;
+begin
+  Result := False;
+  if not SecondOk then
+  begin
+    if FileExists(Side) then
+      WriteTextFile(OutPath, ReadTextFile(Side));
+    DeleteFile(Side);
+    SayErr('record --twice: second capture failed: ' + FailText);
+    Exit;
+  end;
+  if FileExists(OutPath) and FileHoldsSecret(OutPath, SecretVar) then
+  begin
+    if FileExists(Side) then
+      WriteTextFile(OutPath, ReadTextFile(Side));
+    DeleteFile(Side);
+    SayErr('record refused: cases hold secret from environment variable ' +
+      SecretVar + '. Record with env -u ' + SecretVar + ' or change inputs.');
+    Exit;
+  end;
+  SettleTwice(Crate, Side, OutPath);
+  DeleteFile(Side);
+  Result := True;
+end;
+
+function RecordLive(Manifest: TJSONObject; const Crate, Interpreter, ScriptName,
+  Root, UnitPath, OutPath, InputsFile, RecorderName, LabelText, MissingMsg: string;
+  Count: Integer; Sandbox, Twice: Boolean): Integer;
+var
+  Script, OutS, ErrS, SecretVar, Side: string;
+  Code: Integer;
+  Cases: TStringList;
+begin
+  if Interpreter = '' then
+  begin
+    Say(MissingMsg);
+    Exit(2);
+  end;
+  Script := FindRecordScript(ScriptName);
+  if Script = '' then
+  begin
+    Say(ScriptName + ' not found; writing case skeletons.');
+    Exit(2);
+  end;
+  if not CaptureRecorder(Crate, Interpreter, Script, Root, UnitPath, OutPath,
+       InputsFile, Count, Sandbox, OutS, ErrS, Code) then
+  begin
+    SayErr(LabelText + ' recorder failed to start: ' + Trim(ErrS + OutS));
+    Exit(1);
+  end;
+  if Code <> 0 then
+  begin
+    if FileExists(OutPath) and FileHoldsSecret(OutPath, SecretVar) then
+      RemoveOrEmptyFile(OutPath);
+    SayErr(LabelText + ' recorder failed: ' + Trim(ErrS + OutS));
+    Exit(1);
+  end;
+  if FileExists(OutPath) and FileHoldsSecret(OutPath, SecretVar) then
+  begin
+    RemoveOrEmptyFile(OutPath);
+    SayErr('record refused: cases hold secret from environment variable ' +
+      SecretVar + '. Record with env -u ' + SecretVar + ' or change inputs.');
+    Exit(1);
+  end;
+  if Twice then
+  begin
+    Side := PathJoin(Crate, '.cases-run1.jsonl');
+    WriteTextFile(Side, ReadTextFile(OutPath));
+    if not FinishSecondRun(Crate, OutPath, Side,
+         CaptureRecorder(Crate, Interpreter, Script, Root, UnitPath, OutPath,
+           InputsFile, Count, Sandbox, OutS, ErrS, Code) and (Code = 0),
+         Trim(ErrS + OutS)) then
+      Exit(1);
+  end;
+  Cases := TStringList.Create;
+  try
+    if FileExists(OutPath) then
+      Cases.LoadFromFile(OutPath);
+    Manifest.Strings['recorded_at'] := FormatDateTime('yyyy-mm-dd"T"hh:nn:ss', Now);
+    Manifest.Integers['case_count'] := Cases.Count;
+    Manifest.Strings['recorder'] := RecorderName;
+    Manifest.Booleans['sandboxed'] := Sandbox;
+    WriteManifest(Crate, Manifest);
+    if Trim(ErrS) <> '' then
+      Say(Trim(ErrS));
+    if Sandbox then
+      Say('Recording (' + LabelText + ', sandboxed) at ' + OutPath + ' (' +
+        CountNoun(Cases.Count, 'case', 'cases') + ')')
+    else
+      Say('Recording (' + LabelText + ') at ' + OutPath + ' (' +
+        CountNoun(Cases.Count, 'case', 'cases') + ')');
+    Result := 0;
+  finally
+    Cases.Free;
+  end;
+end;
+
 function CmdRecord(const ACrate: string; Count: Integer;
-  const InputsFile: string; Sandbox: Boolean = False): Integer;
+  const InputsFile: string; Sandbox: Boolean = False;
+  Twice: Boolean = False): Integer;
 var
   Crate, Root, UnitPath, Lang, OutPath, Script, OutS, ErrS, SecretVar, ExeToRun,
-    DelphiRoot, Companion: string;
+    DelphiRoot, Companion, Side, Ext: string;
   Manifest: TJSONObject;
   Cases: TStringList;
   Code: Integer;
@@ -1087,8 +1515,13 @@ begin
       Lang := DetectLang(Root);
       Manifest.Strings['lang'] := Lang;
     end;
-    if (LowerCase(ExtractFileExt(UnitPath)) = '.py') then
-      Lang := 'python';
+    Ext := LowerCase(ExtractFileExt(UnitPath));
+    if Ext = '.py' then
+      Lang := 'python'
+    else if (Ext = '.ts') or (Ext = '.tsx') or (Ext = '.js') or (Ext = '.mjs') or (Ext = '.cjs') then
+      Lang := 'typescript'
+    else if Ext = '.go' then
+      Lang := 'go';
 
     if Sandbox then
     begin
@@ -1204,6 +1637,15 @@ begin
               SecretVar + '. Record with env -u ' + SecretVar + ' or change inputs.');
             Exit(1);
           end;
+          if Twice then
+          begin
+            Side := PathJoin(Crate, '.cases-run1.jsonl');
+            WriteTextFile(Side, ReadTextFile(OutPath));
+            if not FinishSecondRun(Crate, OutPath, Side,
+                 RunCapture(ExeToRun, Args, OutS, ErrS, Code, Root) and (Code = 0),
+                 Trim(ErrS + OutS)) then
+              Exit(1);
+          end;
           Cases := TStringList.Create;
           try
             if FileExists(OutPath) then
@@ -1256,6 +1698,16 @@ begin
               SecretVar + '. Record with env -u ' + SecretVar + ' or change inputs.');
             Exit(1);
           end;
+          if Twice then
+          begin
+            Side := PathJoin(Crate, '.cases-run1.jsonl');
+            WriteTextFile(Side, ReadTextFile(OutPath));
+            if not FinishSecondRun(Crate, OutPath, Side,
+                 CaptureRecorder(Crate, FindPython, Script, DelphiRoot, UnitPath,
+                   OutPath, InputsFile, Count, Sandbox, OutS, ErrS, Code) and (Code = 0),
+                 Trim(ErrS + OutS)) then
+              Exit(1);
+          end;
           Cases := TStringList.Create;
           try
             if FileExists(OutPath) then
@@ -1298,6 +1750,16 @@ begin
                     SecretVar + '. Record with env -u ' + SecretVar + ' or change inputs.');
                   Exit(1);
                 end;
+                if Twice then
+                begin
+                  Side := PathJoin(Crate, '.cases-run1.jsonl');
+                  WriteTextFile(Side, ReadTextFile(OutPath));
+                  if not FinishSecondRun(Crate, OutPath, Side,
+                       CaptureRecorder(Crate, FindPython, Script, DelphiRoot, Companion,
+                         OutPath, InputsFile, Count, Sandbox, OutS, ErrS, Code) and (Code = 0),
+                       Trim(ErrS + OutS)) then
+                    Exit(1);
+                end;
                 Cases := TStringList.Create;
                 try
                   if FileExists(OutPath) then
@@ -1332,6 +1794,27 @@ begin
         Say('Delphi recorder script not found; writing case skeletons.');
     end;
 
+    if ((Lang = 'typescript') or (Lang = 'javascript')) and (Root <> '') and (UnitPath <> '') then
+    begin
+      Code := RecordLive(Manifest, Crate, Which('node'), 'record_node.mjs', Root, UnitPath,
+        OutPath, InputsFile, 'node', 'TypeScript/JavaScript original',
+        'node not found; writing case skeletons.', Count, Sandbox, Twice);
+      if Code = 0 then
+        Exit(0);
+      if Code = 1 then
+        Exit(1);
+    end;
+    if (Lang = 'go') and (Root <> '') and (UnitPath <> '') then
+    begin
+      Code := RecordLive(Manifest, Crate, FindPython, 'record_go.py', Root, UnitPath,
+        OutPath, InputsFile, 'go', 'Go original',
+        'python3 not found; writing case skeletons.', Count, Sandbox, Twice);
+      if Code = 0 then
+        Exit(0);
+      if Code = 1 then
+        Exit(1);
+    end;
+
     Cases := TStringList.Create;
     try
       if (InputsFile <> '') and FileExists(InputsFile) then
@@ -1352,6 +1835,8 @@ begin
             '. Replace ok with returns from the original.');
         end;
       end;
+      if Twice then
+        Say('record --twice applies to a Python, TypeScript, Go or Delphi capture; this run wrote skeletons once');
       Cases.SaveToFile(OutPath);
       if FileHoldsSecret(OutPath, SecretVar) then
       begin
@@ -1577,6 +2062,121 @@ begin
   Result := Expected.AsJSON = Actual.AsJSON;
 end;
 
+function IgnoreHas(Ignore: TStringList; const Path: string): Boolean;
+begin
+  Result := (Ignore <> nil) and (Ignore.IndexOf(Path) >= 0);
+end;
+
+function ValuesMatch(E, G: TJSONData; Tolerance: Double; Ignore: TStringList;
+  const Path: string): Boolean;
+var
+  I: Integer;
+  Key: string;
+  Child: TJSONData;
+  Seen: TStringList;
+begin
+  if IgnoreHas(Ignore, Path) then
+    Exit(True);
+  if (E = nil) and (G = nil) then
+    Exit(True);
+  if (E = nil) or (G = nil) or (E.JSONType <> G.JSONType) then
+    Exit(False);
+  case E.JSONType of
+    jtNumber:
+      begin
+        if E.AsJSON = G.AsJSON then
+          Exit(True);
+        if Tolerance > 0 then
+          Exit(NearFloat(E.AsFloat, G.AsFloat, Tolerance));
+        Exit(False);
+      end;
+    jtArray:
+      begin
+        if TJSONArray(E).Count <> TJSONArray(G).Count then
+          Exit(False);
+        for I := 0 to TJSONArray(E).Count - 1 do
+          if not ValuesMatch(TJSONArray(E).Items[I], TJSONArray(G).Items[I],
+               Tolerance, Ignore, PtrJoin(Path, IntToStr(I))) then
+            Exit(False);
+        Exit(True);
+      end;
+    jtObject:
+      begin
+        Seen := TStringList.Create;
+        try
+          for I := 0 to TJSONObject(E).Count - 1 do
+          begin
+            Key := TJSONObject(E).Names[I];
+            Seen.Add(Key);
+            Child := TJSONObject(G).Find(Key);
+            if Child = nil then
+            begin
+              if not IgnoreHas(Ignore, PtrJoin(Path, Key)) then
+                Exit(False);
+            end
+            else if not ValuesMatch(TJSONObject(E).Items[I], Child, Tolerance, Ignore,
+                      PtrJoin(Path, Key)) then
+              Exit(False);
+          end;
+          for I := 0 to TJSONObject(G).Count - 1 do
+          begin
+            Key := TJSONObject(G).Names[I];
+            if (Seen.IndexOf(Key) < 0) and
+               (not IgnoreHas(Ignore, PtrJoin(Path, Key))) then
+              Exit(False);
+          end;
+          Result := True;
+        finally
+          Seen.Free;
+        end;
+      end;
+  else
+    Result := E.AsJSON = G.AsJSON;
+  end;
+end;
+
+function StabilityIgnores(const Crate: string; CaseIndex: Integer): TStringList;
+var
+  Lines: TStringList;
+  I: Integer;
+  Data: TJSONData;
+  Obj: TJSONObject;
+  Differs, Prefix: string;
+begin
+  Result := TStringList.Create;
+  Prefix := '/' + IntToStr(CaseIndex);
+  Lines := TStringList.Create;
+  try
+    if FileExists(PathJoin(Crate, GapsFileName)) then
+      Lines.Text := ReadTextFile(PathJoin(Crate, GapsFileName));
+    for I := 0 to Lines.Count - 1 do
+    begin
+      if Trim(Lines[I]) = '' then
+        Continue;
+      try
+        Data := GetJSON(Trim(Lines[I]));
+        try
+          if not (Data is TJSONObject) then
+            Continue;
+          Obj := TJSONObject(Data);
+          if JsonStr(Obj, 'check', '') <> 'stability' then
+            Continue;
+          Differs := JsonStr(Obj, 'differs', '');
+          if Differs = Prefix then
+            Result.Add('')
+          else if Copy(Differs, 1, Length(Prefix) + 1) = Prefix + '/' then
+            Result.Add(Copy(Differs, Length(Prefix) + 1, MaxInt));
+        finally
+          Data.Free;
+        end;
+      except
+      end;
+    end;
+  finally
+    Lines.Free;
+  end;
+end;
+
 function CmdDiffInternal(const ACrate: string; out Matched, Total, Accepted, Mismatch: Integer; FloatTolerance: Double = 0.0): Integer;
 var
   Crate, CasesPath, BinHarness, OutS, ErrS, Line, Reason, FnName, Problem: string;
@@ -1584,6 +2184,7 @@ var
   Expected, Got: TStringList;
   EObj, GObj, EOk, GOk, ArgsData: TJSONData;
   KnownList: TJSONArray;
+  Ignore: TStringList;
   IsDiff: Boolean;
 begin
   Matched := 0;
@@ -1594,6 +2195,12 @@ begin
   if CratePreflight(Crate) <> 0 then
     Exit(2);
   Problem := KnownDiffsEncodingProblem(PathJoin(Crate, KnownDiffsFileName));
+  if Problem <> '' then
+  begin
+    SayErr(Problem);
+    Exit(1);
+  end;
+  Problem := KnownDiffsEncodingProblem(PathJoin(Crate, GapsFileName));
   if Problem <> '' then
   begin
     SayErr(Problem);
@@ -1631,10 +2238,15 @@ begin
       if Line = '' then
         Continue;
       Inc(Total);
+      Ignore := StabilityIgnores(Crate, I);
+      try
       if (I >= Got.Count) or (Trim(Got[I]) = '') then
       begin
-        Inc(Mismatch);
-        Say(Format('[%d] missing output', [I]));
+        if not IgnoreHas(Ignore, '') then
+        begin
+          Inc(Mismatch);
+          Say(Format('[%d] missing output', [I]));
+        end;
         Continue;
       end;
       try
@@ -1653,33 +2265,13 @@ begin
             ArgsData := TJSONObject(EObj).Find('args');
             EOk := TJSONObject(EObj).Find('ok');
             GOk := TJSONObject(GObj).Find('ok');
-            if EOk <> nil then
-            begin
-              if (GOk = nil) then
-                IsDiff := True
-              else if EOk.AsJSON <> GOk.AsJSON then
-              begin
-                if (FloatTolerance > 0.0) and JsonValuesClose(EOk, GOk, FloatTolerance) then
-                  IsDiff := False
-                else
-                  IsDiff := True;
-              end;
-            end
-            else if EObj.AsJSON <> GObj.AsJSON then
-            begin
-              if (FloatTolerance > 0.0) and JsonValuesClose(EObj, GObj, FloatTolerance) then
-                IsDiff := False
-              else
-                IsDiff := True;
-            end;
-          end
-          else if EObj.AsJSON <> GObj.AsJSON then
-          begin
-            if (FloatTolerance > 0.0) and JsonValuesClose(EObj, GObj, FloatTolerance) then
-              IsDiff := False
-            else
-              IsDiff := True;
           end;
+          if IgnoreHas(Ignore, '') then
+            IsDiff := False
+          else if EOk <> nil then
+            IsDiff := not ValuesMatch(EOk, GOk, FloatTolerance, Ignore, '/ok')
+          else
+            IsDiff := not ValuesMatch(EObj, GObj, FloatTolerance, Ignore, '');
 
           if IsDiff then
           begin
@@ -1708,6 +2300,9 @@ begin
           Say(Format('[%d] parse error: %s', [I, E.Message]));
         end;
       end;
+      finally
+        Ignore.Free;
+      end;
     end;
     Matched := Total - Mismatch;
     if Accepted > 0 then
@@ -1730,6 +2325,524 @@ var
   Matched, Total, Accepted, Mismatch: Integer;
 begin
   Result := CmdDiffInternal(ACrate, Matched, Total, Accepted, Mismatch, FloatTolerance);
+end;
+
+function CaseRowsMatch(E, G: TJSONData; Ignore: TStringList): Boolean;
+var
+  EOk: TJSONData;
+begin
+  if IgnoreHas(Ignore, '') then
+    Exit(True);
+  if (E is TJSONObject) and (G is TJSONObject) then
+  begin
+    EOk := TJSONObject(E).Find('ok');
+    if EOk <> nil then
+      Exit(ValuesMatch(EOk, TJSONObject(G).Find('ok'), 0, Ignore, '/ok'));
+  end;
+  Result := ValuesMatch(E, G, 0, Ignore, '');
+end;
+
+function CaptureOriginal(const Crate, InputsPath, OutPath: string; out ErrText: string): Boolean;
+var
+  Manifest: TJSONObject;
+  Lang, Root, UnitPath, Script, Exe, OutS, ErrS, Ext: string;
+  Code: Integer;
+begin
+  Result := False;
+  ErrText := '';
+  if not LoadManifest(Crate, Manifest) then
+  begin
+    ErrText := 'cannot read ' + ManifestFileName;
+    Exit;
+  end;
+  try
+    Lang := JsonStr(Manifest, 'lang', '');
+    Root := JsonStr(Manifest, 'root', '');
+    UnitPath := JsonStr(Manifest, 'unit', '');
+    Root := ResolveExistingRoot(Root, Crate, UnitPath);
+    Ext := LowerCase(ExtractFileExt(UnitPath));
+    if Ext = '.py' then
+      Lang := 'python'
+    else if (Ext = '.ts') or (Ext = '.tsx') or (Ext = '.js') or
+            (Ext = '.mjs') or (Ext = '.cjs') then
+      Lang := 'typescript'
+    else if Ext = '.go' then
+      Lang := 'go';
+    Exe := '';
+    Script := '';
+    if Lang = 'python' then
+    begin
+      Exe := FindPython;
+      Script := FindRecordScript('record_python.py');
+    end
+    else if (Lang = 'typescript') or (Lang = 'javascript') then
+    begin
+      Exe := Which('node');
+      Script := FindRecordScript('record_node.mjs');
+    end
+    else if Lang = 'go' then
+    begin
+      Exe := FindPython;
+      Script := FindRecordScript('record_go.py');
+    end
+    else if Lang = 'delphi' then
+    begin
+      Exe := FindPython;
+      Script := FindRecordScript('record_delphi.py');
+    end
+    else
+    begin
+      ErrText := 'needs a Python, TypeScript, Go or Delphi unit';
+      Exit;
+    end;
+    if (Exe = '') or (Script = '') then
+    begin
+      ErrText := 'recorder runtime or script is missing';
+      Exit;
+    end;
+    if not CaptureRecorder(Crate, Exe, Script, Root, UnitPath, OutPath, InputsPath,
+         1, False, OutS, ErrS, Code) or (Code <> 0) then
+    begin
+      ErrText := Trim(ErrS + OutS);
+      if ErrText = '' then
+        ErrText := 'original capture failed';
+      Exit;
+    end;
+    Result := FileExists(OutPath);
+    if not Result then
+      ErrText := 'original capture wrote no cases';
+  finally
+    Manifest.Free;
+  end;
+end;
+
+function ReplayHarness(const Crate, CasesPath: string; out OutText, ErrText: string): Boolean;
+var
+  Bin, ErrS: string;
+  Code: Integer;
+begin
+  ErrText := '';
+  OutText := '';
+  Bin := ResolveBinary(PathJoin3(Crate, 'bin', 'harness'));
+  if Bin = '' then
+    Bin := ResolveBinary(PathJoin(Crate, 'harness'));
+  if Bin = '' then
+  begin
+    ErrText := 'harness binary missing — run build';
+    Exit(False);
+  end;
+  if not RunCapture(Bin, [CasesPath], OutText, ErrS, Code, Crate) or (Code <> 0) then
+  begin
+    ErrText := Trim(ErrS + OutText);
+    if ErrText = '' then
+      ErrText := 'harness failed';
+    Exit(False);
+  end;
+  Result := True;
+end;
+
+function StoreSideGaps(const OrigPath, HarnessText, Crate, CheckName: string;
+  out Differ, Total: Integer): Integer;
+var
+  Orig, Got, Fresh, Ignore: TStringList;
+  I: Integer;
+  EObj, GObj: TJSONData;
+  Line: string;
+begin
+  Differ := 0;
+  Total := 0;
+  Orig := LoadJsonl(OrigPath);
+  Got := TStringList.Create;
+  Fresh := TStringList.Create;
+  try
+    Got.Text := HarnessText;
+    for I := 0 to Orig.Count - 1 do
+    begin
+      Line := Trim(Orig[I]);
+      if Line = '' then
+        Continue;
+      Inc(Total);
+      if CheckName = 'shadow' then
+        Ignore := StabilityIgnores(Crate, I)
+      else
+        Ignore := TStringList.Create;
+      try
+        if (I >= Got.Count) or (Trim(Got[I]) = '') then
+        begin
+          if not IgnoreHas(Ignore, '') then
+          begin
+            Inc(Differ);
+            Fresh.Add(GapLine(CheckName, '/' + IntToStr(I), 'missing harness output'));
+          end;
+          Continue;
+        end;
+        try
+          EObj := GetJSON(Line);
+          GObj := GetJSON(Trim(Got[I]));
+          try
+            if not CaseRowsMatch(EObj, GObj, Ignore) then
+            begin
+              Inc(Differ);
+              Fresh.Add(GapLine(CheckName, '/' + IntToStr(I) + '/ok',
+                ClipText('original=' + Line + ' port=' + Trim(Got[I]), 240)));
+            end;
+          finally
+            EObj.Free;
+            GObj.Free;
+          end;
+        except
+          on E: Exception do
+          begin
+            Inc(Differ);
+            Fresh.Add(GapLine(CheckName, '/' + IntToStr(I), 'parse error'));
+          end;
+        end;
+      finally
+        Ignore.Free;
+      end;
+    end;
+    ReplaceGapCheck(Crate, CheckName, Fresh);
+    if Differ = 0 then
+      Result := 0
+    else
+      Result := 1;
+  finally
+    Orig.Free;
+    Got.Free;
+    Fresh.Free;
+  end;
+end;
+
+function CmdShadow(const ACrate: string): Integer;
+var
+  Crate, OutPath, ErrText, HarnessText: string;
+  Differ, Total: Integer;
+begin
+  Crate := AbsolutePath(ACrate);
+  if CratePreflight(Crate) <> 0 then
+    Exit(2);
+  if not FileExists(PathJoin(Crate, CasesFileName)) then
+  begin
+    SayErr('run record first');
+    Exit(1);
+  end;
+  OutPath := PathJoin(Crate, '.shadow-original.jsonl');
+  try
+    if not CaptureOriginal(Crate, PathJoin(Crate, CasesFileName), OutPath, ErrText) then
+    begin
+      SayErr('shadow: ' + ErrText);
+      Exit(1);
+    end;
+    if not ReplayHarness(Crate, PathJoin(Crate, CasesFileName), HarnessText, ErrText) then
+    begin
+      SayErr('shadow: ' + ErrText);
+      Exit(1);
+    end;
+    Result := StoreSideGaps(OutPath, HarnessText, Crate, 'shadow', Differ, Total);
+    if Differ = 0 then
+      Say(Format('shadow: %d/%d match', [Total, Total]))
+    else
+      Say('shadow: ' + CountNoun(Differ, 'difference', 'differences') +
+        ' in ' + GapsFileName);
+  finally
+    if FileExists(OutPath) then
+      DeleteFile(OutPath);
+  end;
+end;
+
+function MedianMs(var Samples: array of Int64): Int64;
+var
+  I, J, N: Integer;
+  Tmp: Int64;
+begin
+  N := Length(Samples);
+  for I := 0 to N - 2 do
+    for J := I + 1 to N - 1 do
+      if Samples[J] < Samples[I] then
+      begin
+        Tmp := Samples[I];
+        Samples[I] := Samples[J];
+        Samples[J] := Tmp;
+      end;
+  if N = 0 then
+    Exit(0);
+  Result := Samples[N div 2];
+end;
+
+procedure WriteBenchFile(const Crate: string; Rounds: Integer; OrigMs, PortMs: Int64; OrigOk: Boolean);
+var
+  Obj: TJSONObject;
+begin
+  Obj := TJSONObject.Create;
+  try
+    Obj.Add('schema', AppName + '/bench@1');
+    Obj.Add('rounds', Rounds);
+    Obj.Add('port_ms', Integer(PortMs));
+    if OrigOk then
+    begin
+      Obj.Add('original_ms', Integer(OrigMs));
+      if OrigMs > 0 then
+        Obj.Add('ratio', PortMs / OrigMs);
+    end;
+    WriteTextFile(PathJoin(Crate, BenchFileName), Obj.FormatJSON + LineEnding);
+  finally
+    Obj.Free;
+  end;
+end;
+
+function CmdBench(const ACrate: string; Rounds: Integer): Integer;
+var
+  Crate, OutPath, ErrText, HarnessText, CasesPath: string;
+  I: Integer;
+  Start: QWord;
+  PortSamples, OrigSamples: array of Int64;
+  PortMs, OrigMs: Int64;
+  OrigOk: Boolean;
+begin
+  if Rounds < 1 then
+  begin
+    SayErr('--rounds must be at least 1');
+    Exit(2);
+  end;
+  Crate := AbsolutePath(ACrate);
+  if CratePreflight(Crate) <> 0 then
+    Exit(2);
+  CasesPath := PathJoin(Crate, CasesFileName);
+  if not FileExists(CasesPath) then
+  begin
+    SayErr('run record first');
+    Exit(1);
+  end;
+  SetLength(PortSamples, Rounds);
+  for I := 0 to Rounds - 1 do
+  begin
+    Start := GetTickCount64;
+    if not ReplayHarness(Crate, CasesPath, HarnessText, ErrText) then
+    begin
+      SayErr('bench: ' + ErrText);
+      Exit(1);
+    end;
+    PortSamples[I] := Int64(GetTickCount64 - Start);
+  end;
+  PortMs := MedianMs(PortSamples);
+  OrigOk := True;
+  SetLength(OrigSamples, Rounds);
+  OutPath := PathJoin(Crate, '.bench-original.jsonl');
+  try
+    for I := 0 to Rounds - 1 do
+    begin
+      Start := GetTickCount64;
+      if not CaptureOriginal(Crate, CasesPath, OutPath, ErrText) then
+      begin
+        OrigOk := False;
+        Break;
+      end;
+      OrigSamples[I] := Int64(GetTickCount64 - Start);
+    end;
+  finally
+    if FileExists(OutPath) then
+      DeleteFile(OutPath);
+  end;
+  if OrigOk then
+  begin
+    OrigMs := MedianMs(OrigSamples);
+    WriteBenchFile(Crate, Rounds, OrigMs, PortMs, True);
+    if OrigMs > 0 then
+      Say(Format('bench: original %d ms, port %d ms, port/original %.2f (%d rounds)',
+        [OrigMs, PortMs, PortMs / OrigMs, Rounds]))
+    else
+      Say(Format('bench: original %d ms, port %d ms (%d rounds)', [OrigMs, PortMs, Rounds]));
+  end
+  else
+  begin
+    WriteBenchFile(Crate, Rounds, 0, PortMs, False);
+    Say(Format('bench: port %d ms (%d rounds); original was not timed: %s',
+      [PortMs, Rounds, ErrText]));
+  end;
+  Result := 0;
+end;
+
+function NextFuzz(var State: Cardinal): Cardinal;
+begin
+  State := State * 1664525 + 1013904223;
+  Result := State;
+end;
+
+function FuzzInputs(const CasesPath: string; Seed: Cardinal; Count: Integer): TStringList;
+const
+  Alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789- ';
+var
+  Lines, Seen: TStringList;
+  Templates: TJSONObject;
+  Names: TStringList;
+  I, J, Attempts: Integer;
+  Data: TJSONData;
+  Obj: TJSONObject;
+  Args, FreshArgs: TJSONArray;
+  FnName, Key, Piece: string;
+  State: Cardinal;
+  Item: TJSONData;
+begin
+  Result := TStringList.Create;
+  Lines := LoadJsonl(CasesPath);
+  Templates := TJSONObject.Create;
+  Names := TStringList.Create;
+  Seen := TStringList.Create;
+  try
+    for I := 0 to Lines.Count - 1 do
+    begin
+      if Trim(Lines[I]) = '' then
+        Continue;
+      Data := GetJSON(Trim(Lines[I]));
+      try
+        if not (Data is TJSONObject) then
+          Continue;
+        Obj := TJSONObject(Data);
+        FnName := JsonStr(Obj, 'fn', '');
+        if (FnName = '') or (Templates.Find(FnName) <> nil) then
+          Continue;
+        if not (Obj.Find('args') is TJSONArray) then
+          Continue;
+        Templates.Add(FnName, Obj.Find('args').Clone);
+        Names.Add(FnName);
+        Seen.Add(FnName + ' ' + Obj.Find('args').AsJSON);
+      finally
+        Data.Free;
+      end;
+    end;
+    if Names.Count = 0 then
+      Exit;
+    State := Seed;
+    if State = 0 then
+      State := 1;
+    Attempts := 0;
+    while (Result.Count < Count) and (Attempts < Count * 40) do
+    begin
+      Inc(Attempts);
+      FnName := Names[NextFuzz(State) mod Cardinal(Names.Count)];
+      Args := TJSONArray(Templates.Find(FnName));
+      FreshArgs := TJSONArray.Create;
+      for J := 0 to Args.Count - 1 do
+      begin
+        Item := Args.Items[J];
+        if Item.JSONType = jtNumber then
+          FreshArgs.Add(Integer(NextFuzz(State) mod 200) - 50)
+        else if Item.JSONType = jtBoolean then
+          FreshArgs.Add((NextFuzz(State) and 1) = 1)
+        else
+        begin
+          State := NextFuzz(State);
+          if State mod 11 = 0 then
+            FreshArgs.Add('')
+          else
+          begin
+            Piece := '';
+            for I := 1 to Integer(State mod 12) + 1 do
+            begin
+              State := NextFuzz(State);
+              Piece := Piece + Alphabet[(State mod Cardinal(Length(Alphabet))) + 1];
+            end;
+            FreshArgs.Add(Piece);
+          end;
+        end;
+      end;
+      Key := FnName + ' ' + FreshArgs.AsJSON;
+      if Seen.IndexOf(Key) >= 0 then
+      begin
+        FreshArgs.Free;
+        Continue;
+      end;
+      Seen.Add(Key);
+      Obj := TJSONObject.Create;
+      Obj.Add('fn', FnName);
+      Obj.Add('args', FreshArgs);
+      Result.Add(Obj.AsJSON);
+      Obj.Free;
+    end;
+  finally
+    Lines.Free;
+    Templates.Free;
+    Names.Free;
+    Seen.Free;
+  end;
+end;
+
+function CmdFuzz(const ACrate: string; Seed: Cardinal; Count: Integer): Integer;
+var
+  Crate, InputsPath, OutPath, ErrText, HarnessText: string;
+  Inputs: TStringList;
+  Differ, Total: Integer;
+begin
+  if Count < 1 then
+  begin
+    SayErr('--count must be at least 1');
+    Exit(2);
+  end;
+  Crate := AbsolutePath(ACrate);
+  if CratePreflight(Crate) <> 0 then
+    Exit(2);
+  if not FileExists(PathJoin(Crate, CasesFileName)) then
+  begin
+    SayErr('run record first');
+    Exit(1);
+  end;
+  Inputs := FuzzInputs(PathJoin(Crate, CasesFileName), Seed, Count);
+  InputsPath := PathJoin(Crate, '.fuzz-inputs.jsonl');
+  OutPath := PathJoin(Crate, '.fuzz-original.jsonl');
+  try
+    if Inputs.Count = 0 then
+    begin
+      SayErr('fuzz: cases.jsonl has no function arguments to vary');
+      Exit(1);
+    end;
+    Inputs.SaveToFile(InputsPath);
+    if not CaptureOriginal(Crate, InputsPath, OutPath, ErrText) then
+    begin
+      SayErr('fuzz: ' + ErrText);
+      Exit(1);
+    end;
+    if not ReplayHarness(Crate, InputsPath, HarnessText, ErrText) then
+    begin
+      SayErr('fuzz: ' + ErrText);
+      Exit(1);
+    end;
+    Result := StoreSideGaps(OutPath, HarnessText, Crate, 'fuzz', Differ, Total);
+    if Differ = 0 then
+      Say(Format('fuzz: %d/%d fresh inputs match (seed %d)', [Total, Total, Seed]))
+    else
+      Say('fuzz: ' + CountNoun(Differ, 'difference', 'differences') +
+        ' in ' + GapsFileName + ' (seed ' + IntToStr(Seed) + ')');
+  finally
+    Inputs.Free;
+    if FileExists(InputsPath) then
+      DeleteFile(InputsPath);
+    if FileExists(OutPath) then
+      DeleteFile(OutPath);
+  end;
+end;
+
+function CmdSkillEval: Integer;
+var
+  Script, Py, OutS, ErrS: string;
+  Code: Integer;
+begin
+  Py := FindPython;
+  Script := FindRecordScript('skill_eval.py');
+  if (Py = '') or (Script = '') then
+  begin
+    SayErr('skill-eval needs python3 and scripts/skill_eval.py');
+    Exit(1);
+  end;
+  if not RunCapture(Py, [Script], OutS, ErrS, Code) then
+  begin
+    SayErr(Trim(ErrS + OutS));
+    Exit(1);
+  end;
+  if Trim(OutS) <> '' then
+    Say(Trim(OutS));
+  if (Code <> 0) and (Trim(ErrS) <> '') then
+    SayErr(Trim(ErrS));
+  Result := Code;
 end;
 
 function GateCheck(const Name: string; Passed: Boolean; const Detail, Fix: string;
@@ -1959,10 +3072,167 @@ begin
   end;
 end;
 
+function GapAccepted(Known: TJSONArray; Gap: TJSONObject): Boolean;
+var
+  I: Integer;
+  Item: TJSONObject;
+  CheckName, Differs: string;
+begin
+  Result := False;
+  if (Known = nil) or (Gap = nil) then
+    Exit;
+  CheckName := JsonStr(Gap, 'check', '');
+  Differs := JsonStr(Gap, 'differs', '');
+  if (CheckName = '') or (Differs = '') then
+    Exit;
+  for I := 0 to Known.Count - 1 do
+  begin
+    if not (Known[I] is TJSONObject) then
+      Continue;
+    Item := TJSONObject(Known[I]);
+    if (JsonStr(Item, 'check', '') = CheckName) and
+       (JsonStr(Item, 'differs', '') = Differs) and
+       (JsonStr(Item, 'reason', '') <> '') then
+      Exit(True);
+  end;
+end;
+
+function CountOpenGaps(const Crate: string): Integer;
+var
+  Lines: TStringList;
+  Known: TJSONArray;
+  I: Integer;
+  Data: TJSONData;
+begin
+  Result := 0;
+  Known := LoadKnownDiffs(Crate);
+  Lines := TStringList.Create;
+  try
+    if FileExists(PathJoin(Crate, GapsFileName)) then
+      Lines.Text := ReadTextFile(PathJoin(Crate, GapsFileName));
+    for I := 0 to Lines.Count - 1 do
+    begin
+      if Trim(Lines[I]) = '' then
+        Continue;
+      try
+        Data := GetJSON(Trim(Lines[I]));
+        try
+          if (Data is TJSONObject) and
+             (not GapAccepted(Known, TJSONObject(Data))) then
+            Inc(Result);
+        finally
+          Data.Free;
+        end;
+      except
+        Inc(Result);
+      end;
+    end;
+  finally
+    Lines.Free;
+    Known.Free;
+  end;
+end;
+
+function FirstExistingFile(const Paths: array of string): string;
+var
+  I: Integer;
+begin
+  Result := '';
+  for I := 0 to High(Paths) do
+    if (Paths[I] <> '') and FileExists(Paths[I]) then
+      Exit(Paths[I]);
+end;
+
+procedure RefreshLayoutGaps(const Crate: string);
+var
+  Manifest: TJSONObject;
+  Root, UnitPath, UnitFile, Stem, Dfm, Lfm, Script, Py, OutS, ErrS: string;
+  Fresh, Lines: TStringList;
+  Code, I: Integer;
+  Data: TJSONData;
+begin
+  Fresh := TStringList.Create;
+  try
+    if not LoadManifest(Crate, Manifest) then
+    begin
+      ReplaceGapCheck(Crate, 'layout', nil);
+      Exit;
+    end;
+    try
+      Root := JsonStr(Manifest, 'root', '');
+      UnitPath := JsonStr(Manifest, 'unit', '');
+    finally
+      Manifest.Free;
+    end;
+    Root := ResolveExistingRoot(Root, Crate, UnitPath);
+    UnitFile := PathJoin(Root, UnitPath);
+    Stem := ChangeFileExt(ExtractFileName(UnitPath), '');
+    Dfm := ChangeFileExt(UnitFile, '.dfm');
+    if (Stem = '') or (not FileExists(Dfm)) then
+    begin
+      ReplaceGapCheck(Crate, 'layout', nil);
+      Exit;
+    end;
+    Lfm := FirstExistingFile([
+      PathJoin(Crate, Stem + '.lfm'),
+      PathJoin3(Crate, 'src', Stem + '.lfm'),
+      PathJoin3(Root, 'lazarus', Stem + '.lfm'),
+      ChangeFileExt(UnitFile, '.lfm')]);
+    if Lfm = '' then
+    begin
+      Fresh.Add(GapLine('layout', Stem + ': no .lfm for the Delphi form', Dfm));
+      ReplaceGapCheck(Crate, 'layout', Fresh);
+      Exit;
+    end;
+    Script := FindRecordScript('dfm_lfm_layout_audit.py');
+    Py := FindPython;
+    if (Script = '') or (Py = '') then
+    begin
+      Fresh.Add(GapLine('layout', Stem + ': layout audit could not run',
+        'python3 and scripts/dfm_lfm_layout_audit.py'));
+      ReplaceGapCheck(Crate, 'layout', Fresh);
+      Exit;
+    end;
+    if (not RunCapture(Py, [Script, '--jsonl', '--stem', Stem,
+         ExtractFileDir(Dfm), ExtractFileDir(Lfm)], OutS, ErrS, Code)) or (Code = 2) then
+    begin
+      Fresh.Add(GapLine('layout', Stem + ': layout audit could not run',
+        ClipText(Trim(ErrS + OutS), 240)));
+      ReplaceGapCheck(Crate, 'layout', Fresh);
+      Exit;
+    end;
+    Lines := TStringList.Create;
+    try
+      Lines.Text := OutS;
+      for I := 0 to Lines.Count - 1 do
+      begin
+        if Trim(Lines[I]) = '' then
+          Continue;
+        try
+          Data := GetJSON(Trim(Lines[I]));
+          try
+            if (Data is TJSONObject) and
+               (JsonStr(TJSONObject(Data), 'check', '') = 'layout') then
+              Fresh.Add(Trim(Lines[I]));
+          finally
+            Data.Free;
+          end;
+        except
+        end;
+      end;
+    finally
+      Lines.Free;
+    end;
+    ReplaceGapCheck(Crate, 'layout', Fresh);
+  finally
+    Fresh.Free;
+  end;
+end;
+
 function CmdGate(const ACrate: string): Integer;
 var
-  Crate, UnitName, PkgName: string;
-  Failures, TotalChecks: Integer;
+  Crate, UnitName, PkgName, GapProblem: string;
+  Failures, TotalChecks, OpenGaps: Integer;
   Manifest: TJSONObject;
   PortPath, CasesPath: string;
   PortSrc: string;
@@ -1979,6 +3249,8 @@ begin
   Total := 0;
   Accepted := 0;
   Mismatches := 0;
+  OpenGaps := 0;
+  GapProblem := '';
   Say('gate ' + Crate);
 
   Inc(TotalChecks);
@@ -2043,6 +3315,24 @@ begin
         'pascal-anything diff ' + SuggestedPath(Crate), Failures);
   end;
 
+  GapProblem := KnownDiffsEncodingProblem(PathJoin(Crate, GapsFileName));
+  Inc(TotalChecks);
+  if GapProblem <> '' then
+    GateCheck('gaps', False, GapProblem,
+      'save ' + GapsFileName + ' as UTF-8', Failures)
+  else
+  begin
+    RefreshLayoutGaps(Crate);
+    OpenGaps := CountOpenGaps(Crate);
+    if OpenGaps = 0 then
+      GateCheck('gaps', True, 'no open gaps', '', Failures)
+    else
+      GateCheck('gaps', False,
+        CountNoun(OpenGaps, 'open gap', 'open gaps') + ' in ' + GapsFileName,
+        'fix the port, or accept one in ' + KnownDiffsFileName +
+        ' as {"check","differs","reason"}', Failures);
+  end;
+
   UnitName := '';
   PkgName := ExtractFileName(Crate);
   if LoadManifest(Crate, Manifest) then
@@ -2053,6 +3343,8 @@ begin
     Manifest.Strings['gate_at'] := FormatDateTime('yyyy-mm-dd"T"hh:nn:ss', Now);
     if Failures = 0 then
       Manifest.Integers['known_diffs'] := Accepted;
+    if GapProblem = '' then
+      Manifest.Integers['open_gaps'] := CountOpenGaps(Crate);
     WriteManifest(Crate, Manifest);
   finally
     Manifest.Free;
@@ -2128,7 +3420,7 @@ var
   Cases, I: Integer;
   HasHeader, HasKeptHeader: Boolean;
   KData, KArgs: TJSONData;
-  ExportArr: TJSONArray;
+  ExportArr, KnownList: TJSONArray;
 begin
   Crate := AbsolutePath(ACrate);
   if CratePreflight(Crate) <> 0 then
@@ -2155,6 +3447,7 @@ begin
       Md.Add('| Cases | ' + IntToStr(Cases) + ' |');
       Md.Add('| End state | ' + EndStateDescription(EndState) + ' |');
       Md.Add('| Gate passed | ' + BoolToStr(JsonBool(Manifest, 'gate_passed', False), True) + ' |');
+      Md.Add('| Open gaps | ' + IntToStr(CountOpenGaps(Crate)) + ' |');
       if LowerCase(EndState) = 'bindings' then
         Md.Add('| Switched on | n/a (bindings) |')
       else
@@ -2203,6 +3496,60 @@ begin
         finally
           KnownLines.Free;
         end;
+      end;
+
+      KnownLines := TStringList.Create;
+      try
+        if FileExists(PathJoin(Crate, GapsFileName)) then
+          KnownLines.Text := ReadTextFile(PathJoin(Crate, GapsFileName));
+        HasHeader := False;
+        KnownList := LoadKnownDiffs(Crate);
+        try
+          for I := 0 to KnownLines.Count - 1 do
+          begin
+            if Trim(KnownLines[I]) = '' then
+              Continue;
+            KData := nil;
+            try
+              KData := GetJSON(KnownLines[I]);
+              if (KData is TJSONObject) and
+                 (not GapAccepted(KnownList, TJSONObject(KData))) then
+              begin
+                KObj := TJSONObject(KData);
+                if not HasHeader then
+                begin
+                  Md.Add('');
+                  Md.Add('### Open gaps');
+                  Md.Add('');
+                  Md.Add('The app is done when this list is empty and gate has passed. An accepted difference stays in `' + KnownDiffsFileName + '`.');
+                  Md.Add('');
+                  Md.Add('| Check | What differs | Evidence |');
+                  Md.Add('| --- | --- | --- |');
+                  HasHeader := True;
+                end;
+                Md.Add(Format('| `%s` | %s | %s |', [
+                  MarkdownCell(JsonStr(KObj, 'check', '')),
+                  MarkdownCell(JsonStr(KObj, 'differs', '')),
+                  MarkdownCell(JsonStr(KObj, 'evidence', ''))
+                ]));
+              end;
+            finally
+              if KData <> nil then
+                KData.Free;
+            end;
+          end;
+        finally
+          KnownList.Free;
+        end;
+        if not HasHeader then
+        begin
+          Md.Add('');
+          Md.Add('### Open gaps');
+          Md.Add('');
+          Md.Add('No open gaps.');
+        end;
+      finally
+        KnownLines.Free;
       end;
 
       if Manifest.Find('exports') is TJSONArray then
@@ -2519,15 +3866,20 @@ begin
   Say('  setup [repo]                   install skill + MCP snippet for agents');
   Say('  analyze [root] [--json] [--whole-app] [--lang L] [-o file]');
   Say('  bridge <root> <unit> [--out DIR] [--name NAME] [--end-state S] [--force] [--reset-stubs]');
-  Say('  record [crate] [--count N] [--inputs file.jsonl] [--sandbox]');
+  Say('  record [crate] [--count N] [--inputs file.jsonl] [--sandbox] [--twice]');
   Say('  build [crate]');
   Say('  diff [crate] [--float-tolerance <f>]');
+  Say('  shadow [crate]                 rerun the original beside the harness; differences go to gaps.jsonl');
+  Say('  bench [crate] [--rounds N]     time the original and the port; writes bench.json');
+  Say('  fuzz [crate] [--seed N] [--count N]');
+  Say('                                 fresh inputs on both sides; differences go to gaps.jsonl');
   Say('  gate [crate]');
   Say('  go [root] [-- cmd...]');
   Say('  enable|disable [crate]');
   Say('  report [crate]');
   Say('  log [repo] [--json]            show audit log of switches and gate results');
   Say('  rules [root] [--add "..."]     show or add porting rules');
+  Say('  skill-eval                     check the skill against this CLI');
   Say('  mcp                            MCP stdio server (JSON-RPC)');
   Say('  version | help');
   Say('');

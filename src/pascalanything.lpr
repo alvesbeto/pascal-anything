@@ -107,11 +107,11 @@ begin
       Exit;
     end;
     if (S = '--json') or (S = '--whole-app') or (S = '--force') or
-       (S = '--reset-stubs') or (S = '--sandbox') then
+       (S = '--reset-stubs') or (S = '--sandbox') or (S = '--twice') then
       Continue;
     if (S = '--lang') or (S = '-o') or (S = '--out') or (S = '--name') or
        (S = '--count') or (S = '--inputs') or (S = '--end-state') or (S = '--add') or
-       (S = '--float-tolerance') then
+       (S = '--float-tolerance') or (S = '--seed') or (S = '--rounds') then
     begin
       Inc(Idx); { skip value }
       Continue;
@@ -127,7 +127,8 @@ var
   Idx: Integer;
   Root, UnitId, OutDir, Name, Lang, OutFile, Inputs, TolStr: string;
   FloatTol: Double;
-  Count: Integer;
+  Count, Parsed: Integer;
+  Seed: Cardinal;
   Workload: TStringList;
   Code: Integer;
   RepoRoot: string;
@@ -200,7 +201,7 @@ begin
           Root := '.';
         Count := StrToIntDef(OptValue('--count', '200'), 200);
         Inputs := OptValue('--inputs', '');
-        Code := CmdRecord(Root, Count, Inputs, HasFlag('--sandbox'));
+        Code := CmdRecord(Root, Count, Inputs, HasFlag('--sandbox'), HasFlag('--twice'));
       end;
     'build':
       begin
@@ -225,6 +226,43 @@ begin
         end;
         Code := CmdDiff(Root, FloatTol);
       end;
+    'shadow':
+      begin
+        Root := NextPositional(Idx);
+        if Root = '' then
+          Root := '.';
+        Code := CmdShadow(Root);
+      end;
+    'bench':
+      begin
+        Root := NextPositional(Idx);
+        if Root = '' then
+          Root := '.';
+        Count := StrToIntDef(OptValue('--rounds', '3'), -1);
+        if Count < 1 then
+          Code := UsageFailure('bench', '--rounds must be at least 1, not ' +
+            OptValue('--rounds', '3'))
+        else
+          Code := CmdBench(Root, Count);
+      end;
+    'fuzz':
+      begin
+        Root := NextPositional(Idx);
+        if Root = '' then
+          Root := '.';
+        TolStr := OptValue('--seed', '1');
+        Val(TolStr, Parsed, Code);
+        if (Code <> 0) or (Parsed < 0) then
+          Halt(UsageFailure('fuzz', '--seed must be at least 0, not ' + TolStr));
+        Seed := Cardinal(Parsed);
+        TolStr := OptValue('--count', '20');
+        Val(TolStr, Parsed, Code);
+        if (Code <> 0) or (Parsed < 1) then
+          Halt(UsageFailure('fuzz', '--count must be at least 1, not ' + TolStr));
+        Code := CmdFuzz(Root, Seed, Parsed);
+      end;
+    'skill-eval':
+      Code := CmdSkillEval;
     'gate':
       begin
         Root := NextPositional(Idx);

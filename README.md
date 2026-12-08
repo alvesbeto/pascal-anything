@@ -67,13 +67,17 @@ analyze → bridge → record → port.pas → build → diff → gate → repor
 | --- | --- |
 | `analyze` | Map the repo and migration order → Pascal/Lazarus |
 | `bridge` | FPC package with `src/port.pas`, `harness.lpr`, and `--end-state` |
-| `record` | Write `cases.jsonl` from the original (`--sandbox` for network/FS isolation) |
-| `build` / `diff` | Compile the harness and compare cases (honors `known-diffs.jsonl`) |
-| `gate` | Definition of done for one unit (tracks behavior & diffs, logs to `pascal/audit.jsonl`) |
-| `report` | Reviewer report in `report/REPORT.md` (end-state, metrics, intended diffs) |
+| `record` | Write `cases.jsonl` from the original: Python, TypeScript/JavaScript, Go, and non-visual Delphi (`--sandbox` isolates network and files; `--twice` keeps fields that move in `gaps.jsonl`) |
+| `build` / `diff` | Compile the harness and compare cases (honors `known-diffs.jsonl`; skips fields `record --twice` marked as moved) |
+| `shadow` | Rerun the original beside the harness; differences land in `gaps.jsonl` |
+| `bench` | Time the original and the port (`--rounds`, default 3) and write `bench.json` |
+| `fuzz` | Fresh inputs from `--seed` on both sides; differences land in `gaps.jsonl` |
+| `gate` | Definition of done for one unit (behavior, open `gaps.jsonl`, and the `.dfm`/`.lfm` layout audit on a form) |
+| `report` | Reviewer report in `report/REPORT.md` (end-state, metrics, intended diffs, open gaps) |
 | `log` | Read audit log of switches, gate runs and commits from `pascal/audit.jsonl` |
 | `go` | Shortcut for the obvious candidate unit |
-| `setup` / `doctor` | Agent skill + toolchain checks (FPC, lazbuild, sandbox); `doctor --json` carries an `ok` verdict and every check |
+| `setup` / `doctor` | Agent skill + toolchain checks (FPC, lazbuild, sandbox). `setup` merges this server into `~/.cursor/mcp.json` and leaves other servers in place. `doctor --json` carries an `ok` verdict and every check |
+| `skill-eval` | Check that the skill and `pascal-anything --help` name the same commands |
 | `mcp` | MCP stdio tools for the same steps |
 
 More detail: [`docs/how-it-works.md`](docs/how-it-works.md).
@@ -83,8 +87,8 @@ More detail: [`docs/how-it-works.md`](docs/how-it-works.md).
 | Language | Status | Checked on |
 | --- | --- | --- |
 | Python | Verified | CPython-compatible `colorsys`, `slug-py` demo |
-| TypeScript/JavaScript | Tested | ESLint, Prettier analysis & CLI harness mapping |
-| Go | Tested | Go `path` package analysis & CLI harness mapping |
+| TypeScript/JavaScript | Verified | `demo/slug-js` recorded with node and gated |
+| Go | Verified | `demo/slug-go` recorded with `go test` and gated |
 | Ruby | Tested | `shellwords` analysis & CLI harness mapping |
 | Java | Tested | JDK 21 classes analysis & CLI harness mapping |
 | C | Tested | libavutil analysis & CLI harness mapping |

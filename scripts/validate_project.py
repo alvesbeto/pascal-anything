@@ -70,6 +70,12 @@ SKILL_CMDS = [
     "setup",
     "mcp",
     "log",
+    "report",
+    "enable",
+    "shadow",
+    "bench",
+    "fuzz",
+    "skill-eval",
 ]
 
 

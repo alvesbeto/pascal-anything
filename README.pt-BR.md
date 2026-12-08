@@ -67,13 +67,17 @@ analyze → bridge → record → port.pas → build → diff → gate → repor
 | --- | --- |
 | `analyze` | Mapa do repositório e ordem de migração → Pascal/Lazarus |
 | `bridge` | Pacote FPC com `src/port.pas`, `harness.lpr` e `--end-state` |
-| `record` | Gera `cases.jsonl` a partir do original (`--sandbox` para isolamento de rede/FS) |
-| `build` / `diff` | Compila o harness e compara os casos (respeita `known-diffs.jsonl`) |
-| `gate` | Critério de pronto de uma unidade (rastreia diffs e grava em `audit.jsonl`) |
-| `report` | Relatório de revisão em `report/REPORT.md` (end-state, métricas, intended diffs) |
+| `record` | Gera `cases.jsonl` a partir do original: Python, TypeScript/JavaScript, Go e Delphi não visual (`--sandbox` isola rede e arquivos; `--twice` guarda em `gaps.jsonl` o que mudou entre duas capturas) |
+| `build` / `diff` | Compila o harness e compara os casos (respeita `known-diffs.jsonl`; ignora o campo que `record --twice` marcou como instável) |
+| `shadow` | Roda o original de novo ao lado do harness; diferenças vão para `gaps.jsonl` |
+| `bench` | Mede o original e o port (`--rounds`, padrão 3) e grava `bench.json` |
+| `fuzz` | Entradas novas a partir de `--seed` nos dois lados; diferenças vão para `gaps.jsonl` |
+| `gate` | Critério de pronto de uma unidade (comportamento, `gaps.jsonl` aberto e o audit de layout `.dfm`/`.lfm` num form) |
+| `report` | Relatório de revisão em `report/REPORT.md` (end-state, métricas, diffs aceitos, lacunas abertas) |
 | `log` | Lê o log de auditoria de switches, gates e commits de `pascal/audit.jsonl` |
 | `go` | Atalho para a unidade candidata óbvia |
-| `setup` / `doctor` | Skill nos agentes + checagem de ferramentas (FPC, lazbuild, sandbox); `doctor --json` traz um veredito `ok` com cada checagem |
+| `setup` / `doctor` | Skill nos agentes + checagem de ferramentas (FPC, lazbuild, sandbox). `setup` grava este servidor em `~/.cursor/mcp.json` e mantém os outros. `doctor --json` traz um veredito `ok` com cada checagem |
+| `skill-eval` | Confere se a skill e `pascal-anything --help` citam os mesmos comandos |
 | `mcp` | Ferramentas MCP stdio dos mesmos passos |
 
 Mais detalhe: [`docs/how-it-works.md`](docs/how-it-works.md).
@@ -83,8 +87,8 @@ Mais detalhe: [`docs/how-it-works.md`](docs/how-it-works.md).
 | Linguagem | Status | Verificado em |
 | --- | --- | --- |
 | Python | Verificado | `colorsys` compatível com CPython, demo `slug-py` |
-| TypeScript/JavaScript | Testado | análise de ESLint, Prettier e mapeamento de harness |
-| Go | Testado | análise de Go `path` e mapeamento de harness |
+| TypeScript/JavaScript | Verificado | `demo/slug-js` gravado com node e aprovado no gate |
+| Go | Verificado | `demo/slug-go` gravado com `go test` e aprovado no gate |
 | Ruby | Testado | análise de `shellwords` e mapeamento de harness |
 | Java | Testado | análise de classes JDK 21 e mapeamento de harness |
 | C | Testado | análise de libavutil e mapeamento de harness |
