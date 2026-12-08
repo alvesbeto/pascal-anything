@@ -55,8 +55,11 @@ String note from the same guides: Delphi 2009+ `string` is UTF-16. FPC `{$H+}` `
 | No side-by-side check after diff | `shadow`, `bench`, `fuzz` (D20). `known-diffs.jsonl` was already D10 |
 | Cursor MCP was a snippet to merge by hand | `setup` writes `~/.cursor/mcp.json` and keeps other servers (D21) |
 | Skill and CLI could drift | `skill-eval` (D22) |
+| A passing unit could hide sibling exports | `gate` lists the original's exports and writes a `coverage` gap for each name missing from `cases.jsonl` (D23). An export list that is still `TODO` is replaced with those names. Binary inspection from REA stays out of this toolkit |
+| A form next to the unit never reached `gate` | `gate` audits every `.dfm` in the unit's directory (D18). `demo/slug-delphi` keeps `welcome` as `lazarus/welcome.lfm` |
+| A stale `cases.jsonl` could still match after the original dropped a function | `gate` writes an `inventory` gap for each recorded name missing from the live export list (D24). An empty list beside existing cases is unknown, not "no exports". `report` labels each export seen or unknown. Binary recon from [leanrea](https://github.com/aicodeking/leanrea) (otool, asar, disassembly) stays out of this toolkit |
 
 ## Next
 
-Nothing from that list is still open. Comparing a live non-Delphi window is still out of scope; a form unit keeps the `.dfm` / `.lfm` audit.
+Comparing a live non-Delphi window is still out of scope; a form unit keeps the `.dfm` / `.lfm` audit.
 

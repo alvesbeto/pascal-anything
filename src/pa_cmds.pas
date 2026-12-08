@@ -1990,7 +1990,7 @@ begin
       Continue;
     Item := TJSONObject(KnownList[I]);
     KFn := JsonStr(Item, 'fn', JsonStr(Item, 'function', ''));
-    if (KFn <> '') and (KFn <> FnName) then
+    if (KFn = '') or (KFn <> FnName) then
       Continue;
     KArgs := Item.Find('args');
     if (KArgs <> nil) and (ArgsData <> nil) then
@@ -3146,12 +3146,16 @@ end;
 procedure RefreshLayoutGaps(const Crate: string);
 var
   Manifest: TJSONObject;
-  Root, UnitPath, UnitFile, Stem, Dfm, Lfm, Script, Py, OutS, ErrS: string;
-  Fresh, Lines: TStringList;
-  Code, I: Integer;
+  Root, UnitPath, UnitFile, Dir, Stem, Dfm, Lfm, Script, Py, OutS, ErrS: string;
+  Fresh, Lines, Dfms: TStringList;
+  Code, I, D: Integer;
   Data: TJSONData;
+  Info: TSearchRec;
 begin
   Fresh := TStringList.Create;
+  Dfms := TStringList.Create;
+  Dfms.Sorted := True;
+  Dfms.Duplicates := dupIgnore;
   try
     if not LoadManifest(Crate, Manifest) then
     begin
@@ -3166,66 +3170,292 @@ begin
     end;
     Root := ResolveExistingRoot(Root, Crate, UnitPath);
     UnitFile := PathJoin(Root, UnitPath);
-    Stem := ChangeFileExt(ExtractFileName(UnitPath), '');
-    Dfm := ChangeFileExt(UnitFile, '.dfm');
-    if (Stem = '') or (not FileExists(Dfm)) then
+    Dir := ExtractFileDir(UnitFile);
+    if FindFirst(PathJoin(Dir, '*.dfm'), faAnyFile, Info) = 0 then
+    begin
+      try
+        repeat
+          if (Info.Attr and faDirectory) = 0 then
+            Dfms.Add(PathJoin(Dir, Info.Name));
+        until FindNext(Info) <> 0;
+      finally
+        FindClose(Info);
+      end;
+    end;
+    if Dfms.Count = 0 then
     begin
       ReplaceGapCheck(Crate, 'layout', nil);
       Exit;
     end;
-    Lfm := FirstExistingFile([
-      PathJoin(Crate, Stem + '.lfm'),
-      PathJoin3(Crate, 'src', Stem + '.lfm'),
-      PathJoin3(Root, 'lazarus', Stem + '.lfm'),
-      ChangeFileExt(UnitFile, '.lfm')]);
-    if Lfm = '' then
-    begin
-      Fresh.Add(GapLine('layout', Stem + ': no .lfm for the Delphi form', Dfm));
-      ReplaceGapCheck(Crate, 'layout', Fresh);
-      Exit;
-    end;
     Script := FindRecordScript('dfm_lfm_layout_audit.py');
     Py := FindPython;
-    if (Script = '') or (Py = '') then
+    for D := 0 to Dfms.Count - 1 do
     begin
-      Fresh.Add(GapLine('layout', Stem + ': layout audit could not run',
-        'python3 and scripts/dfm_lfm_layout_audit.py'));
-      ReplaceGapCheck(Crate, 'layout', Fresh);
-      Exit;
-    end;
-    if (not RunCapture(Py, [Script, '--jsonl', '--stem', Stem,
-         ExtractFileDir(Dfm), ExtractFileDir(Lfm)], OutS, ErrS, Code)) or (Code = 2) then
-    begin
-      Fresh.Add(GapLine('layout', Stem + ': layout audit could not run',
-        ClipText(Trim(ErrS + OutS), 240)));
-      ReplaceGapCheck(Crate, 'layout', Fresh);
-      Exit;
-    end;
-    Lines := TStringList.Create;
-    try
-      Lines.Text := OutS;
-      for I := 0 to Lines.Count - 1 do
+      Dfm := Dfms[D];
+      Stem := ChangeFileExt(ExtractFileName(Dfm), '');
+      Lfm := FirstExistingFile([
+        PathJoin(Crate, Stem + '.lfm'),
+        PathJoin3(Crate, 'src', Stem + '.lfm'),
+        PathJoin3(Root, 'lazarus', Stem + '.lfm'),
+        ChangeFileExt(Dfm, '.lfm')]);
+      if Lfm = '' then
       begin
-        if Trim(Lines[I]) = '' then
-          Continue;
-        try
-          Data := GetJSON(Trim(Lines[I]));
-          try
-            if (Data is TJSONObject) and
-               (JsonStr(TJSONObject(Data), 'check', '') = 'layout') then
-              Fresh.Add(Trim(Lines[I]));
-          finally
-            Data.Free;
-          end;
-        except
-        end;
+        Fresh.Add(GapLine('layout', Stem + ': no .lfm for the Delphi form', Dfm));
+        Continue;
       end;
-    finally
-      Lines.Free;
+      if (Script = '') or (Py = '') then
+      begin
+        Fresh.Add(GapLine('layout', Stem + ': layout audit could not run',
+          'python3 and scripts/dfm_lfm_layout_audit.py'));
+        Continue;
+      end;
+      if (not RunCapture(Py, [Script, '--jsonl', '--stem', Stem,
+           ExtractFileDir(Dfm), ExtractFileDir(Lfm)], OutS, ErrS, Code)) or (Code = 2) then
+      begin
+        Fresh.Add(GapLine('layout', Stem + ': layout audit could not run',
+          ClipText(Trim(ErrS + OutS), 240)));
+        Continue;
+      end;
+      Lines := TStringList.Create;
+      try
+        Lines.Text := OutS;
+        for I := 0 to Lines.Count - 1 do
+        begin
+          if Trim(Lines[I]) = '' then
+            Continue;
+          try
+            Data := GetJSON(Trim(Lines[I]));
+            try
+              if (Data is TJSONObject) and
+                 (JsonStr(TJSONObject(Data), 'check', '') = 'layout') then
+                Fresh.Add(Trim(Lines[I]));
+            finally
+              Data.Free;
+            end;
+          except
+          end;
+        end;
+      finally
+        Lines.Free;
+      end;
     end;
     ReplaceGapCheck(Crate, 'layout', Fresh);
   finally
+    Dfms.Free;
     Fresh.Free;
+  end;
+end;
+
+procedure ReplaceTodoExports(const Crate: string; Names: TStringList);
+var
+  Manifest: TJSONObject;
+  Found: TJSONData;
+  ExportList: TJSONArray;
+  Item: TJSONObject;
+  I, Idx: Integer;
+  Name: string;
+  Keep: Boolean;
+begin
+  if (Names = nil) or (Names.Count = 0) then
+    Exit;
+  if not LoadManifest(Crate, Manifest) then
+    Exit;
+  try
+    Keep := False;
+    Found := Manifest.Find('exports');
+    if Found is TJSONArray then
+    begin
+      ExportList := TJSONArray(Found);
+      for I := 0 to ExportList.Count - 1 do
+        if ExportList[I] is TJSONObject then
+        begin
+          Name := JsonStr(TJSONObject(ExportList[I]), 'name', '');
+          if (Name <> '') and (not SameText(Name, 'TODO')) then
+            Keep := True;
+        end;
+    end;
+    if Keep then
+      Exit;
+    Idx := Manifest.IndexOfName('exports');
+    if Idx >= 0 then
+      Manifest.Delete(Idx);
+    ExportList := TJSONArray.Create;
+    for I := 0 to Names.Count - 1 do
+    begin
+      Item := TJSONObject.Create;
+      Item.Add('name', Names[I]);
+      Item.Add('file', JsonStr(Manifest, 'unit', ''));
+      Item.Add('note', 'listed from the original');
+      ExportList.Add(Item);
+    end;
+    Manifest.Add('exports', ExportList);
+    WriteManifest(Crate, Manifest);
+  finally
+    Manifest.Free;
+  end;
+end;
+
+procedure RefreshCoverageGaps(const Crate: string);
+var
+  Manifest: TJSONObject;
+  Lang, Root, UnitPath, Ext, Script, Exe, OutS, ErrS, Line, FnName, Evidence: string;
+  Code, I: Integer;
+  Recorded, Fresh, Inventory, Cases, Listed, ListedNames: TStringList;
+  Data, FnData: TJSONData;
+  Obj: TJSONObject;
+  Callable: Boolean;
+begin
+  Fresh := TStringList.Create;
+  Inventory := TStringList.Create;
+  Recorded := TStringList.Create;
+  Recorded.Sorted := True;
+  Recorded.Duplicates := dupIgnore;
+  Recorded.CaseSensitive := True;
+  try
+    if not LoadManifest(Crate, Manifest) then
+    begin
+      ReplaceGapCheck(Crate, 'coverage', nil);
+      ReplaceGapCheck(Crate, 'inventory', nil);
+      Exit;
+    end;
+    try
+      Lang := JsonStr(Manifest, 'lang', '');
+      Root := JsonStr(Manifest, 'root', '');
+      UnitPath := JsonStr(Manifest, 'unit', '');
+    finally
+      Manifest.Free;
+    end;
+    Root := ResolveExistingRoot(Root, Crate, UnitPath);
+    Ext := LowerCase(ExtractFileExt(UnitPath));
+    if Ext = '.py' then
+      Lang := 'python'
+    else if (Ext = '.ts') or (Ext = '.tsx') or (Ext = '.js') or
+            (Ext = '.mjs') or (Ext = '.cjs') then
+      Lang := 'typescript'
+    else if Ext = '.go' then
+      Lang := 'go';
+    Script := '';
+    Exe := '';
+    if Lang = 'python' then
+    begin
+      Exe := FindPython;
+      Script := FindRecordScript('record_python.py');
+    end
+    else if (Lang = 'typescript') or (Lang = 'javascript') then
+    begin
+      Exe := Which('node');
+      Script := FindRecordScript('record_node.mjs');
+    end
+    else if Lang = 'go' then
+    begin
+      Exe := FindPython;
+      Script := FindRecordScript('record_go.py');
+    end
+    else if Lang = 'delphi' then
+    begin
+      Exe := FindPython;
+      Script := FindRecordScript('record_delphi.py');
+    end
+    else
+    begin
+      ReplaceGapCheck(Crate, 'coverage', nil);
+      ReplaceGapCheck(Crate, 'inventory', nil);
+      Exit;
+    end;
+    if (Exe = '') or (Script = '') or
+       (not RunCapture(Exe, [Script, '--root', Root, '--unit', UnitPath, '--list'],
+         OutS, ErrS, Code, Root)) or ((Code <> 0) and (Code <> 3)) then
+    begin
+      Fresh.Add(GapLine('coverage', UnitPath, 'could not list the original exports'));
+      ReplaceGapCheck(Crate, 'coverage', Fresh);
+      ReplaceGapCheck(Crate, 'inventory', nil);
+      Exit;
+    end;
+    if FileExists(PathJoin(Crate, CasesFileName)) then
+    begin
+      Cases := LoadJsonl(PathJoin(Crate, CasesFileName));
+      try
+        for I := 0 to Cases.Count - 1 do
+        begin
+          if Trim(Cases[I]) = '' then
+            Continue;
+          try
+            FnData := GetJSON(Trim(Cases[I]));
+            try
+              if FnData is TJSONObject then
+              begin
+                FnName := JsonStr(TJSONObject(FnData), 'fn', '');
+                if FnName <> '' then
+                  Recorded.Add(FnName);
+              end;
+            finally
+              FnData.Free;
+            end;
+          except
+          end;
+        end;
+      finally
+        Cases.Free;
+      end;
+    end;
+    Listed := TStringList.Create;
+    ListedNames := TStringList.Create;
+    ListedNames.CaseSensitive := True;
+    try
+    Listed.Text := OutS;
+    for I := 0 to Listed.Count - 1 do
+    begin
+      Line := Listed[I];
+      if Trim(Line) = '' then
+        Continue;
+      try
+        Data := GetJSON(Trim(Line));
+      except
+        Continue;
+      end;
+      try
+        if not (Data is TJSONObject) then
+          Continue;
+        Obj := TJSONObject(Data);
+        FnName := JsonStr(Obj, 'fn', '');
+        if FnName = '' then
+          Continue;
+        if ListedNames.IndexOf(FnName) < 0 then
+          ListedNames.Add(FnName);
+        if Recorded.IndexOf(FnName) >= 0 then
+          Continue;
+        Callable := JsonBool(Obj, 'callable', True);
+        if Callable then
+          Evidence := 'exported by the original and absent from cases.jsonl'
+        else
+          Evidence := 'exported, but the recorder cannot call this signature';
+        Fresh.Add(GapLine('coverage', FnName, Evidence));
+      finally
+        Data.Free;
+      end;
+    end;
+    if ListedNames.Count = 0 then
+    begin
+      if Recorded.Count > 0 then
+        Inventory.Add(GapLine('inventory', UnitPath,
+          'the recorder listed no exports, so the recording is not known to match the original'));
+    end
+    else
+      for I := 0 to Recorded.Count - 1 do
+        if ListedNames.IndexOf(Recorded[I]) < 0 then
+          Inventory.Add(GapLine('inventory', Recorded[I],
+            'recorded in cases.jsonl, but the original export list does not include this name'));
+    ReplaceTodoExports(Crate, ListedNames);
+    finally
+      ListedNames.Free;
+      Listed.Free;
+    end;
+    ReplaceGapCheck(Crate, 'coverage', Fresh);
+    ReplaceGapCheck(Crate, 'inventory', Inventory);
+  finally
+    Inventory.Free;
+    Fresh.Free;
+    Recorded.Free;
   end;
 end;
 
@@ -3323,6 +3553,7 @@ begin
   else
   begin
     RefreshLayoutGaps(Crate);
+    RefreshCoverageGaps(Crate);
     OpenGaps := CountOpenGaps(Crate);
     if OpenGaps = 0 then
       GateCheck('gaps', True, 'no open gaps', '', Failures)
@@ -3416,8 +3647,10 @@ function CmdReport(const ACrate: string): Integer;
 var
   Crate, ReportDir, KnownPath, Lang, KArgsStr, EndState: string;
   Manifest, KObj, ExpObj: TJSONObject;
-  Md, KnownLines: TStringList;
+  Md, KnownLines, CaseLines, SeenNames: TStringList;
   Cases, I: Integer;
+  FnName, Surface: string;
+  FnData: TJSONData;
   HasHeader, HasKeptHeader: Boolean;
   KData, KArgs: TJSONData;
   ExportArr, KnownList: TJSONArray;
@@ -3555,6 +3788,66 @@ begin
       if Manifest.Find('exports') is TJSONArray then
       begin
         ExportArr := TJSONArray(Manifest.Find('exports'));
+        SeenNames := TStringList.Create;
+        SeenNames.Sorted := True;
+        SeenNames.Duplicates := dupIgnore;
+        SeenNames.CaseSensitive := True;
+        try
+          if FileExists(PathJoin(Crate, CasesFileName)) then
+          begin
+            CaseLines := LoadJsonl(PathJoin(Crate, CasesFileName));
+            try
+              for I := 0 to CaseLines.Count - 1 do
+              begin
+                if Trim(CaseLines[I]) = '' then
+                  Continue;
+                try
+                  FnData := GetJSON(Trim(CaseLines[I]));
+                except
+                  Continue;
+                end;
+                try
+                  if FnData is TJSONObject then
+                  begin
+                    FnName := JsonStr(TJSONObject(FnData), 'fn', '');
+                    if FnName <> '' then
+                      SeenNames.Add(FnName);
+                  end;
+                finally
+                  FnData.Free;
+                end;
+              end;
+            finally
+              CaseLines.Free;
+            end;
+          end;
+          if ExportArr.Count > 0 then
+          begin
+            Md.Add('');
+            Md.Add('### Surface');
+            Md.Add('');
+            Md.Add('A name present in `cases.jsonl` was executed (seen). A name that was not recorded is unknown, not absent.');
+            Md.Add('');
+            Md.Add('| Export | Evidence |');
+            Md.Add('| --- | --- |');
+            for I := 0 to ExportArr.Count - 1 do
+              if ExportArr[I] is TJSONObject then
+              begin
+                ExpObj := TJSONObject(ExportArr[I]);
+                FnName := JsonStr(ExpObj, 'name', '');
+                if FnName = '' then
+                  Continue;
+                if SeenNames.IndexOf(FnName) >= 0 then
+                  Surface := 'seen in cases.jsonl'
+                else
+                  Surface := 'unknown, not recorded';
+                Md.Add(Format('| `%s` | %s |', [
+                  MarkdownCell(FnName), MarkdownCell(Surface)]));
+              end;
+          end;
+        finally
+          SeenNames.Free;
+        end;
         HasKeptHeader := False;
         for I := 0 to ExportArr.Count - 1 do
         begin

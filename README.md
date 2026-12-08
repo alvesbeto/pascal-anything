@@ -72,7 +72,7 @@ analyze → bridge → record → port.pas → build → diff → gate → repor
 | `shadow` | Rerun the original beside the harness; differences land in `gaps.jsonl` |
 | `bench` | Time the original and the port (`--rounds`, default 3) and write `bench.json` |
 | `fuzz` | Fresh inputs from `--seed` on both sides; differences land in `gaps.jsonl` |
-| `gate` | Definition of done for one unit (behavior, open `gaps.jsonl`, and the `.dfm`/`.lfm` layout audit on a form) |
+| `gate` | Definition of done for one unit (behavior, open `gaps.jsonl`, unrecorded exports, a recorded name the original no longer exports, and the `.dfm`/`.lfm` layout audit for every form beside the unit) |
 | `report` | Reviewer report in `report/REPORT.md` (end-state, metrics, intended diffs, open gaps) |
 | `log` | Read audit log of switches, gate runs and commits from `pascal/audit.jsonl` |
 | `go` | Shortcut for the obvious candidate unit |

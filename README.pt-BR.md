@@ -72,7 +72,7 @@ analyze → bridge → record → port.pas → build → diff → gate → repor
 | `shadow` | Roda o original de novo ao lado do harness; diferenças vão para `gaps.jsonl` |
 | `bench` | Mede o original e o port (`--rounds`, padrão 3) e grava `bench.json` |
 | `fuzz` | Entradas novas a partir de `--seed` nos dois lados; diferenças vão para `gaps.jsonl` |
-| `gate` | Critério de pronto de uma unidade (comportamento, `gaps.jsonl` aberto e o audit de layout `.dfm`/`.lfm` num form) |
+| `gate` | Critério de pronto de uma unidade (comportamento, `gaps.jsonl` aberto, exports sem gravação, nome gravado que o original não exporta mais e o audit de layout `.dfm`/`.lfm` de cada form ao lado da unidade) |
 | `report` | Relatório de revisão em `report/REPORT.md` (end-state, métricas, diffs aceitos, lacunas abertas) |
 | `log` | Lê o log de auditoria de switches, gates e commits de `pascal/audit.jsonl` |
 | `go` | Atalho para a unidade candidata óbvia |

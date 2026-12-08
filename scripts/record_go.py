@@ -278,13 +278,31 @@ def run_go_test(work: Path, out: Path) -> None:
         raise SystemExit(proc.returncode or 1)
 
 
+def list_exports(text: str) -> list[tuple[str, bool]]:
+    found: list[tuple[str, bool]] = []
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped.startswith("func ") or stripped.startswith("func ("):
+            continue
+        if "{" not in stripped:
+            continue
+        match = FUNC_RE.match(stripped)
+        if match is None:
+            continue
+        params = parse_params(match.group(2))
+        results = parse_results(match.group(3))
+        found.append((match.group(1), params is not None and results is not None))
+    return found
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", required=True)
     ap.add_argument("--unit", required=True)
-    ap.add_argument("--out", required=True)
+    ap.add_argument("--out")
     ap.add_argument("--inputs")
     ap.add_argument("--count", type=int, default=50)
+    ap.add_argument("--list", action="store_true")
     args = ap.parse_args()
 
     root = Path(args.root)
@@ -292,6 +310,12 @@ def main() -> None:
     if not unit_path.is_file():
         raise SystemExit(f"unit not found: {unit_path}")
     source = unit_path.read_text(encoding="utf-8-sig")
+    if args.list:
+        for name, callable_ in list_exports(source):
+            print(json.dumps({"fn": name, "callable": callable_}, ensure_ascii=False))
+        return
+    if not args.out:
+        raise SystemExit("--out is required")
     pkg = package_name(source)
     funcs = parse_funcs(source)
     if args.inputs:

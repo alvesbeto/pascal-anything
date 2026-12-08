@@ -257,14 +257,21 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", required=True)
     ap.add_argument("--unit", required=True)
-    ap.add_argument("--out", required=True)
+    ap.add_argument("--out")
     ap.add_argument("--inputs")
     ap.add_argument("--count", type=int, default=50)
+    ap.add_argument("--list", action="store_true")
     args = ap.parse_args()
 
     root = Path(args.root)
     mod = load_module(root, args.unit)
     fns = public_functions(mod)
+    if args.list:
+        for name in sorted(fns):
+            print(json.dumps({"fn": name}, ensure_ascii=False))
+        return
+    if not args.out:
+        raise SystemExit("--out is required")
     if not fns:
         raise SystemExit(f"no public functions in {args.unit}")
 

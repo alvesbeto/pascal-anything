@@ -792,6 +792,7 @@ begin
       'PowerShell, Swift or Delphi apps in Free Pascal/Lazarus, one verified piece at a time. Loop per unit: ' +
       'analyze -> bridge -> record -> (port src/port.pas) -> build -> diff -> gate. ' +
       'shadow, bench and fuzz are extra checks; gate is still the done bar. ' +
+      'A name that was not recorded is unknown, not absent. A recorded name the original no longer exports is an inventory gap; re-record instead of editing cases. ' +
       'Never mark a port done before gate passes. Prefer official RTL/FCL and LCL.');
     Exit(OkResult(Id, ResultObj));
   end;

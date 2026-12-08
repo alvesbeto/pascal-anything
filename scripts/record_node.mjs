@@ -18,11 +18,14 @@ function parseArgs(argv) {
     else if (key === "--unit") out.unit = val;
     else if (key === "--out") out.out = val;
     else if (key === "--inputs") out.inputs = val;
-    else if (key === "--count") out.count = Number(val);
-    else continue;
+    else     if (key === "--count") out.count = Number(val);
+    else if (key === "--list") {
+      out.list = true;
+      continue;
+    } else continue;
     i++;
   }
-  if (!out.root || !out.unit || !out.out) {
+  if (!out.root || !out.unit || (!out.list && !out.out)) {
     console.error("usage: record_node.mjs --root <repo> --unit <relpath> --out cases.jsonl [--inputs file] [--count N]");
     process.exit(2);
   }
@@ -172,6 +175,10 @@ if (!fs.existsSync(unitPath)) {
 
 const mod = await loadModule(unitPath);
 const fns = collectFunctions(mod);
+if (args.list) {
+  for (const name of [...fns.keys()].sort()) console.log(JSON.stringify({ fn: name }));
+  process.exit(0);
+}
 if (fns.size === 0) {
   console.error(`no exported functions in ${args.unit}`);
   process.exit(1);

@@ -19,8 +19,9 @@
   "case_count" : 4,
   "recorder" : "delphi-fpc",
   "sandboxed" : true,
-  "built_at" : "2026-12-03T13:32:37",
+  "built_at" : "2026-12-08T17:37:36",
   "gate_passed" : true,
-  "gate_at" : "2026-12-03T13:33:48",
-  "known_diffs" : 0
+  "gate_at" : "2026-12-08T17:37:36",
+  "known_diffs" : 0,
+  "open_gaps" : 0
 }

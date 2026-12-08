@@ -18,7 +18,7 @@ The original is Delphi. Rewrite the unit; do not paste it into `port.pas`.
 
 - Keep `{$mode objfpc}{$H+}`. Rewrite Delphi-mode habits so the port matches the recording: default parameters, `PChar` width, and `string` as UTF-16 since Delphi 2009 (FPC `string` with `{$H+}` is an AnsiString; Lazarus code stores UTF-8 in it).
 - Scoped units: `System.SysUtils` → `SysUtils`, `System.Classes` → `Classes`, `Vcl.Forms` → `Forms`, `Winapi.Windows` → `LCLIntf, LCLType, LMessages`, `Winapi.Messages` → `LMessages`.
-- VCL forms become LCL. A sibling `.dfm` is the form resource, not another bridge unit. Express it as an `.lfm` with `TForm.Menu := MainMenu`, cascaded menus, `TActionList`, `TStatusBar` panels and `TPopupMenu`.
+- VCL forms become LCL. Every `.dfm` beside the unit is a form resource, not another bridge unit. Express it as an `.lfm` with `TForm.Menu := MainMenu`, cascaded menus, `TActionList`, `TStatusBar` panels and `TPopupMenu`. `welcome.dfm` is `lazarus/welcome.lfm`.
 - FireMonkey (`.fmx`, `FMX.*`) has no LCL equivalent. Rebuild that UI with LCL controls.
 - `.dpr`, `.dproj` and `.dpk` are the Delphi project. This crate is the unit under test; assemble an `.lpi` only after each unit gates.
 - `record` compiles non-visual interface functions with `fpc -Mdelphi`. Visual units are not executed; record the logic you can call without a form.

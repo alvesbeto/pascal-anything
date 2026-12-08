@@ -8,20 +8,20 @@
   "target" : "pascal-lazarus",
   "enabled" : false,
   "end_state" : "replace",
-  "exports" : [
-    {
-      "name" : "TODO",
-      "file" : "slug.go",
-      "note" : "fill after inspecting the unit"
-    }
-  ],
   "recorded_at" : "2026-12-08T17:19:12",
   "case_count" : 4,
   "recorder" : "go",
   "sandboxed" : false,
-  "built_at" : "2026-12-08T17:19:13",
+  "built_at" : "2026-12-08T17:37:36",
   "gate_passed" : true,
-  "gate_at" : "2026-12-08T17:19:13",
+  "gate_at" : "2026-12-08T17:37:36",
   "known_diffs" : 0,
-  "open_gaps" : 0
+  "open_gaps" : 0,
+  "exports" : [
+    {
+      "name" : "Slugify",
+      "file" : "slug.go",
+      "note" : "listed from the original"
+    }
+  ]
 }

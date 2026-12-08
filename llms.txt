@@ -19,7 +19,7 @@ Install Pascal Anything, run `pascal-anything setup`. Run `pascal-anything go --
 
 - `pascal-anything go` — pick a candidate unit and start the loop
 - `pascal-anything record` — record original (Python, TypeScript/JavaScript via node, Go via a temporary test, Delphi non-visual units with `fpc -Mdelphi`). `--twice` writes moved fields to `gaps.jsonl`
-- `pascal-anything diff` / `gate` — prove the Pascal port. `gate` fails while `gaps.jsonl` has an open row, and on a form unit it records layout misses there
+- `pascal-anything diff` / `gate` — prove the Pascal port. `gate` fails while `gaps.jsonl` has an open row. For every `.dfm` beside the unit it records layout misses, and it records every original export missing from `cases.jsonl` as a coverage gap. An export list that is still all `TODO` is replaced with the listed names. A recorded name the original no longer exports is an inventory gap. `report` marks each export seen or unknown
 - `pascal-anything shadow` / `bench` / `fuzz` — extra checks beside diff. `shadow` and `fuzz` write gaps; `bench` writes `bench.json`. `gate` stays the done bar
 - `pascal-anything skill-eval` — skill and `--help` name the same commands
 - `pascal-anything setup` — install the skill and merge the MCP server into `~/.cursor/mcp.json`

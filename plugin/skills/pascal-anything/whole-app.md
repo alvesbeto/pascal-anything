@@ -25,7 +25,7 @@ analyze --whole-app → record app behavior → front door (Pascal owns entry) �
 
 ## Delphi sources
 
-A Delphi tree (`.dproj`, `.dpr`, `.dpk`, `.dfm`, `.fmx`) uses this same whole-app flow. It is not already a Lazarus project. Port one `.pas` unit at a time. `record` characterizes non-visual functions with `fpc -Mdelphi`. Map VCL onto LCL; rebuild FireMonkey with LCL controls. Assemble the `.lpi` only after each unit gates. On a form unit, `gate` writes each `.dfm`/`.lfm` miss to `gaps.jsonl`; the form is done when that list has no open layout row.
+A Delphi tree (`.dproj`, `.dpr`, `.dpk`, `.dfm`, `.fmx`) uses this same whole-app flow. It is not already a Lazarus project. Port one `.pas` unit at a time. `record` characterizes non-visual functions with `fpc -Mdelphi`. A recorded name the original no longer exports is an `inventory` gap; re-record instead of editing `cases.jsonl`. Map VCL onto LCL; rebuild FireMonkey with LCL controls. Assemble the `.lpi` only after each unit gates. `gate` writes each `.dfm`/`.lfm` miss for every form beside the unit to `gaps.jsonl`; the form is done when that list has no open layout row.
 
 ## Lazarus notes
 

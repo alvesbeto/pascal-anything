@@ -7,19 +7,20 @@
   "lang" : "python",
   "target" : "pascal-lazarus",
   "enabled" : false,
-  "exports" : [
-    {
-      "name" : "TODO",
-      "file" : "slug.py",
-      "note" : "fill after inspecting the unit"
-    }
-  ],
   "recorded_at" : "2026-11-28T14:26:19",
   "case_count" : 10,
-  "built_at" : "2026-11-27T09:25:06",
+  "built_at" : "2026-12-08T17:37:34",
   "gate_passed" : true,
-  "gate_at" : "2026-11-28T14:28:26",
+  "gate_at" : "2026-12-08T17:37:59",
   "recorder" : "python",
   "known_diffs" : 0,
-  "sandboxed" : true
+  "sandboxed" : true,
+  "open_gaps" : 0,
+  "exports" : [
+    {
+      "name" : "slugify",
+      "file" : "slug.py",
+      "note" : "listed from the original"
+    }
+  ]
 }

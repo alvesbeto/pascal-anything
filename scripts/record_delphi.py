@@ -900,9 +900,10 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", required=True)
     parser.add_argument("--unit", required=True)
-    parser.add_argument("--out", required=True)
+    parser.add_argument("--out")
     parser.add_argument("--inputs")
     parser.add_argument("--count", type=int, default=50)
+    parser.add_argument("--list", action="store_true")
     args = parser.parse_args()
 
     root = Path(args.root).resolve()
@@ -918,6 +919,13 @@ def main() -> None:
     src = unit_path.read_text(encoding="utf-8-sig", errors="replace")
     visual = is_visual(src, unit_path)
     fns = interface_functions(src)
+    if args.list:
+        listed = implementation_functions(src) if visual else fns
+        for fn in listed:
+            print(json.dumps({"fn": fn.name}, ensure_ascii=False))
+        return
+    if not args.out:
+        fail("--out is required")
     impl_fns = implementation_functions(src)
     requested_names: set[str] = set()
     if args.inputs:
