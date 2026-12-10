@@ -2,10 +2,10 @@
   "upstream": "https://github.com/AIshihzong/awesome-reverse-engineer-anything",
   "role": "curated-list-inspiration",
   "notes": "Not a product twin. Port verification culture, bilingual checks, CONTRIBUTING/AGENTS patterns, and evidence tables. Do not port REA/AI-RE binary tooling as product features. Updated by the hourly OpenBot routine awesome-rea-upstream-sync.",
-  "lastSeenSha": "498a9dacef54d48050a7641d366d15d848241e5e",
-  "lastSeenMessage": "Add git-sanbu/awesome-rea and the conda-forge REA package; refresh new-this-week (#65)",
-  "lastSeenAt": "2026-12-03T13:49:22Z",
-  "lastCheckedAt": "2026-12-06T00:23:21Z",
+  "lastSeenSha": "e3ce461bbc7d802913f7f7ab8a25d531e8745384",
+  "lastSeenMessage": "Add rea-strong (Strong workout-log rebuild); refresh new-this-week (#67)",
+  "lastSeenAt": "2026-12-07T13:50:12Z",
+  "lastCheckedAt": "2026-12-10T12:03:24Z",
   "ported": [
     "AGENTS.md verification tags and one-rule gate culture",
     "CONTRIBUTING.md PR checklist",
@@ -20,6 +20,8 @@
     "Lychee full link crawler (optional later)",
     "Claiming affiliation beyond citation",
     "list-only churn: revelix and FireCraft entries (#64)",
-    "list-only churn: git-sanbu/awesome-rea and conda-forge feedstock entries (#65)"
+    "list-only churn: git-sanbu/awesome-rea and conda-forge feedstock entries (#65)",
+    "list-only churn: xgbtxy/ap static binary/AST inspection entry (#66)",
+    "list-only churn: rea-strong workout-log rebuild entry (#67)"
   ]
 }
