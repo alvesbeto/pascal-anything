@@ -1940,6 +1940,47 @@ begin
   end;
 end;
 
+function KnownDiffsParseProblem(const Crate: string): string;
+var
+  KnownPath: string;
+  Lines: TStringList;
+  I: Integer;
+  Data: TJSONData;
+begin
+  Result := '';
+  KnownPath := PathJoin(Crate, KnownDiffsFileName);
+  if not FileExists(KnownPath) then
+    Exit;
+  Lines := LoadJsonl(KnownPath);
+  try
+    for I := 0 to Lines.Count - 1 do
+    begin
+      if Trim(Lines[I]) = '' then
+        Continue;
+      try
+        Data := GetJSON(Trim(Lines[I]));
+      except
+        on E: Exception do
+        begin
+          Result := KnownPath + ':' + IntToStr(I + 1) + ': invalid JSON: ' + E.Message;
+          Exit;
+        end;
+      end;
+      try
+        if not (Data is TJSONObject) then
+        begin
+          Result := KnownPath + ':' + IntToStr(I + 1) + ': expected a JSON object';
+          Exit;
+        end;
+      finally
+        Data.Free;
+      end;
+    end;
+  finally
+    Lines.Free;
+  end;
+end;
+
 function LoadKnownDiffs(const Crate: string): TJSONArray;
 var
   KnownPath: string;
@@ -2195,6 +2236,8 @@ begin
   if CratePreflight(Crate) <> 0 then
     Exit(2);
   Problem := KnownDiffsEncodingProblem(PathJoin(Crate, KnownDiffsFileName));
+  if Problem = '' then
+    Problem := KnownDiffsParseProblem(Crate);
   if Problem <> '' then
   begin
     SayErr(Problem);
@@ -2227,6 +2270,12 @@ begin
     Exit(1);
   end;
 
+  Problem := KnownDiffsParseProblem(Crate);
+  if Problem <> '' then
+  begin
+    SayErr(Problem);
+    Exit(1);
+  end;
   KnownList := LoadKnownDiffs(Crate);
   Expected := LoadJsonl(CasesPath);
   Got := TStringList.Create;
@@ -3048,7 +3097,9 @@ begin
           begin
             if Detail <> '' then
               Detail := Detail + ', ';
-            Detail := Detail + Format('%d/%d %s match', [JsonInt(CasesObj, 'matched', 0), JsonInt(CasesObj, 'total', 0), Pluralize(JsonInt(CasesObj, 'total', 0), 'case', 'cases')]);
+            Detail := Detail + Format('%d/%d %s %s', [JsonInt(CasesObj, 'matched', 0), JsonInt(CasesObj, 'total', 0),
+              Pluralize(JsonInt(CasesObj, 'total', 0), 'case', 'cases'),
+              IfThen(JsonInt(CasesObj, 'total', 0) = 1, 'matches', 'match')]);
           end;
 
           if JsonBool(Obj, 'forced', False) then
@@ -3103,8 +3154,16 @@ var
   Known: TJSONArray;
   I: Integer;
   Data: TJSONData;
+  Problem: string;
 begin
   Result := 0;
+  Problem := KnownDiffsParseProblem(Crate);
+  if Problem <> '' then
+  begin
+    SayErr(Problem);
+    Result := -1;
+    Exit;
+  end;
   Known := LoadKnownDiffs(Crate);
   Lines := TStringList.Create;
   try
@@ -3531,7 +3590,9 @@ begin
       if Accepted > BaselineKnown then
         AddedKnown := Accepted - BaselineKnown;
 
-      Detail := Format('%d/%d %s match', [Matched, Total, Pluralize(Total, 'recorded case', 'recorded cases')]);
+      Detail := Format('%d/%d %s %s', [Matched, Total,
+        Pluralize(Total, 'recorded case', 'recorded cases'),
+        IfThen(Total = 1, 'matches', 'match')]);
       if (Accepted > 0) and (AddedKnown > 0) then
         Detail := Format('%s (%d by %s, %s added since the last passing gate: land behavior changes apart from the port)',
           [Detail, Accepted, KnownDiffsFileName, CountNoun(AddedKnown, 'entry', 'entries')])
@@ -3546,10 +3607,12 @@ begin
   end;
 
   GapProblem := KnownDiffsEncodingProblem(PathJoin(Crate, GapsFileName));
+  if GapProblem = '' then
+    GapProblem := KnownDiffsParseProblem(Crate);
   Inc(TotalChecks);
   if GapProblem <> '' then
     GateCheck('gaps', False, GapProblem,
-      'save ' + GapsFileName + ' as UTF-8', Failures)
+      'fix ' + KnownDiffsFileName + ' (one JSON object per line, with `reason`)', Failures)
   else
   begin
     RefreshLayoutGaps(Crate);
@@ -3557,6 +3620,9 @@ begin
     OpenGaps := CountOpenGaps(Crate);
     if OpenGaps = 0 then
       GateCheck('gaps', True, 'no open gaps', '', Failures)
+    else if OpenGaps < 0 then
+      GateCheck('gaps', False, KnownDiffsFileName + ' could not be read',
+        'fix ' + KnownDiffsFileName, Failures)
     else
       GateCheck('gaps', False,
         CountNoun(OpenGaps, 'open gap', 'open gaps') + ' in ' + GapsFileName,
@@ -3654,6 +3720,8 @@ var
   HasHeader, HasKeptHeader: Boolean;
   KData, KArgs: TJSONData;
   ExportArr, KnownList: TJSONArray;
+  Problem: string;
+  OpenGaps: Integer;
 begin
   Crate := AbsolutePath(ACrate);
   if CratePreflight(Crate) <> 0 then
@@ -3680,7 +3748,11 @@ begin
       Md.Add('| Cases | ' + IntToStr(Cases) + ' |');
       Md.Add('| End state | ' + EndStateDescription(EndState) + ' |');
       Md.Add('| Gate passed | ' + BoolToStr(JsonBool(Manifest, 'gate_passed', False), True) + ' |');
-      Md.Add('| Open gaps | ' + IntToStr(CountOpenGaps(Crate)) + ' |');
+      OpenGaps := CountOpenGaps(Crate);
+      if OpenGaps < 0 then
+        Md.Add('| Open gaps | error reading ' + KnownDiffsFileName + ' |')
+      else
+        Md.Add('| Open gaps | ' + IntToStr(OpenGaps) + ' |');
       if LowerCase(EndState) = 'bindings' then
         Md.Add('| Switched on | n/a (bindings) |')
       else
@@ -3736,7 +3808,11 @@ begin
         if FileExists(PathJoin(Crate, GapsFileName)) then
           KnownLines.Text := ReadTextFile(PathJoin(Crate, GapsFileName));
         HasHeader := False;
-        KnownList := LoadKnownDiffs(Crate);
+        Problem := KnownDiffsParseProblem(Crate);
+        if Problem <> '' then
+          KnownList := TJSONArray.Create
+        else
+          KnownList := LoadKnownDiffs(Crate);
         try
           for I := 0 to KnownLines.Count - 1 do
           begin
