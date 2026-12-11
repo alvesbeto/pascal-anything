@@ -9,7 +9,7 @@ uses
 
 const
   AppName = 'pascal-anything';
-  AppVersion = '0.3.27';
+  AppVersion = '0.3.29';
   SchemaBridge = 'pascal-anything/bridge@1';
   SchemaAnalyze = 'pascal-anything/analyze@1';
   CasesFileName = 'cases.jsonl';
@@ -55,6 +55,7 @@ function FindPython: string;
 function HostPlatform: string;
 function Pluralize(Count: Integer; const SingularNoun, PluralNoun: string): string;
 function CountNoun(Count: Integer; const SingularNoun, PluralNoun: string): string;
+function RatioNoun(AMatched, ATotal: Integer; const SingularNoun, PluralNoun: string): string;
 function IsoUtcTimestamp: string;
 function GetGitCommit(const ADir: string): string;
 function ShellQuote(const S: string): string;
@@ -296,7 +297,7 @@ begin
     begin
       if Parts[I] = '' then
         Continue;
-      Found := FileExistsOnPath(Parts[I], ACmd);
+      Found := FileExistsOnPath(ExpandFileName(Parts[I]), ACmd);
       if Found <> '' then
         Exit(Found);
     end;
@@ -339,6 +340,18 @@ begin
   Result := Pos(Needle, '/' + Norm + '/') > 0;
 end;
 
+procedure PipeReadAll(ASrc: TStream; ADest: TStream);
+var
+  Buf: array[0..8191] of Byte;
+  N: Integer;
+begin
+  repeat
+    N := ASrc.Read(Buf[0], SizeOf(Buf));
+    if N > 0 then
+      ADest.Write(Buf[0], N);
+  until N = 0;
+end;
+
 function RunCapture(const AExe: string; const AArgs: array of string;
   out AStdout, AStderr: string; out AExit: Integer;
   const AWorkDir: string): Boolean;
@@ -370,8 +383,8 @@ begin
     P.Options := [poUsePipes, poWaitOnExit];
     try
       P.Execute;
-      OutS.CopyFrom(P.Output, 0);
-      ErrS.CopyFrom(P.Stderr, 0);
+      PipeReadAll(P.Output, OutS);
+      PipeReadAll(P.Stderr, ErrS);
       AStdout := OutS.DataString;
       AStderr := ErrS.DataString;
       { On Unix, ExitCode applies WIFEXITED to a value FPC already decoded,
@@ -667,6 +680,11 @@ end;
 function CountNoun(Count: Integer; const SingularNoun, PluralNoun: string): string;
 begin
   Result := IntToStr(Count) + ' ' + Pluralize(Count, SingularNoun, PluralNoun);
+end;
+
+function RatioNoun(AMatched, ATotal: Integer; const SingularNoun, PluralNoun: string): string;
+begin
+  Result := Format('%d/%d %s', [AMatched, ATotal, Pluralize(ATotal, SingularNoun, PluralNoun)]);
 end;
 
 function IsoUtcTimestamp: string;

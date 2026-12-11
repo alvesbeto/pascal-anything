@@ -3097,9 +3097,11 @@ begin
           if GateObj <> nil then
           begin
             if JsonBool(GateObj, 'passed', False) then
-              Detail := Format('GATE PASS (%d/%d checks)', [JsonInt(GateObj, 'checks_passed', 0), JsonInt(GateObj, 'checks', 0)])
+              Detail := 'GATE PASS (' + RatioNoun(JsonInt(GateObj, 'checks_passed', 0),
+                JsonInt(GateObj, 'checks', 0), 'check', 'checks') + ')'
             else
-              Detail := Format('GATE FAIL (%d/%d checks)', [JsonInt(GateObj, 'checks_passed', 0), JsonInt(GateObj, 'checks', 0)]);
+              Detail := 'GATE FAIL (' + RatioNoun(JsonInt(GateObj, 'checks_passed', 0),
+                JsonInt(GateObj, 'checks', 0), 'check', 'checks') + ')';
           end;
 
           CasesObj := Obj.FindPath('cases') as TJSONObject;

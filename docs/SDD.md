@@ -67,6 +67,7 @@ CLI + agent skills to migrate any codebase to Free Pascal/Lazarus with behaviora
 - v0.3.26: `gate` audits every `.dfm` beside the unit (D18) and replaces an all-`TODO` export list with the listed names (D23)
 - v0.3.27: `gate` flags a recorded name the original no longer exports, and `report` marks each export seen or unknown (D24). A `check`/`differs` acceptance does not close a behavior mismatch (D16)
 - v0.3.28: upstream sync — `setup` installs the workflow skill for Cursor in `~/.cursor/skills/pascal-anything`, inspired by rust-anything #2132; MCP merge unchanged (D21)
+- v0.3.29: upstream sync — audit `log` prints `1/1 check` for a single gate check (#2142); `Which` resolves relative `PATH` directories like `spawn` (#2139)
 
 - OpenBot routine `rust-anything-upstream-sync`: hourly (America/Sao_Paulo :15), thread; tracker `docs/upstream-rust-anything.json`
 - OpenBot routine `awesome-rea-upstream-sync`: hourly (America/Sao_Paulo :45), thread; tracker `docs/upstream-awesome-rea.json`
