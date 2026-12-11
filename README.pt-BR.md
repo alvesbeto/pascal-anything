@@ -80,7 +80,7 @@ analyze → bridge → record → port.pas → build → diff → gate → repor
 | `report` | Relatório de revisão em `report/REPORT.md` (end-state, métricas, diffs aceitos, lacunas abertas) |
 | `log` | Lê o log de auditoria de switches, gates e commits de `pascal/audit.jsonl` |
 | `go` | Atalho para a unidade candidata óbvia |
-| `setup` / `doctor` | Skill nos agentes + checagem de ferramentas (FPC, lazbuild, sandbox). `setup` grava este servidor em `~/.cursor/mcp.json` e mantém os outros. `doctor --json` traz um veredito `ok` com cada checagem |
+| `setup` / `doctor` | Skill nos agentes + checagem de ferramentas (FPC, lazbuild, sandbox). `setup` grava a skill em `~/.agents/skills` e `~/.cursor/skills` e este servidor em `~/.cursor/mcp.json` sem mexer nos demais. `doctor --json` traz um veredito `ok` com cada checagem |
 | `skill-eval` | Confere se a skill e `pascal-anything --help` citam os mesmos comandos |
 | `mcp` | Ferramentas MCP stdio dos mesmos passos |
 

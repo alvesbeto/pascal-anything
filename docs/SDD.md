@@ -28,7 +28,7 @@ CLI + agent skills to migrate any codebase to Free Pascal/Lazarus with behaviora
 | D18 | Layout audit is a gate check on a form | `gate` runs `dfm_lfm_layout_audit.py` for every `.dfm` beside the bridged unit and writes each miss as a `layout` gap. A missing `.lfm` is itself a gap |
 | D19 | TypeScript/JavaScript and Go recorders | `record` runs exported JS/TS functions with node, and exported Go functions through a temporary `go test` that is deleted afterwards. Both write `cases.jsonl` the same way Python and Delphi already do |
 | D20 | shadow, bench and fuzz sit beside diff | `shadow` reruns the original and the harness and writes mismatches to `gaps.jsonl` (`check` = `shadow`). `fuzz` does that for fresh inputs (`check` = `fuzz`). `bench` times both and writes `bench.json`. `gate` stays the done bar |
-| D21 | setup merges the Cursor MCP entry | `setup` adds or updates the `pascal-anything` server in `~/.cursor/mcp.json` and leaves every other server in place. A file that is not valid JSON is left unchanged |
+| D21 | setup merges the Cursor MCP entry and Cursor skills | `setup` adds or updates the `pascal-anything` server in `~/.cursor/mcp.json`, installs the workflow skill under `~/.cursor/skills/pascal-anything` (`SKILL.md`, `whole-app.md`), and keeps the same bundle in `~/.agents/skills`. Invalid `mcp.json` is left unchanged |
 | D22 | skill-eval checks the skill against the CLI | `skill-eval` fails when one of the loop commands is missing from `pascal-anything --help` or from `skills/pascal-anything/SKILL.md` |
 | D23 | Unrecorded exports stay open | `gate` asks the original recorder to list exports. Each name absent from `cases.jsonl` is a `coverage` gap, including a Go function whose signature the recorder cannot call. When every manifest export is still `TODO`, `gate` replaces that list with the names it listed and leaves a hand-filled list alone. A real omission is accepted in `known-diffs.jsonl` with `check`, `differs` and `reason` |
 | D24 | Diff the export inventory before trusting cases | `gate` writes an `inventory` gap for each `cases.jsonl` name the original no longer exports, so a stale recording cannot pass as current behavior. An empty export list beside existing cases is one gap: the surface is unknown, not empty. `report` marks each export seen or unknown. Re-record; do not edit cases to drop a name |
@@ -66,6 +66,7 @@ CLI + agent skills to migrate any codebase to Free Pascal/Lazarus with behaviora
 - v0.3.25: unrecorded exports are `coverage` gaps inside `gate` (D23)
 - v0.3.26: `gate` audits every `.dfm` beside the unit (D18) and replaces an all-`TODO` export list with the listed names (D23)
 - v0.3.27: `gate` flags a recorded name the original no longer exports, and `report` marks each export seen or unknown (D24). A `check`/`differs` acceptance does not close a behavior mismatch (D16)
+- v0.3.28: upstream sync — `setup` installs the workflow skill for Cursor in `~/.cursor/skills/pascal-anything`, inspired by rust-anything #2132; MCP merge unchanged (D21)
 
 - OpenBot routine `rust-anything-upstream-sync`: hourly (America/Sao_Paulo :15), thread; tracker `docs/upstream-rust-anything.json`
 - OpenBot routine `awesome-rea-upstream-sync`: hourly (America/Sao_Paulo :45), thread; tracker `docs/upstream-awesome-rea.json`

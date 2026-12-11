@@ -520,7 +520,7 @@ end;
 
 function CmdSetup(const ARoot: string): Integer;
 var
-  Home, AgentsDir, SkillDir, ClaudeDir: string;
+  Home, AgentsDir, SkillDir, CursorSkillDir, ClaudeDir: string;
   SkillSrc, SkillMdDest, WholeAppDest, McpDest: string;
   SkillMdContent, WholeAppContent: string;
   SelfBin, McpJson: string;
@@ -534,6 +534,28 @@ var
     Changed := True;
   end;
 
+  procedure InstallSkillBundle(const DestDir: string);
+  var
+    Before: Boolean;
+  begin
+    Before := Changed;
+    EnsureDir(DestDir);
+    if FileExists(PathJoin(SkillSrc, 'SKILL.md')) then
+    begin
+      SkillMdDest := PathJoin(DestDir, 'SKILL.md');
+      SkillMdContent := ReadTextFile(PathJoin(SkillSrc, 'SKILL.md'));
+      MaybeWrite(SkillMdDest, SkillMdContent);
+    end;
+    if FileExists(PathJoin(SkillSrc, 'whole-app.md')) then
+    begin
+      WholeAppDest := PathJoin(DestDir, 'whole-app.md');
+      WholeAppContent := ReadTextFile(PathJoin(SkillSrc, 'whole-app.md'));
+      MaybeWrite(WholeAppDest, WholeAppContent);
+    end;
+    if Changed and not Before then
+      Say('Skill installed at ' + DestDir);
+  end;
+
 begin
   Home := UserHomeDir;
   SelfBin := Which(AppName);
@@ -543,26 +565,14 @@ begin
     SelfBin := AbsolutePath(ParamStr(0));
 
   Changed := False;
-  AgentsDir := PathJoin(Home, '.agents');
-  SkillDir := PathJoin3(AgentsDir, 'skills', AppName);
-  EnsureDir(SkillDir);
   SkillSrc := PathJoin3(ARoot, 'skills', AppName);
   if DirectoryExists(SkillSrc) then
   begin
-    SkillMdDest := PathJoin(SkillDir, 'SKILL.md');
-    WholeAppDest := PathJoin(SkillDir, 'whole-app.md');
-    if FileExists(PathJoin(SkillSrc, 'SKILL.md')) then
-    begin
-      SkillMdContent := ReadTextFile(PathJoin(SkillSrc, 'SKILL.md'));
-      MaybeWrite(SkillMdDest, SkillMdContent);
-    end;
-    if FileExists(PathJoin(SkillSrc, 'whole-app.md')) then
-    begin
-      WholeAppContent := ReadTextFile(PathJoin(SkillSrc, 'whole-app.md'));
-      MaybeWrite(WholeAppDest, WholeAppContent);
-    end;
-    if Changed then
-      Say('Skill installed at ' + SkillDir);
+    AgentsDir := PathJoin(Home, '.agents');
+    SkillDir := PathJoin3(AgentsDir, 'skills', AppName);
+    InstallSkillBundle(SkillDir);
+    CursorSkillDir := PathJoin(PathJoin3(Home, '.cursor', 'skills'), AppName);
+    InstallSkillBundle(CursorSkillDir);
   end
   else
     SayErr('skills/' + AppName + ' not found under ' + ARoot);
