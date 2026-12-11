@@ -22,6 +22,10 @@ Ao portar com o Pascal Anything, **prefira o ecossistema oficial Lazarus / Free 
 4. **Frameworks de domínio relevantes** — frameworks FPC/Lazarus estabelecidos que batem com o domínio do app original (banco, REST, relatórios, etc.), com licença clara e manutenção ativa.
 5. **FFI fino / processo externo** — só quando a dependência não puder ser substituída de forma razoável; mantenha a fronteira pequena e coberta pelo `gate`.
 
+## TCP/UDP bloqueante (Synapse e afins)
+
+Ports de download managers costumam usar `blcksock` / `ssockets` (Synapse). O Lazarus não deduz isso só pelo `uses` — inclua caminhos ou pacotes no `.lpi`. Verificação heurística: `python3 scripts/validate_lazarus_lpi.py lazarus/` (avisos).
+
 ## Regras para agentes
 
 - Ports CLI / biblioteca: fique em **FPC + FCL**; não puxe LCL sem UI.

@@ -1,0 +1,4 @@
+{"fn": "magnet_btih_hex", "args": [""], "ok": ""}
+{"fn": "magnet_valid", "args": [" "], "ok": false}
+{"fn": "magnet_btih_hex", "args": ["a"], "ok": ""}
+{"fn": "magnet_valid", "args": ["Hello, World!"], "ok": false}

@@ -32,6 +32,7 @@ CLI + agent skills to migrate any codebase to Free Pascal/Lazarus with behaviora
 | D22 | skill-eval checks the skill against the CLI | `skill-eval` fails when one of the loop commands is missing from `pascal-anything --help` or from `skills/pascal-anything/SKILL.md` |
 | D23 | Unrecorded exports stay open | `gate` asks the original recorder to list exports. Each name absent from `cases.jsonl` is a `coverage` gap, including a Go function whose signature the recorder cannot call. When every manifest export is still `TODO`, `gate` replaces that list with the names it listed and leaves a hand-filled list alone. A real omission is accepted in `known-diffs.jsonl` with `check`, `differs` and `reason` |
 | D24 | Diff the export inventory before trusting cases | `gate` writes an `inventory` gap for each `cases.jsonl` name the original no longer exports, so a stale recording cannot pass as current behavior. An empty export list beside existing cases is one gap: the surface is unknown, not empty. `report` marks each export seen or unknown. Re-record; do not edit cases to drop a name |
+| D25 | Whole-app Lazarus GUI hygiene | When `lazarus/` exists, `gate` runs `validate_lazarus_lpr.py` (`windows_res_linked`) and, for non-Delphi or `.dfm`-less trees, `source_ui_action_audit.py` (`ui_action`). Templates and docs: `windows-lazarus-manifest`, `ui-event-fidelity`, `demo/magnet-py`, `demo/whole-app-lazarus` |
 
 
 ## Status

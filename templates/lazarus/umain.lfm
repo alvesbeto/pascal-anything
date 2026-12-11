@@ -1,0 +1,90 @@
+object MainForm: TMainForm
+  Left = 0
+  Top = 0
+  Caption = 'Main'
+  ClientHeight = 300
+  ClientWidth = 500
+  Position = poScreenCenter
+  LCLVersion = '3.99.0.0'
+  Menu = MainMenu1
+  object ToolBar1: TToolBar
+    Left = 0
+    Top = 0
+    Width = 500
+    Height = 32
+    AutoSize = True
+    TabOrder = 0
+    object btnStart: TToolButton
+      Action = actStart
+    end
+    object btnStop: TToolButton
+      Action = actStop
+    end
+  end
+  object ListView1: TListView
+    Left = 0
+    Top = 32
+    Width = 500
+    Height = 247
+    Align = alClient
+    PopupMenu = PopupMenu1
+    TabOrder = 1
+  end
+  object StatusBar1: TStatusBar
+    Left = 0
+    Top = 279
+    Width = 500
+    Height = 21
+    Panels = <>
+    SimplePanel = True
+    Align = alBottom
+  end
+  object ActionList1: TActionList
+    object actStart: TAction
+      Caption = 'Start'
+      OnExecute = actStartExecute
+      OnUpdate = UpdateActions
+    end
+    object actStop: TAction
+      Caption = 'Stop'
+      OnUpdate = UpdateActions
+    end
+    object actPause: TAction
+      Caption = 'Pause'
+      OnUpdate = UpdateActions
+    end
+    object actRemove: TAction
+      Caption = 'Remove'
+      OnUpdate = UpdateActions
+    end
+    object actCopyLink: TAction
+      Caption = 'Copy link'
+      OnUpdate = UpdateActions
+    end
+  end
+  object MainMenu1: TMainMenu
+    object miTask: TMenuItem
+      Caption = 'Task'
+      object miStart: TMenuItem
+        Action = actStart
+      end
+      object miStop: TMenuItem
+        Action = actStop
+      end
+    end
+  end
+  object PopupMenu1: TPopupMenu
+    object pmStart: TMenuItem
+      Action = actStart
+    end
+    object pmRemove: TMenuItem
+      Action = actRemove
+    end
+  end
+  object RefreshTimer: TTimer
+    Enabled = False
+    OnTimer = RefreshTimerTimer
+    Left = 400
+    Top = 80
+  end
+end

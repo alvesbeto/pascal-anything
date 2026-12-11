@@ -22,6 +22,13 @@ When porting with Pascal Anything, **prefer the official Lazarus / Free Pascal e
 4. **Relevant domain frameworks** — established FPC/Lazarus frameworks that match the original app’s domain (for example database layers, REST routers, or reporting tools commonly used with Lazarus). Prefer packages with clear licenses and active maintenance.
 5. **Thin FFI / external process** — only when a dependency cannot be replaced reasonably; keep the boundary small and gate-tested.
 
+## Blocking TCP/UDP (Synapse and friends)
+
+Ports from download managers, agents, or legacy Delphi often `uses blcksock` / `ssockets` (Synapse). Lazarus does not infer those units from `uses` alone — add **search paths** or install the Synapse package and list it in the `.lpi` (`RequiredPackages` / `OtherUnitFiles`).
+
+- Heuristic check: `python3 scripts/validate_lazarus_lpi.py lazarus/` (warnings only).
+- Prefer **FCL** (`fphttpclient`, `ssockets` via Synapse only when you need blocking UDP/TCP exactly as the original).
+
 ## Rules for agents
 
 - CLI / library ports: stay on **FPC + FCL**; do not pull LCL unless the unit is UI.

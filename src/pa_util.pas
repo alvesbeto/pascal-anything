@@ -66,6 +66,7 @@ function HarnessIsStub(const Content: string): Boolean;
 function CompanionRecordUnit(const Root, UnitRel: string): string;
 function NearFloat(A, B, Tolerance: Double): Boolean;
 function CheckFloatTolerance(Tolerance: Double; out ErrMsg: string): Boolean;
+function DirHasExt(const ADir, AExt: string): Boolean;
 
 implementation
 

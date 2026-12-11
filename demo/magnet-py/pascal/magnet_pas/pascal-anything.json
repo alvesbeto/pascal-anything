@@ -1,0 +1,32 @@
+{
+  "schema" : "pascal-anything/bridge@1",
+  "root" : "/home/beto/Documentos/dev/Repositorios/pascal-anything/demo/magnet-py",
+  "unit" : "magnet.py",
+  "kind" : "fpc-package",
+  "package_name" : "magnet_pas",
+  "lang" : "python",
+  "target" : "pascal-lazarus",
+  "enabled" : false,
+  "end_state" : "replace",
+  "exports" : [
+    {
+      "name" : "magnet_btih_hex",
+      "file" : "magnet.py",
+      "note" : "golden magnets in inputs.jsonl"
+    },
+    {
+      "name" : "magnet_valid",
+      "file" : "magnet.py",
+      "note" : "40-hex and 32-hex acceptance"
+    }
+  ],
+  "recorded_at" : "2026-12-11T13:15:51",
+  "case_count" : 4,
+  "recorder" : "python",
+  "sandboxed" : true,
+  "built_at" : "2026-12-11T13:15:51",
+  "gate_passed" : true,
+  "gate_at" : "2026-12-11T13:16:53",
+  "known_diffs" : 0,
+  "open_gaps" : 0
+}

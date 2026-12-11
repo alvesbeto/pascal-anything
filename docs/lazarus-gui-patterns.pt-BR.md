@@ -56,6 +56,12 @@ Ver [stack.pt-BR.md](stack.pt-BR.md).
 
 - `.lpi` com pacotes necessários; `lfm_field_audit.py`.
 - `lazbuild`; copiar `assets/` junto ao binário no dev.
+- **Windows:** `{$R *.res}` no `app.lpr` — [windows-lazarus-manifest.pt-BR.md](windows-lazarus-manifest.pt-BR.md).
+- Templates: [`templates/lazarus/app.lpr`](../templates/lazarus/app.lpr), [`umain.pas`](../templates/lazarus/umain.pas).
+
+### 7. Eventos (origem não-Delphi)
+
+`scripts/source_ui_action_audit.py` — [ui-event-fidelity.pt-BR.md](ui-event-fidelity.pt-BR.md).
 
 ## Ferramentas só Delphi
 

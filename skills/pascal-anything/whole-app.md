@@ -27,6 +27,8 @@ analyze --whole-app → record app behavior → front door (Pascal owns entry) �
 
 Whole-app migrations with a desktop UI (Delphi, Java Swing, C# WinForms, Python desktop, etc.) converge on **Lazarus LCL**: non-visual units gate first; forms are rewritten, not transpiled. Follow [docs/lazarus-gui-patterns.md](../../docs/lazarus-gui-patterns.md) for toolbar/app assets, FortesReport CE for printable views, and [docs/stack.md](../../docs/stack.md) for component choice. Copy `templates/lazarus/app_assets.pas` when you want shared icon/toolbar helpers without Delphi-specific names.
 
+**Windows shell:** use [`templates/lazarus/app.lpr`](../../templates/lazarus/app.lpr) (`{$R *.res}`) and [docs/windows-lazarus-manifest.md](../../docs/windows-lazarus-manifest.md). **Non-Delphi UI:** there is no `.dfm`; grep `on_action_id` / `init_actions` in the original and match `TAction` + `OnUpdate` — [docs/ui-event-fidelity.md](../../docs/ui-event-fidelity.md), `scripts/source_ui_action_audit.py`. **Magnet/torrent helpers:** golden strings in `TASK.md`; avoid the hex-prefix loop anti-pattern documented there. Run `scripts/validate_lazarus_lpi.py` when `uses` mentions Synapse/`blcksock`.
+
 ## Delphi sources
 
 A Delphi tree (`.dproj`, `.dpr`, `.dpk`, `.dfm`, `.fmx`) uses this same whole-app flow. It is not already a Lazarus project. Port one `.pas` unit at a time. `record` characterizes non-visual functions with `fpc -Mdelphi`. Map VCL onto LCL; rebuild FireMonkey with LCL controls. Assemble the `.lpi` only after each unit gates.

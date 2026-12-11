@@ -47,6 +47,16 @@ def main() -> None:
         if missing_skill:
             print("skill-eval: missing from SKILL.md: " + ", ".join(missing_skill), file=sys.stderr)
         sys.exit(1)
+
+    app_lpr = ROOT / "templates" / "lazarus" / "app.lpr"
+    lpr_text = app_lpr.read_text(encoding="utf-8")
+    if "{$R *.res}" not in lpr_text and "{$r *.res}" not in lpr_text.lower():
+        print("skill-eval: templates/lazarus/app.lpr must contain {$R *.res}", file=sys.stderr)
+        sys.exit(1)
+    if "windows-lazarus-manifest" not in skill:
+        print("skill-eval: SKILL.md should link docs/windows-lazarus-manifest.md", file=sys.stderr)
+        sys.exit(1)
+
     print(f"skill-eval: OK ({len(CMDS)} commands in help and SKILL.md)")
 
 

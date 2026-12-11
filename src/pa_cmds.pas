@@ -674,7 +674,13 @@ begin
           Md.Add('- target: **Pascal/Lazarus** (FPC package + `port.pas` stubs; official LCL/FCL first)');
 
           if WholeApp then
+          begin
             Md.Add('- mode: whole app (unit by unit, then lift)');
+            Md.Add('- GUI Windows: link `{$R *.res}` in `app.lpr` — [windows-lazarus-manifest.md](docs/windows-lazarus-manifest.md)');
+            Md.Add('- Non-Delphi UI: inventory `act_*` / `on_action_id` → `TAction` + `OnUpdate` — [ui-event-fidelity.md](docs/ui-event-fidelity.md)');
+            Md.Add('- Plan dependencies: TCP/UDP (Synapse/`blcksock`), SQL (SQLDB/Zeos), reports (Fortes CE) — [stack.md](docs/stack.md)');
+            Md.Add('- Torrent/magnet ports: add golden magnet strings to bridge `TASK.md` and gate a non-visual parser unit first');
+          end;
           if Lang = 'delphi' then
           begin
             Md.Add('- source: **Delphi** (`.dproj` / `.dpr` / `.dpk` / `.dfm` / `.fmx`)');
@@ -903,7 +909,10 @@ begin
     '6. `pascal-anything build ' + SuggestedPath(Dest) + '` && `pascal-anything diff ' + SuggestedPath(Dest) + '`' + LineEnding +
     '7. Call it done only when `pascal-anything gate ' + SuggestedPath(Dest) + '` passes.' + LineEnding +
     LineEnding +
-    'Do not paste recorded results into source. Do not weaken tests.' + LineEnding;
+    'Do not paste recorded results into source. Do not weaken tests.' + LineEnding +
+    LineEnding +
+    'Whole-app GUI: copy `templates/lazarus/app.lpr` (`{$R *.res}`), `umain.*`, `unative.pas`; see docs/windows-lazarus-manifest.md and ui-event-fidelity.md. ' +
+    'Torrent/magnet units: add golden magnet strings here and avoid shrinking `Result` in a hex-prefix loop.' + LineEnding;
   if Lang = 'delphi' then
     Task := Task +
       LineEnding +
@@ -3317,6 +3326,181 @@ begin
   end;
 end;
 
+function LazarusProjectDir(const Root: string): string;
+begin
+  Result := '';
+  if (Root <> '') and DirHasExt(Root, '.lpi') then
+    Exit(Root);
+  if DirectoryExists(PathJoin(Root, 'lazarus')) and
+     (DirHasExt(PathJoin(Root, 'lazarus'), '.lpi') or
+      DirHasExt(PathJoin(Root, 'lazarus'), '.lpr')) then
+    Exit(PathJoin(Root, 'lazarus'));
+end;
+
+function RepoHasAnyDfm(const Root: string): Boolean;
+var
+  Info: TSearchRec;
+begin
+  Result := False;
+  if Root = '' then
+    Exit;
+  if FindFirst(PathJoin(Root, '*.dfm'), faAnyFile, Info) = 0 then
+  begin
+    try
+      Result := (Info.Attr and faDirectory) = 0;
+    finally
+      FindClose(Info);
+    end;
+  end;
+end;
+
+function FirstSourceUiDir(const Root: string): string;
+const
+  Names: array[0..4] of string = (
+    'original-ui', 'src', 'source', 'ui', 'client');
+var
+  I: Integer;
+begin
+  Result := '';
+  for I := Low(Names) to High(Names) do
+    if DirectoryExists(PathJoin(Root, Names[I])) then
+      Exit(PathJoin(Root, Names[I]));
+  if DirectoryExists(Root) then
+    Result := Root;
+end;
+
+procedure AppendScriptJsonlGaps(const Crate, ScriptName: string;
+  const Args: array of string; const CheckName: string; Fresh: TStringList);
+var
+  Py, Script, OutS, ErrS: string;
+  Code, I: Integer;
+  Lines: TStringList;
+  Data: TJSONData;
+begin
+  if Fresh = nil then
+    Exit;
+  Py := FindPython;
+  Script := FindRecordScript(ScriptName);
+  if (Py = '') or (Script = '') then
+  begin
+    Fresh.Add(GapLine(CheckName, CheckName + ' audit could not run',
+      'python3 and scripts/' + ScriptName));
+    Exit;
+  end;
+  if (not RunCapture(Py, Args, OutS, ErrS, Code)) or (Code = 2) then
+  begin
+    Fresh.Add(GapLine(CheckName, CheckName + ' audit could not run',
+      ClipText(Trim(ErrS + OutS), 240)));
+    Exit;
+  end;
+  Lines := TStringList.Create;
+  try
+    Lines.Text := OutS;
+    for I := 0 to Lines.Count - 1 do
+    begin
+      if Trim(Lines[I]) = '' then
+        Continue;
+      try
+        Data := GetJSON(Trim(Lines[I]));
+        try
+          if (Data is TJSONObject) and
+             (JsonStr(TJSONObject(Data), 'check', '') = CheckName) then
+            Fresh.Add(Trim(Lines[I]));
+        finally
+          Data.Free;
+        end;
+      except
+      end;
+    end;
+  finally
+    Lines.Free;
+  end;
+end;
+
+procedure RefreshWindowsResGaps(const Crate: string);
+var
+  Manifest: TJSONObject;
+  Root, LazDir, Py, Script: string;
+  Fresh: TStringList;
+begin
+  Fresh := TStringList.Create;
+  try
+    if not LoadManifest(Crate, Manifest) then
+    begin
+      ReplaceGapCheck(Crate, 'windows_res_linked', nil);
+      Exit;
+    end;
+    try
+      Root := JsonStr(Manifest, 'root', '');
+    finally
+      Manifest.Free;
+    end;
+    Root := ResolveExistingRoot(Root, Crate, '');
+    LazDir := LazarusProjectDir(Root);
+    if LazDir = '' then
+    begin
+      ReplaceGapCheck(Crate, 'windows_res_linked', nil);
+      Exit;
+    end;
+    Py := FindPython;
+    Script := FindRecordScript('validate_lazarus_lpr.py');
+    AppendScriptJsonlGaps(Crate, 'validate_lazarus_lpr.py',
+      [Py, Script, '--jsonl', LazDir], 'windows_res_linked', Fresh);
+    ReplaceGapCheck(Crate, 'windows_res_linked', Fresh);
+  finally
+    Fresh.Free;
+  end;
+end;
+
+procedure RefreshUiActionGaps(const Crate: string);
+var
+  Manifest: TJSONObject;
+  Root, Lang, LazDir, OrigDir, UnitFile, Dir, Py, Script: string;
+  Fresh: TStringList;
+begin
+  Fresh := TStringList.Create;
+  try
+    if not LoadManifest(Crate, Manifest) then
+    begin
+      ReplaceGapCheck(Crate, 'ui_action', nil);
+      Exit;
+    end;
+    try
+      Root := JsonStr(Manifest, 'root', '');
+      Lang := JsonStr(Manifest, 'lang', '');
+      UnitFile := JsonStr(Manifest, 'unit', '');
+    finally
+      Manifest.Free;
+    end;
+    Root := ResolveExistingRoot(Root, Crate, UnitFile);
+    LazDir := LazarusProjectDir(Root);
+    if LazDir = '' then
+    begin
+      ReplaceGapCheck(Crate, 'ui_action', nil);
+      Exit;
+    end;
+    Dir := ExtractFileDir(PathJoin(Root, UnitFile));
+    if (Lang = 'delphi') and RepoHasAnyDfm(Dir) then
+    begin
+      ReplaceGapCheck(Crate, 'ui_action', nil);
+      Exit;
+    end;
+    if (Lang = 'delphi') and RepoHasAnyDfm(Root) then
+    begin
+      ReplaceGapCheck(Crate, 'ui_action', nil);
+      Exit;
+    end;
+    OrigDir := FirstSourceUiDir(Root);
+    Py := FindPython;
+    Script := FindRecordScript('source_ui_action_audit.py');
+    AppendScriptJsonlGaps(Crate, 'source_ui_action_audit.py',
+      [Py, Script, '--jsonl', OrigDir, LazDir], 'ui_action', Fresh);
+    ReplaceGapCheck(Crate, 'ui_action', Fresh);
+  finally
+    Fresh.Free;
+  end;
+end;
+
 procedure ReplaceTodoExports(const Crate: string; Names: TStringList);
 var
   Manifest: TJSONObject;
@@ -3629,6 +3813,8 @@ begin
   begin
     RefreshLayoutGaps(Crate);
     RefreshCoverageGaps(Crate);
+    RefreshWindowsResGaps(Crate);
+    RefreshUiActionGaps(Crate);
     OpenGaps := CountOpenGaps(Crate);
     if OpenGaps = 0 then
       GateCheck('gaps', True, 'no open gaps', '', Failures)

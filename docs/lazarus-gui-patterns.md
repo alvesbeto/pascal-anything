@@ -57,6 +57,12 @@ See [stack.md](stack.md#canonical-lcl-gui-guidelines).
 - `.lpi` lists required packages (`SQLDBLaz`, `DateTimeCtrls`, `fortesreport-ce`, SpkToolbar, …).
 - Every streamed `.lfm` control needs a field on the form class; audit: `scripts/lfm_field_audit.py`.
 - Prefer `lazbuild -B`; smoke-run copies `assets/` next to the binary in dev scripts.
+- **Windows:** `{$R *.res}` in `app.lpr` — [windows-lazarus-manifest.md](windows-lazarus-manifest.md); validate with `scripts/validate_lazarus_lpr.py`.
+- **Program templates:** [`templates/lazarus/app.lpr`](../templates/lazarus/app.lpr), [`umain.pas`](../templates/lazarus/umain.pas) (`UpdateActions` stub), [`unative.pas`](../templates/lazarus/unative.pas).
+
+### 7. Non-Delphi action fidelity
+
+When the original builds UI in code (C++/Qt/custom), run `scripts/source_ui_action_audit.py <original> lazarus/`. Same `TActionList` for menu, toolbar, and list `PopupMenu`. See [ui-event-fidelity.md](ui-event-fidelity.md).
 
 ## Delphi-only tooling
 

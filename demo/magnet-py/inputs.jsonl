@@ -1,0 +1,4 @@
+{"fn": "magnet_btih_hex", "args": ["magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=Example&tr=udp%3A%2F%2Ftracker.example%3A1337%2Fannounce"]}
+{"fn": "magnet_btih_hex", "args": ["magnet:?xt=urn:btih:ABCDEF0123456789ABCDEF0123456789ABCDEF01"]}
+{"fn": "magnet_valid", "args": ["magnet:?xt=urn:btih:deadbeefdeadbeefdeadbeefdeadbeefdeadbeef&dn=x"]}
+{"fn": "magnet_valid", "args": ["not a magnet"]}

@@ -23,6 +23,10 @@ analyze --whole-app → record app behavior → front door (Pascal owns entry) �
 4. After all units pass, assemble a Lazarus project (`.lpi`) or FPC program that links them.
 5. Replay end-to-end cases against the Pascal front door before calling the migration done.
 
+## GUI from any language
+
+Whole-app desktop ports converge on **Lazarus LCL**. Use [`templates/lazarus/app.lpr`](../../templates/lazarus/app.lpr) (`{$R *.res}`) and [docs/windows-lazarus-manifest.md](../../docs/windows-lazarus-manifest.md). Non-Delphi UI: [docs/ui-event-fidelity.md](../../docs/ui-event-fidelity.md) + `source_ui_action_audit.py`. Magnet/torrent parsers: golden strings in `TASK.md`, `demo/magnet-py`.
+
 ## Delphi sources
 
 A Delphi tree (`.dproj`, `.dpr`, `.dpk`, `.dfm`, `.fmx`) uses this same whole-app flow. It is not already a Lazarus project. Port one `.pas` unit at a time. `record` characterizes non-visual functions with `fpc -Mdelphi`. A recorded name the original no longer exports is an `inventory` gap; re-record instead of editing `cases.jsonl`. Map VCL onto LCL; rebuild FireMonkey with LCL controls. Assemble the `.lpi` only after each unit gates. `gate` writes each `.dfm`/`.lfm` miss for every form beside the unit to `gaps.jsonl`; the form is done when that list has no open layout row.
