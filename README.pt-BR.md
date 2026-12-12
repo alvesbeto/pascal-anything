@@ -25,6 +25,9 @@ Reescreva seu app em Free Pascal / Lazarus e prove que o comportamento continua 
 
 <p align="center"><sub>Esta tradução pode ficar atrás do <a href="README.md">README em inglês</a>. Contraparte conceitual do <a href="https://github.com/erkamyaman/rust-anything">rust-anything</a> — mesmo loop verificado, alvo Pascal/Lazarus. Sem afiliação oficial.</sub></p>
 
+> [!IMPORTANT]
+> **Sem token de cripto.** Este projeto não tem moeda nem token, e nunca terá. Qualquer token que use o nome ou a marca Pascal Anything não vem deste repositório: não foi criado aqui, não é endossado e este projeto não recebe dinheiro disso. Não compre.
+
 ## Início rápido
 
 Cole isto no seu agente de código:
@@ -69,7 +72,7 @@ analyze → bridge → record → port.pas → build → diff → gate → repor
 
 | Comando | Função |
 | --- | --- |
-| `analyze` | Mapa do repositório e ordem de migração → Pascal/Lazarus |
+| `analyze` | Mapa do repositório. Cada unidade fica `candidate`, `bridged` ou `gated` (`gate` passou, sem lacuna aberta) |
 | `bridge` | Pacote FPC com `src/port.pas`, `harness.lpr` e `--end-state` |
 | `record` | Gera `cases.jsonl` a partir do original: Python, TypeScript/JavaScript, Go e Delphi não visual (`--sandbox` isola rede e arquivos; `--twice` guarda em `gaps.jsonl` o que mudou entre duas capturas) |
 | `build` / `diff` | Compila o harness e compara os casos (respeita `known-diffs.jsonl`; ignora o campo que `record --twice` marcou como instável) |
@@ -79,7 +82,7 @@ analyze → bridge → record → port.pas → build → diff → gate → repor
 | `gate` | Critério de pronto de uma unidade (comportamento, `gaps.jsonl` aberto, exports sem gravação, nome gravado que o original não exporta mais e o audit de layout `.dfm`/`.lfm` de cada form ao lado da unidade) |
 | `report` | Relatório de revisão em `report/REPORT.md` (end-state, métricas, diffs aceitos, lacunas abertas) |
 | `log` | Lê o log de auditoria de switches, gates e commits de `pascal/audit.jsonl` |
-| `go` | Atalho para a unidade candidata óbvia |
+| `go` | Próxima unidade que não está `gated`. Um crate `bridged` continua; `port.pas` e `cases.jsonl` ficam |
 | `setup` / `doctor` | Skill nos agentes + checagem de ferramentas (FPC, lazbuild, sandbox). `setup` grava a skill em `~/.agents/skills` e `~/.cursor/skills` e este servidor em `~/.cursor/mcp.json` sem mexer nos demais. `doctor --json` traz um veredito `ok` com cada checagem |
 | `skill-eval` | Confere se a skill e `pascal-anything --help` citam os mesmos comandos |
 | `mcp` | Ferramentas MCP stdio dos mesmos passos |

@@ -1,9 +1,9 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
-  "lastSeenSha": "9152b2c380596b1d2ab4ef5a4d43641fd230c6b4",
-  "lastSeenMessage": "fix(wire): read an integral JS number as the integer the JSON bridge gives (#2147)",
-  "lastSeenAt": "2026-12-11T12:23:01Z",
-  "lastCheckedAt": "2026-12-11T12:23:01Z",
+  "lastSeenSha": "3bccc0f4bd2af69c12e742b23e511aded533cb47",
+  "lastSeenMessage": "Say in the README that there is no crypto token",
+  "lastSeenAt": "2026-12-12T00:23:01Z",
+  "lastCheckedAt": "2026-12-12T00:23:01Z",
   "notes": "Processed 2 commits from cd835764 through 055a7742 (2026-12-06): website dark-mode default and the rustanything.ai/brand page plus Context Mode partner (#1841, sponsor badges and brand assets in README and translations). Both SKIP: site, sponsor and branding only, nothing portable. Previous sweep: 94 commits c5e5438b through cd835764 (2026-12-05). Ported: MCP not_bridged for a crate folder or manifest that bridge never made, next naming 'pascal-anything bridge <root> <unit>' (#1561); no_recording also matches the CLI's bare 'run record first' line in the combined error text, while the bridge hint wins for a missing folder so a path cannot spoof the recording hint (#1631, #1645); build_failed says to fix the compiler errors in the message before rebuilding (#1552). SKIP: language-specific analyzer and effect-counter work for TS/JS, Python, Go, Ruby, Java, Kotlin, C#, C, PHP, PowerShell and Swift; napi/wasm binding naming; commands without a Pascal counterpart (app, lift, map, obligations, spec, profile, card, bench, shadow, selftest, new); HTTP response bindings; gate error-case wording (no error-case check); float/$int/$float codecs; MCP open-world annotations for bridge/refresh/enable (local enable only flips the manifest flag); -V with --json already works in either order; website, sponsors and brand assets.",
-  "lastSyncNotes": "Processed 9 commits from e3b6363 through 9152b2c (2026-12-11). Ported: audit log gate lines use singular check for 1/1 (#2142); Which resolves relative PATH entries via ExpandFileName so PATH lookup matches spawn (#2139). SKIP: lift staged cases (#2137), Python expandvars (#2138), pin unreadable pinned.json (#2140), bench stale timings (#2141), map last-diff wording (#2143), Pro pricing site (#2146), wire JS integral numbers (#2147)."
+  "lastSyncNotes": "Processed 11 commits from c8a9d425 through 3bccc0f4 (2026-12-11/12). Ported: README no-crypto-token notice in EN and pt-BR (#3bccc0f4). SKIP: Pro site pages (#c8a9d425–#c4b6c9ad), C# using aliases (#2149), Unix process-group kill (#2152), social preview asset, rust-only doctor/first-run overhaul (#050a26c2)."
 }

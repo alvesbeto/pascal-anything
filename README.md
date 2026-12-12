@@ -25,6 +25,9 @@ Rewrite your app in Free Pascal / Lazarus, and prove it still behaves the same.
 
 <p align="center"><sub>Conceptual counterpart of <a href="https://github.com/erkamyaman/rust-anything">rust-anything</a> — same verified loop, Pascal/Lazarus target. Not affiliated.</sub></p>
 
+> [!IMPORTANT]
+> **No crypto token.** This project has no coin or token, and will never issue one. Any token using the Pascal Anything name or branding is not from this repository: it was not created here, is not endorsed, and this project receives no money from it. Do not buy it.
+
 ## Quick start
 
 Paste this into your coding agent:
@@ -69,7 +72,7 @@ analyze → bridge → record → port.pas → build → diff → gate → repor
 
 | Command | Role |
 | --- | --- |
-| `analyze` | Map the repo and migration order → Pascal/Lazarus |
+| `analyze` | Map the repo. Each unit is `candidate`, `bridged`, or `gated` (passed `gate`, no open gap) |
 | `bridge` | FPC package with `src/port.pas`, `harness.lpr`, and `--end-state` |
 | `record` | Write `cases.jsonl` from the original: Python, TypeScript/JavaScript, Go, and non-visual Delphi (`--sandbox` isolates network and files; `--twice` keeps fields that move in `gaps.jsonl`) |
 | `build` / `diff` | Compile the harness and compare cases (honors `known-diffs.jsonl`; skips fields `record --twice` marked as moved) |
@@ -79,7 +82,7 @@ analyze → bridge → record → port.pas → build → diff → gate → repor
 | `gate` | Definition of done for one unit (behavior, open `gaps.jsonl`, unrecorded exports, a recorded name the original no longer exports, and the `.dfm`/`.lfm` layout audit for every form beside the unit) |
 | `report` | Reviewer report in `report/REPORT.md` (end-state, metrics, intended diffs, open gaps) |
 | `log` | Read audit log of switches, gate runs and commits from `pascal/audit.jsonl` |
-| `go` | Shortcut for the obvious candidate unit |
+| `go` | Next unit that is not `gated`. A `bridged` crate is continued; `port.pas` and `cases.jsonl` stay |
 | `setup` / `doctor` | Agent skill + toolchain checks (FPC, lazbuild, sandbox). `setup` writes the skill to `~/.agents/skills` and `~/.cursor/skills`, and merges this server into `~/.cursor/mcp.json` without touching other servers. `doctor --json` carries an `ok` verdict and every check |
 | `skill-eval` | Check that the skill and `pascal-anything --help` name the same commands |
 | `mcp` | MCP stdio tools for the same steps |
