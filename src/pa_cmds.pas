@@ -220,7 +220,8 @@ begin
       if PathHasSegment(All[I], '.git') or
          PathHasSegment(All[I], 'node_modules') or
          PathHasSegment(All[I], 'vendor') or
-         PathHasSegment(All[I], 'pascal') then
+         PathHasSegment(All[I], 'pascal') or
+         PathHasSegment(All[I], 'lazarus') then
         Continue;
       Ext := LowerCase(ExtractFileExt(All[I]));
       if Exts.IndexOf(Ext) >= 0 then
@@ -603,17 +604,109 @@ begin
   Result := 0;
 end;
 
+function CountOpenGaps(const Crate: string): Integer; forward;
+
+function NormUnitKey(const S: string): string;
+begin
+  Result := LowerCase(StringReplace(Trim(S), '\', '/', [rfReplaceAll]));
+  while (Result <> '') and ((Result[1] = '/') or (Copy(Result, 1, 2) = './')) do
+  begin
+    if Result[1] = '/' then
+      Delete(Result, 1, 1)
+    else
+      Delete(Result, 1, 2);
+  end;
+end;
+
+function UnitStatusPhrase(const Status, CrateRel: string): string;
+begin
+  if Status = 'gated' then
+    Result := 'gated `' + CrateRel + '`'
+  else if Status = 'bridged' then
+    Result := 'bridged `' + CrateRel + '` (continue this crate; do not bridge again)'
+  else
+    Result := 'candidate';
+end;
+
+function LoadPortIndex(const Root: string): TJSONObject;
+var
+  PascalDir, CrateAbs, UnitName, Key, Status, CrateRel: string;
+  Info: TSearchRec;
+  Manifest: TJSONObject;
+  Gaps, Existing: Integer;
+  Prev: TJSONData;
+
+  procedure Remember(const AKey, AStatus, ARel, AAbs: string);
+  var
+    Obj: TJSONObject;
+  begin
+    Existing := Result.IndexOfName(AKey);
+    if Existing >= 0 then
+    begin
+      Prev := Result.Items[Existing];
+      if (Prev is TJSONObject) and
+         (JsonStr(TJSONObject(Prev), 'status', '') = 'gated') then
+        Exit;
+      Result.Delete(Existing);
+    end;
+    Obj := TJSONObject.Create;
+    Obj.Add('status', AStatus);
+    Obj.Add('crate_rel', ARel);
+    Obj.Add('crate_abs', AAbs);
+    Result.Add(AKey, Obj);
+  end;
+
+begin
+  Result := TJSONObject.Create;
+  PascalDir := PathJoin(Root, 'pascal');
+  if not DirectoryExists(PascalDir) then
+    Exit;
+  if FindFirst(PathJoin(PascalDir, '*'), faAnyFile, Info) <> 0 then
+    Exit;
+  try
+    repeat
+      if (Info.Name = '.') or (Info.Name = '..') then
+        Continue;
+      if (Info.Attr and faDirectory) = 0 then
+        Continue;
+      CrateAbs := PathJoin(PascalDir, Info.Name);
+      if not LoadManifest(CrateAbs, Manifest) then
+        Continue;
+      try
+        UnitName := JsonStr(Manifest, 'unit', '');
+        Key := NormUnitKey(UnitName);
+        if Key = '' then
+          Continue;
+        Status := 'bridged';
+        if JsonBool(Manifest, 'gate_passed', False) then
+        begin
+          Gaps := CountOpenGaps(CrateAbs);
+          if Gaps = 0 then
+            Status := 'gated';
+        end;
+        CrateRel := RelPath(Root, CrateAbs);
+        Remember(Key, Status, CrateRel, CrateAbs);
+      finally
+        Manifest.Free;
+      end;
+    until FindNext(Info) <> 0;
+  finally
+    FindClose(Info);
+  end;
+end;
+
 function CmdAnalyze(const ARoot: string; AsJson, WholeApp: Boolean;
   const OutFile, LangOverride: string): Integer;
 var
-  Root, Lang: string;
+  Root, Lang, UnitRel, Status, CrateRel, NextStatus, NextUnit, NextCrate, FormName: string;
   Files, Exts: TStringList;
   I: Integer;
-  Plan: TJSONObject;
+  Plan, Ports, Entry: TJSONObject;
   Arr: TJSONArray;
   U: TJSONObject;
   Md: TStringList;
   OutText: string;
+  Found: TJSONData;
 begin
   Root := AbsolutePath(ARoot);
   if not DirectoryExists(Root) then
@@ -648,18 +741,50 @@ begin
         Plan.Add('note',
           'Delphi source, not an existing Lazarus port. Bridge each .pas unit, ' +
           'characterize non-visual functions with fpc -Mdelphi, and map VCL onto LCL in port.pas.');
-      for I := 0 to Files.Count - 1 do
-      begin
-        U := TJSONObject.Create;
-        U.Add('id', RelPath(Root, Files[I]));
-        U.Add('path', RelPath(Root, Files[I]));
-        U.Add('rank', I + 1);
-        U.Add('bridge', 'fpc-package');
-        U.Add('status', 'candidate');
-        Arr.Add(U);
+      Ports := LoadPortIndex(Root);
+      if Files.Count = 0 then
+        NextStatus := 'none'
+      else
+        NextStatus := 'gated';
+      NextUnit := '';
+      NextCrate := '';
+      try
+        for I := 0 to Files.Count - 1 do
+        begin
+          UnitRel := RelPath(Root, Files[I]);
+          Status := 'candidate';
+          CrateRel := '';
+          Found := Ports.Find(NormUnitKey(UnitRel));
+          if Found is TJSONObject then
+          begin
+            Entry := TJSONObject(Found);
+            Status := JsonStr(Entry, 'status', 'candidate');
+            CrateRel := JsonStr(Entry, 'crate_rel', '');
+          end;
+          U := TJSONObject.Create;
+          U.Add('id', UnitRel);
+          U.Add('path', UnitRel);
+          U.Add('rank', I + 1);
+          U.Add('bridge', 'fpc-package');
+          U.Add('status', Status);
+          if CrateRel <> '' then
+            U.Add('crate', CrateRel);
+          Arr.Add(U);
+          if (Status <> 'gated') and (NextUnit = '') then
+          begin
+            NextStatus := Status;
+            NextUnit := UnitRel;
+            NextCrate := CrateRel;
+          end;
+        end;
+      finally
+        Ports.Free;
       end;
       Plan.Add('units', Arr);
-      Arr := nil;
+      Plan.Add('next_status', NextStatus);
+      Plan.Add('next_unit', NextUnit);
+      if NextCrate <> '' then
+        Plan.Add('next_crate', NextCrate);
 
       if AsJson then
         OutText := Plan.FormatJSON
@@ -690,18 +815,37 @@ begin
           Md.Add('');
           Md.Add('## Units (suggested order)');
           Md.Add('');
-          for I := 0 to Files.Count - 1 do
+          Md.Add('A `gated` unit already passed `gate` with no open gap. Leave its `port.pas` alone.');
+          Md.Add('');
+          for I := 0 to Arr.Count - 1 do
           begin
-            if (Lang = 'delphi') and (FormSiblingName(Files[I]) <> '') then
-              Md.Add(Format('%d. `%s` — form `%s`',
-                [I + 1, RelPath(Root, Files[I]), FormSiblingName(Files[I])]))
+            if not (Arr[I] is TJSONObject) then
+              Continue;
+            Entry := TJSONObject(Arr[I]);
+            UnitRel := JsonStr(Entry, 'path', '');
+            Status := JsonStr(Entry, 'status', 'candidate');
+            CrateRel := JsonStr(Entry, 'crate', '');
+            FormName := '';
+            if (Lang = 'delphi') and (I < Files.Count) then
+              FormName := FormSiblingName(Files[I]);
+            if FormName <> '' then
+              Md.Add(Format('%d. `%s` — form `%s` — %s',
+                [I + 1, UnitRel, FormName, UnitStatusPhrase(Status, CrateRel)]))
             else
-              Md.Add(Format('%d. `%s`', [I + 1, RelPath(Root, Files[I])]));
+              Md.Add(Format('%d. `%s` — %s',
+                [I + 1, UnitRel, UnitStatusPhrase(Status, CrateRel)]));
           end;
           if Files.Count = 0 then
             Md.Add('_No source files found for this language._');
           Md.Add('');
-          Md.Add('Next: `pascal-anything bridge <root> <unit>`');
+          if NextStatus = 'none' then
+            Md.Add('Next: no source files for this language.')
+          else if NextStatus = 'gated' then
+            Md.Add('Next: every unit is gated. Do not bridge again.')
+          else if NextStatus = 'bridged' then
+            Md.Add('Next: continue `' + NextCrate + '` — do not bridge again. Then `build` and `gate`.')
+          else
+            Md.Add('Next: `pascal-anything bridge <root> ' + NextUnit + '`');
           OutText := Md.Text;
         finally
           Md.Free;
@@ -2271,7 +2415,7 @@ begin
   CasesPath := PathJoin(Crate, CasesFileName);
   if not FileExists(CasesPath) then
   begin
-    SayErr('run record first');
+    SayErr(RecordingMissingMsg(Crate));
     Exit(1);
   end;
   BinHarness := ResolveBinary(PathJoin3(Crate, 'bin', 'harness'));
@@ -2591,7 +2735,7 @@ begin
     Exit(2);
   if not FileExists(PathJoin(Crate, CasesFileName)) then
   begin
-    SayErr('run record first');
+    SayErr(RecordingMissingMsg(Crate));
     Exit(1);
   end;
   OutPath := PathJoin(Crate, '.shadow-original.jsonl');
@@ -2678,7 +2822,7 @@ begin
   CasesPath := PathJoin(Crate, CasesFileName);
   if not FileExists(CasesPath) then
   begin
-    SayErr('run record first');
+    SayErr(RecordingMissingMsg(Crate));
     Exit(1);
   end;
   SetLength(PortSamples, Rounds);
@@ -2851,7 +2995,7 @@ begin
     Exit(2);
   if not FileExists(PathJoin(Crate, CasesFileName)) then
   begin
-    SayErr('run record first');
+    SayErr(RecordingMissingMsg(Crate));
     Exit(1);
   end;
   Inputs := FuzzInputs(PathJoin(Crate, CasesFileName), Seed, Count);
@@ -3862,8 +4006,11 @@ end;
 
 function CmdGo(const ARoot: string; const Workload: TStringList): Integer;
 var
-  Root, Lang, UnitId, Dest: string;
+  Root, Lang, UnitId, Dest, Status, CrateRel: string;
   Files, Exts: TStringList;
+  Ports, Entry: TJSONObject;
+  Found: TJSONData;
+  I, Chosen: Integer;
 begin
   Root := AbsolutePath(ARoot);
   if not DirectoryExists(Root) then
@@ -3881,16 +4028,65 @@ begin
   Files := ListSourceFiles(Root, Exts);
   Exts.Free;
   OrderSources(Lang, Files);
+  Ports := LoadPortIndex(Root);
   try
     if Files.Count = 0 then
     begin
       SayErr('no candidate unit in ' + Root);
       Exit(1);
     end;
-    UnitId := RelPath(Root, Files[0]);
-    Say('go: simple profile → candidate hot unit: ' + UnitId);
+    Chosen := -1;
+    Status := 'candidate';
+    Dest := '';
+    CrateRel := '';
+    for I := 0 to Files.Count - 1 do
+    begin
+      UnitId := RelPath(Root, Files[I]);
+      Status := 'candidate';
+      Dest := '';
+      CrateRel := '';
+      Found := Ports.Find(NormUnitKey(UnitId));
+      if Found is TJSONObject then
+      begin
+        Entry := TJSONObject(Found);
+        Status := JsonStr(Entry, 'status', 'candidate');
+        Dest := JsonStr(Entry, 'crate_abs', '');
+        CrateRel := JsonStr(Entry, 'crate_rel', '');
+      end;
+      if Status = 'gated' then
+      begin
+        Say('go: skip ' + UnitId + ' — gated (' + CrateRel + ')');
+        Continue;
+      end;
+      Chosen := I;
+      Break;
+    end;
+    if Chosen < 0 then
+    begin
+      Say('go: every unit is gated; nothing to port');
+      Exit(0);
+    end;
     if Workload.Count > 0 then
       Say('workload: ' + Workload.CommaText);
+    if Status = 'bridged' then
+    begin
+      Say('go: continue ' + UnitId + ' — crate ' + CrateRel +
+        ' (port.pas and cases.jsonl stay)');
+      if not FileExists(PathJoin(Dest, CasesFileName)) then
+      begin
+        Result := CmdRecord(Dest, 50, '');
+        if Result <> 0 then
+          Exit;
+      end
+      else
+        Say('keeping existing cases.jsonl');
+      Say('Port ' + PathJoin3(Dest, 'src', 'port.pas') + ' per TASK.md, then:');
+      Say('  pascal-anything build ' + SuggestedPath(Dest));
+      Say('  pascal-anything gate ' + SuggestedPath(Dest));
+      Result := 0;
+      Exit;
+    end;
+    Say('go: simple profile → candidate hot unit: ' + UnitId);
     Result := CmdBridge(Root, UnitId, '', '', False, False);
     if Result <> 0 then
       Exit;
@@ -3903,6 +4099,7 @@ begin
     Say('  pascal-anything build ' + SuggestedPath(Dest));
     Say('  pascal-anything gate ' + SuggestedPath(Dest));
   finally
+    Ports.Free;
     Files.Free;
   end;
 end;
@@ -4321,7 +4518,7 @@ begin
     ExistingRules := TStringList.Create;
     try
       if FileExists(RulesPath) then
-        ExistingRules.Assign(ParsePortRules(ReadTextFile(RulesPath)));
+        ExistingRules.Assign(ParsePortRules(ReadSourceFile(RulesPath)));
 
       Found := ExistingRules.IndexOf(CleanRule) >= 0;
 
@@ -4343,7 +4540,7 @@ begin
         end
         else
         begin
-          Text := ReadTextFile(RulesPath);
+          Text := ReadSourceFile(RulesPath);
           if (Text <> '') and not (Text[Length(Text)] in [#10, #13]) then
             Text := Text + LineEnding;
           WriteTextFile(RulesPath, Text + '- ' + CleanRule + LineEnding);
@@ -4360,7 +4557,7 @@ begin
   ExistingRules := TStringList.Create;
   try
     if FileExists(RulesPath) then
-      ExistingRules.Assign(ParsePortRules(ReadTextFile(RulesPath)));
+      ExistingRules.Assign(ParsePortRules(ReadSourceFile(RulesPath)));
 
     if ExistingRules.Count > 0 then
     begin
@@ -4379,7 +4576,7 @@ begin
 
   Say('pascal-anything rules (rust-anything loop, Pascal/Lazarus target):');
   Say('1. The original is ground truth — record it, prove with diff/gate.');
-  Say('2. One unit at a time; gate must pass before the next.');
+  Say('2. One unit at a time. A gated unit is not a candidate; do not bridge it again.');
   Say('3. Do not paste cases.jsonl results into source.');
   Say('4. Do not weaken tests or edit cases to force a pass.');
   Say('5. Target: Free Pascal + Lazarus (.lpk/.pas; official LCL/FCL first, then CCR/frameworks).');
@@ -4441,7 +4638,7 @@ begin
   Say('  fuzz [crate] [--seed N] [--count N]');
   Say('                                 fresh inputs on both sides; differences go to gaps.jsonl');
   Say('  gate [crate]');
-  Say('  go [root] [-- cmd...]');
+  Say('  go [root] [-- cmd...]            next unit that is not gated; a bridged crate stays');
   Say('  enable|disable [crate]');
   Say('  report [crate]');
   Say('  log [repo] [--json]            show audit log of switches and gate results');

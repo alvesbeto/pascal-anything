@@ -1,9 +1,9 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
-  "lastSeenSha": "3bccc0f4bd2af69c12e742b23e511aded533cb47",
-  "lastSeenMessage": "Say in the README that there is no crypto token",
-  "lastSeenAt": "2026-12-12T00:23:01Z",
-  "lastCheckedAt": "2026-12-12T00:23:01Z",
-  "notes": "Processed 2 commits from cd835764 through 055a7742 (2026-12-06): website dark-mode default and the rustanything.ai/brand page plus Context Mode partner (#1841, sponsor badges and brand assets in README and translations). Both SKIP: site, sponsor and branding only, nothing portable. Previous sweep: 94 commits c5e5438b through cd835764 (2026-12-05). Ported: MCP not_bridged for a crate folder or manifest that bridge never made, next naming 'pascal-anything bridge <root> <unit>' (#1561); no_recording also matches the CLI's bare 'run record first' line in the combined error text, while the bridge hint wins for a missing folder so a path cannot spoof the recording hint (#1631, #1645); build_failed says to fix the compiler errors in the message before rebuilding (#1552). SKIP: language-specific analyzer and effect-counter work for TS/JS, Python, Go, Ruby, Java, Kotlin, C#, C, PHP, PowerShell and Swift; napi/wasm binding naming; commands without a Pascal counterpart (app, lift, map, obligations, spec, profile, card, bench, shadow, selftest, new); HTTP response bindings; gate error-case wording (no error-case check); float/$int/$float codecs; MCP open-world annotations for bridge/refresh/enable (local enable only flips the manifest flag); -V with --json already works in either order; website, sponsors and brand assets.",
-  "lastSyncNotes": "Processed 11 commits from c8a9d425 through 3bccc0f4 (2026-12-11/12). Ported: README no-crypto-token notice in EN and pt-BR (#3bccc0f4). SKIP: Pro site pages (#c8a9d425–#c4b6c9ad), C# using aliases (#2149), Unix process-group kill (#2152), social preview asset, rust-only doctor/first-run overhaul (#050a26c2)."
+  "lastSeenSha": "bce030247a780ba9a00238bfac96a37db3854b0f",
+  "lastSeenMessage": "Merge pull request #2272 from erkamyaman/codex/verification-integrity",
+  "lastSeenAt": "2026-12-13T00:23:01Z",
+  "lastCheckedAt": "2026-12-13T00:23:01Z",
+  "notes": "Processed 69 commits from 8ec7f008 through bce03024 (2026-12-12). Ported: ReadSourceFile for RULES.md with UTF-16/BOM (#ee55c32b/#2258); recording errors name the crate and cases.jsonl (#dce04667/#2209, #172c1292/#2252). SKIP: Pro/site/Copilot theme (#8ec7f008–#95db6b18, #c1bdf879), per-language effect counters (C#/C/TS/Python/Java/Go/Ruby/PHP/PowerShell/Swift/Kotlin), PyO3 workspace (#17c1ef2e), Android NDK doctor (#3771df15), Codex TOML flatten doctor (#5176553f), OpenCode enabled flag (#a17885c0), `cases`/`log --help`/`diff redact` UX where no Pascal counterpart (#a840ed63, #c7711229, #8d458e4d), walk gitignore (#aa216975), anneal/delivery/bench rust-only fixes, verification-integrity replay overhaul (#5762a6c5–#bce03024) pending a dedicated gate port.",
+  "lastSyncNotes": "Ported RULES.md UTF-16/BOM read and clearer no-recording errors; tracker at merge bce03024."
 }

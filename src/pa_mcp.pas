@@ -190,7 +190,8 @@ begin
   S := EmptySchema;
   StringProp(S, 'root', 'Repository root', False);
   StringProp(S, 'lang', 'Optional source language name', False);
-  Result.Add(ToolDef('analyze', 'Map a repository for Pascal/Lazarus migration', S));
+  Result.Add(ToolDef('analyze',
+    'Map a repository. Each unit is candidate, bridged, or gated', S));
 
   S := EmptySchema;
   StringProp(S, 'root', 'Repository root', True);
@@ -244,7 +245,8 @@ begin
   StringProp(S, 'root', 'Repository root', True);
   StringProp(S, 'lang', 'Optional source language name', False);
   NumberProp(S, 'timeout', 'Command execution timeout in seconds', False);
-  Result.Add(ToolDef('go', 'End-to-end hot unit migration: profile, bridge and record', S));
+  Result.Add(ToolDef('go',
+    'Next unit that is not gated. A bridged crate is continued, not replaced', S));
   Result.Add(ToolDef('skill-eval', 'Check the skill against the CLI help', EmptySchema));
 end;
 
@@ -279,7 +281,8 @@ begin
             ((Pos('no folder ', Text) > 0) or
              (Pos('no ' + ManifestFileName + ' in ', Text) > 0)) then
       Code := 'not_bridged'
-    else if (Pos('run record first', Text) = 1) or
+    else if (Pos('no ' + CasesFileName + ' in ', Text) = 1) or
+            (Pos('run record first', Text) > 0) or
             (Pos('no recorded cases', Text) > 0) or
             (Pos('(run ' + AppName + ' record first)', Text) > 0) then
       Code := 'no_recording'

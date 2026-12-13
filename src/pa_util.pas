@@ -9,7 +9,7 @@ uses
 
 const
   AppName = 'pascal-anything';
-  AppVersion = '0.3.29';
+  AppVersion = '0.3.30';
   SchemaBridge = 'pascal-anything/bridge@1';
   SchemaAnalyze = 'pascal-anything/analyze@1';
   CasesFileName = 'cases.jsonl';
@@ -27,6 +27,8 @@ function PathJoin(const A, B: string): string;
 function PathJoin3(const A, B, C: string): string;
 function StripBOM(const S: string): string;
 function ReadTextFile(const APath: string): string;
+function ReadSourceFile(const APath: string): string;
+function RecordingMissingMsg(const ACrate: string): string;
 procedure WriteTextFile(const APath, AContent: string);
 procedure EnsureDir(const APath: string);
 function FileExistsSafe(const APath: string): Boolean;
@@ -132,6 +134,68 @@ begin
   finally
     SL.Free;
   end;
+end;
+
+function DecodeUtf16(const Buf: TBytes; Offset: Integer; LittleEndian: Boolean): string;
+var
+  I, ULen: Integer;
+  U: UnicodeString;
+  W: Word;
+begin
+  if (Length(Buf) - Offset) mod 2 <> 0 then
+    Exit('');
+  ULen := (Length(Buf) - Offset) div 2;
+  SetLength(U, ULen);
+  for I := 0 to ULen - 1 do
+  begin
+    if LittleEndian then
+      W := Word(Buf[Offset + I * 2]) or (Word(Buf[Offset + I * 2 + 1]) shl 8)
+    else
+      W := (Word(Buf[Offset + I * 2]) shl 8) or Word(Buf[Offset + I * 2 + 1]);
+    U[I + 1] := WideChar(W);
+  end;
+  Result := StripBOM(UTF8Encode(U));
+end;
+
+function ReadSourceFile(const APath: string): string;
+var
+  FS: TFileStream;
+  Buf: TBytes;
+  I: Integer;
+  HasNull: Boolean;
+begin
+  Result := '';
+  if not FileExists(APath) then
+    Exit;
+  FS := TFileStream.Create(APath, fmOpenRead or fmShareDenyNone);
+  try
+    SetLength(Buf, FS.Size);
+    if Length(Buf) = 0 then
+      Exit;
+    FS.ReadBuffer(Buf[0], Length(Buf));
+  finally
+    FS.Free;
+  end;
+  if (Length(Buf) >= 2) and (Buf[0] = $FF) and (Buf[1] = $FE) then
+    Exit(DecodeUtf16(Buf, 2, True));
+  if (Length(Buf) >= 2) and (Buf[0] = $FE) and (Buf[1] = $FF) then
+    Exit(DecodeUtf16(Buf, 2, False));
+  HasNull := False;
+  for I := 0 to High(Buf) do
+    if Buf[I] = 0 then
+    begin
+      HasNull := True;
+      Break;
+    end;
+  if HasNull then
+    Exit('');
+  Result := StripBOM(ReadTextFile(APath));
+end;
+
+function RecordingMissingMsg(const ACrate: string): string;
+begin
+  Result := 'no ' + CasesFileName + ' in ' + SuggestedPath(ACrate) +
+    ' (run ' + AppName + ' record first)';
 end;
 
 procedure WriteTextFile(const APath, AContent: string);

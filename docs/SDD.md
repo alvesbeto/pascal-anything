@@ -33,6 +33,8 @@ CLI + agent skills to migrate any codebase to Free Pascal/Lazarus with behaviora
 | D23 | Unrecorded exports stay open | `gate` asks the original recorder to list exports. Each name absent from `cases.jsonl` is a `coverage` gap, including a Go function whose signature the recorder cannot call. When every manifest export is still `TODO`, `gate` replaces that list with the names it listed and leaves a hand-filled list alone. A real omission is accepted in `known-diffs.jsonl` with `check`, `differs` and `reason` |
 | D24 | Diff the export inventory before trusting cases | `gate` writes an `inventory` gap for each `cases.jsonl` name the original no longer exports, so a stale recording cannot pass as current behavior. An empty export list beside existing cases is one gap: the surface is unknown, not empty. `report` marks each export seen or unknown. Re-record; do not edit cases to drop a name |
 | D25 | Whole-app Lazarus GUI hygiene | When `lazarus/` exists, `gate` runs `validate_lazarus_lpr.py` (`windows_res_linked`) and, for non-Delphi or `.dfm`-less trees, `source_ui_action_audit.py` (`ui_action`). Templates and docs: `windows-lazarus-manifest`, `ui-event-fidelity`, `demo/magnet-py`, `demo/whole-app-lazarus` |
+| D26 | Agent design playbook | Agents follow the Pascal/Lazarus rules in `skills/pascal-anything/SKILL.md` and open `docs/playbook/` (OKF v0.2) only when a trigger fires. Dispositions for the public Refactoring Guru catalogs are in `spec/SPEC-agent-playbook.md`. Patterns marked leave-unused are not generated. Structural cleanup waits until `gate` is green |
+| D27 | A gated unit is not a candidate | `analyze` reads `pascal/*/pascal-anything.json` and marks each source unit `candidate`, `bridged`, or `gated`. `gated` means `gate_passed` and no open row in `gaps.jsonl`. `go` skips `gated` units and continues a `bridged` crate without replacing `port.pas` or `cases.jsonl`. `lazarus/` is the lift and is not listed as source |
 
 
 ## Status
@@ -69,6 +71,9 @@ CLI + agent skills to migrate any codebase to Free Pascal/Lazarus with behaviora
 - v0.3.27: `gate` flags a recorded name the original no longer exports, and `report` marks each export seen or unknown (D24). A `check`/`differs` acceptance does not close a behavior mismatch (D16)
 - v0.3.28: upstream sync — `setup` installs the workflow skill for Cursor in `~/.cursor/skills/pascal-anything`, inspired by rust-anything #2132; MCP merge unchanged (D21)
 - v0.3.29: upstream sync — audit `log` prints `1/1 check` for a single gate check (#2142); `Which` resolves relative `PATH` directories like `spawn` (#2139)
+- v0.3.30: upstream sync — `rules` reads `RULES.md` saved with a byte-order mark or as UTF-16 (#2258); missing `cases.jsonl` names the crate path and MCP classifies the message as `no_recording` (#2209, #2252)
+- Playbook: OKF catalog in `docs/playbook/`, policy in the skill (D26). No CLI version bump
+- `analyze` / `go` keep a gated unit (D27). `scripts/check_port_status.py` covers the slug demos and a fresh bridged crate
 
 - OpenBot routine `rust-anything-upstream-sync`: hourly (America/Sao_Paulo :15), thread; tracker `docs/upstream-rust-anything.json`
 - OpenBot routine `awesome-rea-upstream-sync`: hourly (America/Sao_Paulo :45), thread; tracker `docs/upstream-awesome-rea.json`
