@@ -2,8 +2,8 @@
   "upstream": "https://github.com/erkamyaman/rust-anything",
   "lastSeenSha": "3ae0b7b850b9bf45ba470ca478a0d86bf4d5c84d",
   "lastSeenMessage": "Merge pull request #2342 from ChinesePrince07/fix/boolean-batch-sweep",
-  "lastSeenAt": "2026-12-14T11:52:00Z",
-  "lastCheckedAt": "2026-12-14T11:52:00Z",
+  "lastSeenAt": "2026-12-14T11:52:15Z",
+  "lastCheckedAt": "2026-12-14T11:52:15Z",
   "notes": "Processed 226 commits from bce03024 through 3ae0b7b8 (2026-12-14). SKIP: v6.0.0–6.1.0 release and site (#2324, #2325, batch crossover/N-API bench #2342), SkillUnit/Catalan contributor UI, per-language bridge fixes (Python/Go/JVM/Kotlin/PHP/PowerShell/C#/TS/Android JNI), Node npm publisher, installation checksum docs, HTTP live-proof and replay-integrity follow-ups on rust-only `app.rs`/`harness.rs`, `cases` CLI (no Pascal counterpart). DEFER: shadow journal→`record --inputs` (#2313/f87d74e4b) — Pascal record scripts already ignore extra JSON fields; port strict unknown-field stripping when harness input reader lands. Prior skip backlog unchanged (Pro theme, PyO3, anneal, etc.).",
   "lastSyncNotes": "Reviewed 226 upstream commits; no Pascal port this run; tracker at 3ae0b7b8."
 }
