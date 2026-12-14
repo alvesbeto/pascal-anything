@@ -1,9 +1,9 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
-  "lastSeenSha": "bce030247a780ba9a00238bfac96a37db3854b0f",
-  "lastSeenMessage": "Merge pull request #2272 from erkamyaman/codex/verification-integrity",
-  "lastSeenAt": "2026-12-13T00:23:01Z",
-  "lastCheckedAt": "2026-12-13T00:23:01Z",
-  "notes": "Processed 69 commits from 8ec7f008 through bce03024 (2026-12-12). Ported: ReadSourceFile for RULES.md with UTF-16/BOM (#ee55c32b/#2258); recording errors name the crate and cases.jsonl (#dce04667/#2209, #172c1292/#2252). SKIP: Pro/site/Copilot theme (#8ec7f008–#95db6b18, #c1bdf879), per-language effect counters (C#/C/TS/Python/Java/Go/Ruby/PHP/PowerShell/Swift/Kotlin), PyO3 workspace (#17c1ef2e), Android NDK doctor (#3771df15), Codex TOML flatten doctor (#5176553f), OpenCode enabled flag (#a17885c0), `cases`/`log --help`/`diff redact` UX where no Pascal counterpart (#a840ed63, #c7711229, #8d458e4d), walk gitignore (#aa216975), anneal/delivery/bench rust-only fixes, verification-integrity replay overhaul (#5762a6c5–#bce03024) pending a dedicated gate port.",
-  "lastSyncNotes": "Ported RULES.md UTF-16/BOM read and clearer no-recording errors; tracker at merge bce03024."
+  "lastSeenSha": "3ae0b7b850b9bf45ba470ca478a0d86bf4d5c84d",
+  "lastSeenMessage": "Merge pull request #2342 from ChinesePrince07/fix/boolean-batch-sweep",
+  "lastSeenAt": "2026-12-14T11:52:00Z",
+  "lastCheckedAt": "2026-12-14T11:52:00Z",
+  "notes": "Processed 226 commits from bce03024 through 3ae0b7b8 (2026-12-14). SKIP: v6.0.0–6.1.0 release and site (#2324, #2325, batch crossover/N-API bench #2342), SkillUnit/Catalan contributor UI, per-language bridge fixes (Python/Go/JVM/Kotlin/PHP/PowerShell/C#/TS/Android JNI), Node npm publisher, installation checksum docs, HTTP live-proof and replay-integrity follow-ups on rust-only `app.rs`/`harness.rs`, `cases` CLI (no Pascal counterpart). DEFER: shadow journal→`record --inputs` (#2313/f87d74e4b) — Pascal record scripts already ignore extra JSON fields; port strict unknown-field stripping when harness input reader lands. Prior skip backlog unchanged (Pro theme, PyO3, anneal, etc.).",
+  "lastSyncNotes": "Reviewed 226 upstream commits; no Pascal port this run; tracker at 3ae0b7b8."
 }
