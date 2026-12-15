@@ -1,9 +1,9 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
-  "lastSeenSha": "364522b84fa73233fee1b0fea95ea789bc3ee588",
-  "lastSeenMessage": "Refresh v6.1.0 installation links and verified release checksums",
-  "lastSeenAt": "2026-12-15T00:26:00Z",
-  "lastCheckedAt": "2026-12-15T00:26:00Z",
+  "lastSeenSha": "c0f1d52f3e375e5676adbfe7e00ad9a233e22388",
+  "lastSeenMessage": "Explain the fix and how to verify it for each Security example",
+  "lastSeenAt": "2026-12-15T12:23:00Z",
+  "lastCheckedAt": "2026-12-15T12:23:00Z",
   "notes": "Processed 226 commits from bce03024 through 3ae0b7b8 (2026-12-14). SKIP: v6.0.0–6.1.0 release and site (#2324, #2325, batch crossover/N-API bench #2342), SkillUnit/Catalan contributor UI, per-language bridge fixes (Python/Go/JVM/Kotlin/PHP/PowerShell/C#/TS/Android JNI), Node npm publisher, installation checksum docs, HTTP live-proof and replay-integrity follow-ups on rust-only `app.rs`/`harness.rs`, `cases` CLI (no Pascal counterpart). DEFER: shadow journal→`record --inputs` (#2313/f87d74e4b) — Pascal record scripts already ignore extra JSON fields; port strict unknown-field stripping when harness input reader lands. Prior skip backlog unchanged (Pro theme, PyO3, anneal, etc.).",
-  "lastSyncNotes": "99 upstream commits a9746a28..364522b8 (2026-12-14): v6.1.0 release, Pro site/pricing/skills/Rust-Skills bridge, HydraLabs sponsor, contributor merge batch (#2379 community fixes), per-language bridge/coverage/process fixes, installation checksum refresh. SKIP (Rust/cargo/npm/site/Pro). DEFER: gate dependency-size stamp binding (37b69e02/a10bf48e), stale-build reject when port embeds recording + selftest (37f82885), expire gate on sibling module change (864abec1), record source matching across skipped inputs (9acdee7f), process cancel-before-retry (7b29ebdd/820150d) until Pascal gate/process parity. --json CLI help (#2346) already partial in pascal-anything (doctor/analyze/log); gate/report lack --json. Tracker advanced."
+  "lastSyncNotes": "3 upstream commits 364522b8..c0f1d52 (2026-12-15): Pro Security checks UI on website (SecurityChecks.tsx, proSecurity.ts, pricing/setup/search). SKIP (site/Pro only). Prior defer unchanged (stale-build, gate snapshot, process cancel-retry, etc.)."
 }
