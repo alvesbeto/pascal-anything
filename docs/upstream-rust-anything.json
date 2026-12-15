@@ -1,9 +1,9 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
-  "lastSeenSha": "3ae0b7b850b9bf45ba470ca478a0d86bf4d5c84d",
-  "lastSeenMessage": "Merge pull request #2342 from ChinesePrince07/fix/boolean-batch-sweep",
-  "lastSeenAt": "2026-12-14T11:52:15Z",
-  "lastCheckedAt": "2026-12-14T11:52:15Z",
+  "lastSeenSha": "364522b84fa73233fee1b0fea95ea789bc3ee588",
+  "lastSeenMessage": "Refresh v6.1.0 installation links and verified release checksums",
+  "lastSeenAt": "2026-12-15T00:26:00Z",
+  "lastCheckedAt": "2026-12-15T00:26:00Z",
   "notes": "Processed 226 commits from bce03024 through 3ae0b7b8 (2026-12-14). SKIP: v6.0.0–6.1.0 release and site (#2324, #2325, batch crossover/N-API bench #2342), SkillUnit/Catalan contributor UI, per-language bridge fixes (Python/Go/JVM/Kotlin/PHP/PowerShell/C#/TS/Android JNI), Node npm publisher, installation checksum docs, HTTP live-proof and replay-integrity follow-ups on rust-only `app.rs`/`harness.rs`, `cases` CLI (no Pascal counterpart). DEFER: shadow journal→`record --inputs` (#2313/f87d74e4b) — Pascal record scripts already ignore extra JSON fields; port strict unknown-field stripping when harness input reader lands. Prior skip backlog unchanged (Pro theme, PyO3, anneal, etc.).",
-  "lastSyncNotes": "Reviewed 226 upstream commits; no Pascal port this run; tracker at 3ae0b7b8."
+  "lastSyncNotes": "99 upstream commits a9746a28..364522b8 (2026-12-14): v6.1.0 release, Pro site/pricing/skills/Rust-Skills bridge, HydraLabs sponsor, contributor merge batch (#2379 community fixes), per-language bridge/coverage/process fixes, installation checksum refresh. SKIP (Rust/cargo/npm/site/Pro). DEFER: gate dependency-size stamp binding (37b69e02/a10bf48e), stale-build reject when port embeds recording + selftest (37f82885), expire gate on sibling module change (864abec1), record source matching across skipped inputs (9acdee7f), process cancel-before-retry (7b29ebdd/820150d) until Pascal gate/process parity. --json CLI help (#2346) already partial in pascal-anything (doctor/analyze/log); gate/report lack --json. Tracker advanced."
 }
