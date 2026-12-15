@@ -21,20 +21,28 @@ def binary() -> Path:
 
 
 def run(args: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
+    # Windows CI defaults to a locale code page; the CLI prints UTF-8 (arrows, em dashes).
     return subprocess.run(
         [str(binary()), *args],
         cwd=cwd or ROOT,
         check=False,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
     )
+
+
+def cli_text(proc: subprocess.CompletedProcess[str]) -> str:
+    return (proc.stdout or "") + (proc.stderr or "")
 
 
 def analyze(root: Path) -> dict:
     proc = run(["analyze", str(root), "--json"])
     if proc.returncode != 0:
-        raise SystemExit(proc.stderr or proc.stdout)
-    return json.loads(proc.stdout)
+        raise SystemExit(cli_text(proc))
+    raw = proc.stdout or ""
+    return json.loads(raw)
 
 
 def units(plan: dict) -> dict[str, dict]:
@@ -51,8 +59,9 @@ def check_demos() -> None:
     if py["next_status"] != "gated" or py["next_unit"] != "":
         raise SystemExit(f"slug-py still looks open: {py['next_status']} {py['next_unit']}")
     go = run(["go", str(ROOT / "demo" / "slug-py")])
-    if go.returncode != 0 or "nothing to port" not in go.stdout:
-        raise SystemExit("go reopened a gated slug-py:\n" + go.stdout + go.stderr)
+    go_out = cli_text(go)
+    if go.returncode != 0 or "nothing to port" not in go_out:
+        raise SystemExit("go reopened a gated slug-py:\n" + go_out)
 
     delphi = analyze(ROOT / "demo" / "slug-delphi")
     paths = [unit["path"] for unit in delphi["units"]]
@@ -74,7 +83,7 @@ def check_continue_and_gap() -> None:
         (tmp / "b.py").write_text("def other(text):\n    return text\n", encoding="utf-8")
         bridged = run(["bridge", str(tmp), "a.py"])
         if bridged.returncode != 0:
-            raise SystemExit(bridged.stderr or bridged.stdout)
+            raise SystemExit(cli_text(bridged))
         crate = tmp / "pascal" / "a_pas"
         port = crate / "src" / "port.pas"
         before = port.read_text(encoding="utf-8")
@@ -88,10 +97,11 @@ def check_continue_and_gap() -> None:
             raise SystemExit(f"next unit should stay on the open crate: {plan['next_status']} {plan['next_unit']}")
 
         continued = run(["go", str(tmp)])
-        if continued.returncode != 0 or "continue a.py" not in continued.stdout:
-            raise SystemExit("go did not continue the bridged unit:\n" + continued.stdout + continued.stderr)
-        if "bridge already exists" in continued.stderr + continued.stdout:
-            raise SystemExit("go tried to bridge again:\n" + continued.stdout + continued.stderr)
+        continued_out = cli_text(continued)
+        if continued.returncode != 0 or "continue a.py" not in continued_out:
+            raise SystemExit("go did not continue the bridged unit:\n" + continued_out)
+        if "bridge already exists" in continued_out:
+            raise SystemExit("go tried to bridge again:\n" + continued_out)
         if port.read_text(encoding="utf-8") != before:
             raise SystemExit("go rewrote port.pas on a bridged crate")
         if (tmp / "pascal" / "b_pas").exists():
@@ -115,10 +125,11 @@ def check_continue_and_gap() -> None:
         if got["a.py"]["status"] != "gated" or done["next_unit"] != "b.py":
             raise SystemExit(f"closed crate did not yield to b.py: {got} next={done['next_unit']}")
         moved = run(["go", str(tmp)])
+        moved_out = cli_text(moved)
         if moved.returncode != 0:
-            raise SystemExit(moved.stderr or moved.stdout)
-        if "skip a.py" not in moved.stdout or "candidate hot unit: b.py" not in moved.stdout:
-            raise SystemExit("go did not skip the gated unit:\n" + moved.stdout + moved.stderr)
+            raise SystemExit(moved_out)
+        if "skip a.py" not in moved_out or "candidate hot unit: b.py" not in moved_out:
+            raise SystemExit("go did not skip the gated unit:\n" + moved_out)
         if port.read_text(encoding="utf-8") != before:
             raise SystemExit("go rewrote the gated port.pas")
         if not (tmp / "pascal" / "b_pas" / "pascal-anything.json").is_file():
