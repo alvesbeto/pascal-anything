@@ -135,6 +135,7 @@ jobs:
           ./bin/pascalanything record "$DELPHI/pascal/slug_pas" --inputs "$DELPHI/inputs.jsonl"
           ./bin/pascalanything build "$DELPHI/pascal/slug_pas"
           ./bin/pascalanything gate "$DELPHI/pascal/slug_pas"
+          python3 scripts/check_port_status.py
 
       - name: Demo gate (Windows)
         if: runner.os == 'Windows'
@@ -148,4 +149,5 @@ jobs:
           ./bin/pascalanything.exe record "$Delphi/pascal/slug_pas" --inputs "$Delphi/inputs.jsonl"
           ./bin/pascalanything.exe build "$Delphi/pascal/slug_pas"
           ./bin/pascalanything.exe gate "$Delphi/pascal/slug_pas"
+          python scripts/check_port_status.py
 

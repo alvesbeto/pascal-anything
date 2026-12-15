@@ -19,7 +19,7 @@ analyze --whole-app → record app behavior → front door (Pascal owns entry) �
 
 1. `pascal-anything analyze <repo> --whole-app -o PLAN.md`
 2. Confirm the plan and dependency strategy with the user.
-3. Port units in plan order; never skip a failed `gate`.
+3. Port units in plan order. Skip a unit `analyze` marks `gated`. Continue a `bridged` crate; do not bridge it again. Never skip a failed `gate`.
 4. After all units pass, assemble a Lazarus project (`.lpi`) or FPC program that links them.
 5. Replay end-to-end cases against the Pascal front door before calling the migration done.
 

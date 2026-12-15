@@ -16,7 +16,7 @@ No. Pascal Anything assumes you have the **source** of the program you are porti
 
 ## When is a unit "done"?
 
-Only when `pascal-anything gate <crate>` passes. Diff mismatches mean fix the port, not the recording (unless the user intentionally documents a known difference later).
+Only when `pascal-anything gate <crate>` passes and `gaps.jsonl` has no open row. `analyze` then marks that unit `gated`. `go` will not bridge it again, and a later change to the shape of `port.pas` is not a new port. Diff mismatches mean fix the port, not the recording (unless the user intentionally documents a known difference later).
 
 ## Which UI / library stack should ports use?
 

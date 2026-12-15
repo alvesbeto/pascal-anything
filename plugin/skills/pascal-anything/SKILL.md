@@ -30,7 +30,7 @@ pascal-anything gate pascal/<unit>_pas
 
 ## The loop (one unit)
 
-1. `pascal-anything analyze <repo>` — ranked units, target Pascal/Lazarus.
+1. `pascal-anything analyze <repo>` — ranked units, each `candidate`, `bridged`, or `gated`. Leave a `gated` unit. `go` skips it and does not replace a `bridged` `port.pas`.
 2. `pascal-anything bridge <repo> <unit>` — package + `port.pas` + `TASK.md`.
 3. `pascal-anything record <crate>` — write `cases.jsonl` (fill `ok` from the original).
 4. You (the agent) implement `src/port.pas` and wire `harness.lpr` by function name.

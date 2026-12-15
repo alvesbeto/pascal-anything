@@ -33,7 +33,7 @@ pascal-anything gate pascal/<unit>_pas
 
 ## The loop (one unit)
 
-1. `pascal-anything analyze <repo>` — ranked units, target Pascal/Lazarus.
+1. `pascal-anything analyze <repo>` — ranked units, each `candidate`, `bridged`, or `gated`. A `gated` unit already passed `gate` with no open gap. Leave it. `go` skips it and continues a `bridged` crate without replacing `port.pas` or `cases.jsonl`. The `lazarus/` tree is the lift, not another source unit.
 2. `pascal-anything bridge <repo> <unit> [--end-state replace|bindings|scaffold] [--force] [--reset-stubs]` — package + `port.pas` + `TASK.md`. `--force` refreshes manifest/TASK without clobbering a wired `port.pas`, `harness.lpr`, or `cases.jsonl` unless you pass `--reset-stubs`.
 3. `pascal-anything record <crate> [--inputs file.jsonl] [--sandbox] [--twice]` — write `cases.jsonl` from Python, TypeScript/JavaScript (node), Go (a temporary `go test` that is removed) or a non-visual Delphi unit (`fpc -Mdelphi`). Delphi **form** units with `--inputs` that name helpers in `\<stem\>_record.pas` auto-record via that companion unit when the form cannot execute.
 4. You (the agent) implement `src/port.pas` and wire `harness.lpr` by function name.
@@ -63,6 +63,18 @@ pascal-anything gate pascal/<unit>_pas
 - **Delphi GUI lift**: follow [docs/lcl-delphi-mapping.md](../../docs/lcl-delphi-mapping.md) — menus, popups, `TActionList` + `TImageList`, events/properties. **Layout fidelity:** copy `.dfm` `Left`/`Top`/`ClientWidth`/`ClientHeight`; `DesignTimePPI = 96`; `Application.Scaled := False`; +2 px on edit `Top` for GTK label gap; no `TDBNavigator.Flat` on GTK; do not map `DBCtrlGrid.PanelHeight` to `TDBGrid.DefaultRowHeight` — [docs/lcl-layout-fidelity.md](../../docs/lcl-layout-fidelity.md). Run `dfm_lfm_layout_audit.py`, `dfm_lfm_property_event_audit.py`, `dfm_lcl_gui_audit.py`, `delphi_oss_component_audit.py`, `extract_dfm_pnglist.py`, `extract_dfm_app_icon.py` (splash/login logo, not toolbar PNGs), `verify_png_imagelist_assets.py`, and vendor `templates/lazarus/pa_png_imagelist.pas` into the app (`scripts/vendor_pa_png_imagelist.sh lazarus/`). Load PNGs only via `pa_png_imagelist` — see [docs/png-imagelist.md](../../docs/png-imagelist.md).
 - **Reports (`RLReport` / QuickReport):** target [FortesReport CE](../../docs/fortesreport-port.md); do not treat LazReport memo previews as done.
 
+## Design policy
+
+Load these rules on every port. Open [docs/playbook/index.md](../../docs/playbook/index.md) only when a rule is not enough.
+
+1. Read the request and the recorded signature. Search this crate and RTL/FCL/LCL before writing.
+2. Public routines go in the unit `interface`. Everything else stays in the `implementation`.
+3. Logic stays off the form. The form binds `TActionList`, nested `TMenuItem`s, `TPopupMenu`, and `TStatusBar`, then calls the logic unit.
+4. Prefer a `record`, an enumeration, a `case`, a guard `Exit`, and `const` parameters. Add a class when the value owns memory. Add an interface or a base class only when this request contains a second implementation.
+5. Leave unused: singleton, abstract factory, prototype, flyweight, visitor, and any hierarchy built for a hypothetical variant.
+6. Do not change a recorded name or arity. Do not paste cases into source. Run `gate` before any cleanup that touches behavior, then run `gate` again.
+7. Open `docs/playbook/index.md` only when a trigger in this policy fires and the short rule is not enough.
+8. A unit `analyze` marks `gated` stays as it is. Do not bridge it again because this policy would write `port.pas` differently.
 
 ## Install
 

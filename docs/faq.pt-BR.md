@@ -16,7 +16,7 @@ Não. O Pascal Anything assume que você tem o **código-fonte** do programa. Fe
 
 ## Quando uma unidade está "pronta"?
 
-Só quando `pascal-anything gate <crate>` passa. Divergências no diff exigem corrigir o port, não a gravação.
+Só quando `pascal-anything gate <crate>` passa e `gaps.jsonl` não tem linha aberta. O `analyze` marca essa unidade como `gated`. O `go` não faz bridge de novo, e uma mudança posterior na forma de `port.pas` não é um port novo. Divergências no diff exigem corrigir o port, não a gravação.
 
 ## Qual stack de UI / bibliotecas os ports devem usar?
 
