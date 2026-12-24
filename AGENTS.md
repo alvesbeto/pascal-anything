@@ -64,6 +64,11 @@ pascal-anything doctor
 
 If you touched record/diff/gate, re-run the slug demo gate when feasible.
 
+## Upstream sync (OpenBot)
+
+- Scheduled routine `pascal-anything-upstream-sync` follows `docs/upstream-sync-playbook.md`.
+- **Pascal-first:** every ported behaviour lands in `src/pa_*.pas`; upstream Rust/REA are references only. Python scripts do not grow as a second toolkit implementation.
+
 ## Do not
 
 - mark a unit done without a passing gate

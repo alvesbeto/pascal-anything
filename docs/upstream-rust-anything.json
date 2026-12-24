@@ -1,5 +1,6 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
+  "pascalFirst": "All PORT items must land in src/pa_*.pas; no parallel non-Pascal toolkit logic.",
   "lastSeenSha": "54160af1a8fb69ec963eb968c6f65f7c909646fd",
   "lastSeenMessage": "Mention Blood Native on the author page, in llms.txt and in the READMEs",
   "lastSeenAt": "2026-12-24T13:15:00Z",

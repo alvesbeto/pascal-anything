@@ -1,6 +1,7 @@
 {
   "upstream": "https://github.com/AIshihzong/awesome-reverse-engineer-anything",
   "role": "curated-list-inspiration",
+  "pascalFirst": "Ported patterns land in Pascal units, AGENTS.md, or validate_project rules—not new non-Pascal runtimes.",
   "notes": "Not a product twin. Port verification culture, bilingual checks, CONTRIBUTING/AGENTS patterns, and evidence tables. Do not port REA/AI-RE binary tooling as product features. Updated by the OpenBot routine awesome-rea-upstream-sync (~2 runs/day).",
   "lastSeenSha": "e8d7b77fa6891555f3c0fc7c2aba4598843cb970",
   "lastSeenMessage": "Add WorldsAdrift.NET (local server for a closed game); refresh new-this-week (#71)",

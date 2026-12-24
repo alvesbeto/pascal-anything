@@ -2,6 +2,16 @@
 
 Self-contained runbook for scheduled upstream checks. Goal: keep **pascal-anything** aligned with [rust-anything](https://github.com/erkamyaman/rust-anything) where it is the behavioural twin, and borrow only fitting ideas from [morluto/rea](https://github.com/morluto/rea) and [awesome-reverse-engineer-anything](https://github.com/AIshihzong/awesome-reverse-engineer-anything) without duplicating code or scope.
 
+## Pascal-first (mandatory)
+
+Upstream repos are **read-only references**. Every **PORT** becomes **Object Pascal** in this tree:
+
+- **Product logic**: `src/pa_*.pas` (`{$mode objfpc}{$H+}`), shared via `pa_util` / `pa_cmds` / `pa_mcp` — never a second implementation in another language.
+- **CLI and MCP** must call the same Pascal procedures; do not add parallel Python/Rust/Node command handlers for toolkit behaviour.
+- **Python in `scripts/`** stays limited to: recording **foreign** source languages, existing doc/parity validators, and one-off audits. If upstream adds a rule that belongs in the toolkit, implement it in Pascal first; shrink or drop duplicate script logic instead of growing Python.
+- **Do not commit** Rust, Go, TS, or Ruby runtime code as part of a PORT.
+- **Verification**: prefer `pascal-anything gate` and FPC harnesses over new script-only tests for Pascal behaviour.
+
 ## Repository
 
 - Path: `/home/beto/Documentos/dev/Repositorios/pascal-anything`
