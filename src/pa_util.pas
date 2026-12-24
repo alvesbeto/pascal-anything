@@ -9,7 +9,9 @@ uses
 
 const
   AppName = 'pascal-anything';
-  AppVersion = '0.3.30';
+  AppVersion = '0.3.31';
+  LargeFloatTolerance = 1.0e-6;
+  McpMaxRequestBytes = 32 * 1024 * 1024;
   SchemaBridge = 'pascal-anything/bridge@1';
   SchemaAnalyze = 'pascal-anything/analyze@1';
   CasesFileName = 'cases.jsonl';
@@ -67,7 +69,8 @@ function PortPasIsStub(const Content: string): Boolean;
 function HarnessIsStub(const Content: string): Boolean;
 function CompanionRecordUnit(const Root, UnitRel: string): string;
 function NearFloat(A, B, Tolerance: Double): Boolean;
-function CheckFloatTolerance(Tolerance: Double; out ErrMsg: string): Boolean;
+function CheckFloatTolerance(Tolerance: Double; out ErrMsg: string; AllowLarge: Boolean = False): Boolean;
+function PathWithinRoot(const ARoot, APath: string): Boolean;
 function DirHasExt(const ADir, AExt: string): Boolean;
 
 implementation
@@ -857,11 +860,28 @@ begin
   Result := Abs(A - B) <= Tolerance * MaxMag;
 end;
 
-function CheckFloatTolerance(Tolerance: Double; out ErrMsg: string): Boolean;
+function PathWithinRoot(const ARoot, APath: string): Boolean;
+var
+  R, P: string;
+begin
+  R := IncludeTrailingPathDelimiter(AbsolutePath(ARoot));
+  P := AbsolutePath(APath);
+  Result := StartsWithPath(P, R);
+end;
+
+function CheckFloatTolerance(Tolerance: Double; out ErrMsg: string; AllowLarge: Boolean): Boolean;
 begin
   if (Tolerance < 0.0) or (Tolerance >= 1.0) then
   begin
     ErrMsg := '--float-tolerance must be at least 0 and below 1 (e.g. 1e-9), not ' + FloatToStr(Tolerance);
+    Exit(False);
+  end;
+  if (not AllowLarge) and (Tolerance > LargeFloatTolerance) then
+  begin
+    ErrMsg := '--float-tolerance ' + FloatToStr(Tolerance) +
+      ' is above ' + FloatToStr(LargeFloatTolerance) +
+      ', which forgives differences that are not rounding (every verdict then counts them as matches); ' +
+      'use a smaller one such as 1e-9, or pass --allow-large-tolerance if you mean it';
     Exit(False);
   end;
   ErrMsg := '';

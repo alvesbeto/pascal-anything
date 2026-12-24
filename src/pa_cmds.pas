@@ -960,7 +960,14 @@ begin
     Name := SanitizeIdent(ChangeFileExt(ExtractFileName(UnitPath), '')) + '_pas';
 
   if OutDir <> '' then
-    Dest := AbsolutePath(OutDir)
+  begin
+    Dest := AbsolutePath(OutDir);
+    if not PathWithinRoot(Root, Dest) then
+    begin
+      SayErr('bridge output must stay inside the repository (' + Root + ')');
+      Exit(1);
+    end;
+  end
   else
     Dest := PathJoin3(Root, 'pascal', Name);
 
@@ -4632,7 +4639,7 @@ begin
   Say('  bridge <root> <unit> [--out DIR] [--name NAME] [--end-state S] [--force] [--reset-stubs]');
   Say('  record [crate] [--count N] [--inputs file.jsonl] [--sandbox] [--twice]');
   Say('  build [crate]');
-  Say('  diff [crate] [--float-tolerance <f>]');
+  Say('  diff [crate] [--float-tolerance <f>] [--allow-large-tolerance]');
   Say('  shadow [crate]                 rerun the original beside the harness; differences go to gaps.jsonl');
   Say('  bench [crate] [--rounds N]     time the original and the port; writes bench.json');
   Say('  fuzz [crate] [--seed N] [--count N]');

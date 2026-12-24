@@ -2,10 +2,10 @@
   "upstream": "https://github.com/AIshihzong/awesome-reverse-engineer-anything",
   "role": "curated-list-inspiration",
   "notes": "Not a product twin. Port verification culture, bilingual checks, CONTRIBUTING/AGENTS patterns, and evidence tables. Do not port REA/AI-RE binary tooling as product features. Updated by the OpenBot routine awesome-rea-upstream-sync (~2 runs/day).",
-  "lastSeenSha": "a2c4e712cd4bf0ff74eb46063e3bec314d717946",
-  "lastSeenMessage": "Add GNOME Calculator rebuild and Vostro 1550 touchpad driver; refresh new-this-week (#69)",
-  "lastSeenAt": "2026-12-14T13:48:37Z",
-  "lastCheckedAt": "2026-12-15T12:23:27Z",
+  "lastSeenSha": "e8d7b77fa6891555f3c0fc7c2aba4598843cb970",
+  "lastSeenMessage": "Add WorldsAdrift.NET (local server for a closed game); refresh new-this-week (#71)",
+  "lastSeenAt": "2026-12-24T13:15:00Z",
+  "lastCheckedAt": "2026-12-24T13:15:00Z",
   "ported": [
     "AGENTS.md verification tags and one-rule gate culture",
     "CONTRIBUTING.md PR checklist",
@@ -24,6 +24,7 @@
     "list-only churn: xgbtxy/ap static binary/AST inspection entry (#66)",
     "list-only churn: rea-strong workout-log rebuild entry (#67)",
     "list-only churn: synapse-3-rs Razer Synapse 3 protocol entry (#68)",
-    "list-only churn: GNOME Calculator rebuild and Vostro 1550 touchpad driver entries (#69)"
+    "list-only churn: GNOME Calculator rebuild and Vostro 1550 touchpad driver entries (#69)",
+    "list-only churn: WorldsAdrift.NET closed-game server entry (#71)"
   ]
 }

@@ -12,7 +12,11 @@ function CmdMcp: Integer;
 implementation
 
 const
+  OwnerDecidesMsg = 'goes past a check, and only the user decides that';
   ProtocolVersion = '2025-06-18';
+
+var
+  McpAllowLoosening: Boolean = False;
   SupportedProtocolVersions: array[0..2] of string =
     ('2025-06-18', '2025-03-26', '2024-11-05');
 
@@ -176,6 +180,72 @@ begin
   Result.Add('properties', TJSONObject.Create);
 end;
 
+function LoosensKey(const Key: string): Boolean;
+begin
+  Result := (Key = 'force') or (Key = 'dumped') or (Key = 'allow_large_tolerance') or
+    (Copy(Key, 1, 7) = 'accept_');
+end;
+
+function ArgActivatesLoosening(const D: TJSONData): Boolean;
+var
+  Arr: TJSONArray;
+begin
+  Result := False;
+  if (D = nil) or (D.JSONType = jtNull) then
+    Exit;
+  if D.JSONType = jtBoolean then
+    Exit(D.AsBoolean);
+  if D.JSONType in [jtNumber, jtInt64] then
+    Exit(D.AsExtended <> 0);
+  if D.JSONType = jtString then
+    Exit(D.AsString <> '');
+  if D is TJSONArray then
+  begin
+    Arr := TJSONArray(D);
+    Result := Arr.Count > 0;
+    Exit;
+  end;
+  if D is TJSONObject then
+  begin
+    Result := TJSONObject(D).Count > 0;
+    Exit;
+  end;
+end;
+
+function RefuseLoosening(const Tool: string; Args: TJSONObject): string;
+var
+  I: Integer;
+  Key: string;
+  Flags: TStringList;
+  D: TJSONData;
+begin
+  Result := '';
+  if McpAllowLoosening or (Args = nil) then
+    Exit;
+  Flags := TStringList.Create;
+  try
+    for I := 0 to Args.Count - 1 do
+    begin
+      Key := Args.Names[I];
+      if not LoosensKey(Key) then
+        Continue;
+      D := Args.Find(Key);
+      if ArgActivatesLoosening(D) then
+        Flags.Add('`--' + StringReplace(Key, '_', '-', [rfReplaceAll]) + '`');
+    end;
+    if Flags.Count = 0 then
+      Exit;
+    Result := Flags[0];
+    for I := 1 to Flags.Count - 1 do
+      Result := Result + ', ' + Flags[I];
+    Result := Result + ' ' + OwnerDecidesMsg + '. Ask the user first, and say what it covers. ' +
+      'If they agree, `' + AppName + ' ' + StringReplace(Tool, '_', ' ', []) + '` takes those flags ' +
+      'in a terminal, or start this server as `' + AppName + ' mcp --allow-loosening`';
+  finally
+    Flags.Free;
+  end;
+end;
+
 function CrateSchema: TJSONObject;
 begin
   Result := EmptySchema;
@@ -198,6 +268,7 @@ begin
   StringProp(S, 'unit', 'Unit path from analyze', True);
   StringProp(S, 'end_state', 'End state: replace (default), bindings or scaffold', False);
   StringProp(S, 'kind', 'Target kind: fpc (default), lazarus or standalone', False);
+  BoolProp(S, 'force', 'Replace an existing bridge folder', False);
   Result.Add(ToolDef('bridge', 'Scaffold FPC package for one unit', S));
 
   S := EmptySchema;
@@ -211,7 +282,8 @@ begin
 
   S := EmptySchema;
   StringProp(S, 'crate', 'Bridge crate folder', True);
-  NumberProp(S, 'float_tolerance', 'Float comparison tolerance (0.0 to <1.0, e.g. 1e-9)', False);
+  NumberProp(S, 'float_tolerance', 'Float comparison tolerance (0.0 to <1.0, e.g. 1e-9). Above 1e-6 needs allow_large_tolerance', False);
+  BoolProp(S, 'allow_large_tolerance', 'Allow a float_tolerance above 1e-6 (user-only unless mcp --allow-loosening)', False);
   Result.Add(ToolDef('diff', 'Replay cases against Pascal harness', S));
 
   Result.Add(ToolDef('shadow',
@@ -269,11 +341,14 @@ begin
   if IsError then
   begin
     Code := 'failed';
-    if (Pos('` must be ', Text) > 0) or
+    if Pos(OwnerDecidesMsg, Text) > 0 then
+      Code := 'owner_decision_required'
+    else if (Pos('` must be ', Text) > 0) or
        (Pos('` needs `', Text) > 0) or
        (Pos('missing `', Text) = 1) or
        (Pos('required arguments were not provided', Text) > 0) or
-       (Pos('cannot be combined with', Text) > 0) then
+       (Pos('cannot be combined with', Text) > 0) or
+       (Pos('forgives differences that are not rounding', Text) > 0) then
       Code := 'invalid_arguments'
     else if Pos('unknown tool', Text) = 1 then
       Code := 'unknown_tool'
@@ -324,7 +399,9 @@ begin
       Struct.Add('next', 'fix the compiler errors in the message, then ' +
         AppName + ' build ' + TargetPath)
     else if Code = 'unknown_tool' then
-      Struct.Add('next', 'call tools/list for the tool names');
+      Struct.Add('next', 'call tools/list for the tool names')
+    else if Code = 'owner_decision_required' then
+      Struct.Add('next', 'ask the user, and wait for their answer');
   end
   else
   begin
@@ -545,14 +622,19 @@ function CallTool(const Name: string; Args: TJSONObject): TJSONObject;
 var
   Code: Integer;
   Root, UnitId, Crate, Inputs, EndState, Repo, AddRule, Dummy, ErrMsg, OutText, Lang: string;
-  Sandbox, Twice, HasFloatTol, HasTimeout, HasNum: Boolean;
+  Sandbox, Twice, BridgeForce, HasFloatTol, HasTimeout, HasNum, AllowLargeTol: Boolean;
   FloatTol: Double;
+  LoosenMsg: string;
   TimeoutSecs, Rounds, FuzzCount: Integer;
   Seed: Cardinal;
   CmdList: TStringList;
 begin
   if Name = '' then
     Exit(TextContent('unknown tool', True, Args));
+
+  LoosenMsg := RefuseLoosening(Name, Args);
+  if LoosenMsg <> '' then
+    Exit(TextContent(LoosenMsg, True, Args));
 
   Root := '.';
   UnitId := '';
@@ -566,6 +648,7 @@ begin
   Lang := '';
   Sandbox := False;
   Twice := False;
+  BridgeForce := False;
   HasFloatTol := False;
   FloatTol := 0.0;
   HasTimeout := False;
@@ -605,6 +688,8 @@ begin
           Exit(TextContent(ErrMsg, True, Args));
         if not CheckStr(Args, 'name', Dummy, ErrMsg, '') then
           Exit(TextContent(ErrMsg, True, Args));
+        if not CheckBool(Args, 'force', BridgeForce, ErrMsg, False) then
+          Exit(TextContent(ErrMsg, True, Args));
         if (Root = '') or (UnitId = '') then
         begin
           ErrMsg := '';
@@ -639,15 +724,15 @@ begin
       end;
     'diff':
       begin
+        if not CheckBool(Args, 'allow_large_tolerance', AllowLargeTol, ErrMsg, False) then
+          Exit(TextContent(ErrMsg, True, Args));
         if not CheckFloat(Args, 'float_tolerance', FloatTol, HasFloatTol, ErrMsg) then
           Exit(TextContent(ErrMsg, True, Args));
         if HasFloatTol then
         begin
-          if (FloatTol < 0.0) or (FloatTol >= 1.0) then
-          begin
-            ErrMsg := '`float_tolerance` must be at least 0 and below 1 (e.g. 1e-9), not ' + FloatToStr(FloatTol);
+          AllowLargeTol := AllowLargeTol and McpAllowLoosening;
+          if not CheckFloatTolerance(FloatTol, ErrMsg, AllowLargeTol) then
             Exit(TextContent(ErrMsg, True, Args));
-          end;
         end;
         if not CheckStr(Args, 'crate', Crate, ErrMsg, '.') then
           Exit(TextContent(ErrMsg, True, Args));
@@ -732,7 +817,7 @@ begin
       'doctor': Code := CmdDoctor;
       'rules': Code := CmdRules(Repo, AddRule);
       'analyze': Code := CmdAnalyze(Root, False, False, '', Lang);
-      'bridge': Code := CmdBridge(Root, UnitId, '', '', False, False, EndState);
+      'bridge': Code := CmdBridge(Root, UnitId, '', '', BridgeForce, False, EndState);
       'record': Code := CmdRecord(Crate, 50, Inputs, Sandbox, Twice);
       'build': Code := CmdBuild(Crate);
       'diff': Code := CmdDiff(Crate, FloatTol);
@@ -840,17 +925,38 @@ begin
     Result := ErrResult(Id, -32601, 'method not found: ' + Method);
 end;
 
+function HasMcpFlag(const Flag: string): Boolean;
+var
+  I: Integer;
+begin
+  for I := 1 to ParamCount do
+    if ParamStr(I) = Flag then
+      Exit(True);
+  Result := False;
+end;
+
 function CmdMcp: Integer;
 var
   Line, Resp: string;
   Data: TJSONData;
   Req: TJSONObject;
+  LineBytes: Integer;
 begin
+  McpAllowLoosening := HasMcpFlag('--allow-loosening');
   while not EOF(Input) do
   begin
     ReadLn(Line);
     if Trim(Line) = '' then
       Continue;
+    LineBytes := Length(Line);
+    {$IFDEF FPC}
+    LineBytes := Length(UTF8Encode(Line));
+    {$ENDIF}
+    if LineBytes > McpMaxRequestBytes then
+    begin
+      WriteLine(ErrResult(nil, -32600, 'request line exceeds 32 MiB'));
+      Continue;
+    end;
     try
       Data := GetJSON(Line);
     except

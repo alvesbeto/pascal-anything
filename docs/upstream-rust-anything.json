@@ -1,9 +1,9 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
-  "lastSeenSha": "c0f1d52f3e375e5676adbfe7e00ad9a233e22388",
-  "lastSeenMessage": "Explain the fix and how to verify it for each Security example",
-  "lastSeenAt": "2026-12-15T12:23:00Z",
-  "lastCheckedAt": "2026-12-15T12:23:00Z",
-  "notes": "Processed 226 commits from bce03024 through 3ae0b7b8 (2026-12-14). SKIP: v6.0.0–6.1.0 release and site (#2324, #2325, batch crossover/N-API bench #2342), SkillUnit/Catalan contributor UI, per-language bridge fixes (Python/Go/JVM/Kotlin/PHP/PowerShell/C#/TS/Android JNI), Node npm publisher, installation checksum docs, HTTP live-proof and replay-integrity follow-ups on rust-only `app.rs`/`harness.rs`, `cases` CLI (no Pascal counterpart). DEFER: shadow journal→`record --inputs` (#2313/f87d74e4b) — Pascal record scripts already ignore extra JSON fields; port strict unknown-field stripping when harness input reader lands. Prior skip backlog unchanged (Pro theme, PyO3, anneal, etc.).",
-  "lastSyncNotes": "3 upstream commits 364522b8..c0f1d52 (2026-12-15): Pro Security checks UI on website (SecurityChecks.tsx, proSecurity.ts, pricing/setup/search). SKIP (site/Pro only). Prior defer unchanged (stale-build, gate snapshot, process cancel-retry, etc.)."
+  "lastSeenSha": "54160af1a8fb69ec963eb968c6f65f7c909646fd",
+  "lastSeenMessage": "Mention Blood Native on the author page, in llms.txt and in the READMEs",
+  "lastSeenAt": "2026-12-24T13:15:00Z",
+  "lastCheckedAt": "2026-12-24T13:15:00Z",
+  "notes": "1186 commits c0f1d52..54160af (2025-12-15 .. 2026-12-24). PORT v0.3.31: MCP owner-decision guard (force/accept_/allow_large_tolerance), 32MiB RPC line cap, large float_tolerance policy, bridge out-dir containment, SECURITY.md. SKIP: website/Pro/Neon/Rustify install churn, per-language bridge/recording fixes (Go/Java/PowerShell/TS/...), obligations/cases/app_record product, npm crates.io publishers, SkillUnit/Catalan UI, HTTP live-proof rust-only harness paths. DEFER: gate JUnit XML (#bb64882), gate --base (#ebf0688), gate replay-process isolation (#c266106), gate detailed JUnit skip markers (#f84438f), MCP concurrent tool-call cap (#5cc2af1, Pascal stdio is single-threaded), manifest plain_name validation in generated code (#c3276c2 bridge.rs), record producer digest metadata (#260fe1f). Prior defer backlog unchanged.",
+  "lastSyncNotes": "Run 2026-12-24 10:15 BRT: range c0f1d52..54160af (1186 commits). PORT 1 security batch (c3276c2 + MCP bounds docs). SKIP ~1180 (site, bridges, CI deps). DEFER 5 gate/MCP items. Built and validated."
 }

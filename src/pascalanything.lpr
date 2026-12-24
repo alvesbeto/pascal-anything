@@ -107,7 +107,8 @@ begin
       Exit;
     end;
     if (S = '--json') or (S = '--whole-app') or (S = '--force') or
-       (S = '--reset-stubs') or (S = '--sandbox') or (S = '--twice') then
+       (S = '--reset-stubs') or (S = '--sandbox') or (S = '--twice') or
+       (S = '--allow-large-tolerance') or (S = '--allow-loosening') then
       Continue;
     if (S = '--lang') or (S = '-o') or (S = '--out') or (S = '--name') or
        (S = '--count') or (S = '--inputs') or (S = '--end-state') or (S = '--add') or
@@ -220,9 +221,8 @@ begin
         if TolStr <> '' then
         begin
           Val(TolStr, FloatTol, Code);
-          if (Code <> 0) or (FloatTol < 0.0) or (FloatTol >= 1.0) then
-            Halt(UsageFailure('diff',
-              '--float-tolerance must be at least 0 and below 1 (e.g. 1e-9), not ' + TolStr));
+          if (Code <> 0) or (not CheckFloatTolerance(FloatTol, TolStr, HasFlag('--allow-large-tolerance'))) then
+            Halt(UsageFailure('diff', TolStr));
         end;
         Code := CmdDiff(Root, FloatTol);
       end;
