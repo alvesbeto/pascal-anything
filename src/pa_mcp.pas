@@ -195,8 +195,8 @@ begin
     Exit;
   if D.JSONType = jtBoolean then
     Exit(D.AsBoolean);
-  if D.JSONType in [jtNumber, jtInt64] then
-    Exit(D.AsExtended <> 0);
+  if D.JSONType = jtNumber then
+    Exit(D.AsFloat <> 0);
   if D.JSONType = jtString then
     Exit(D.AsString <> '');
   if D is TJSONArray then
