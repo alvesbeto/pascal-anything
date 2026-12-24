@@ -75,6 +75,5 @@ CLI + agent skills to migrate any codebase to Free Pascal/Lazarus with behaviora
 - Playbook: OKF catalog in `docs/playbook/`, policy in the skill (D26). No CLI version bump
 - `analyze` / `go` keep a gated unit (D27). `scripts/check_port_status.py` covers the slug demos and a fresh bridged crate
 
-- OpenBot routine `rust-anything-upstream-sync`: hourly (America/Sao_Paulo :15), thread; tracker `docs/upstream-rust-anything.json`
-- OpenBot routine `awesome-rea-upstream-sync`: hourly (America/Sao_Paulo :45), thread; tracker `docs/upstream-awesome-rea.json`
+- OpenBot routine `pascal-anything-upstream-sync`: cron `15 10,18 * * *` (America/Sao_Paulo), thread; runbook `docs/upstream-sync-playbook.md`; trackers `docs/upstream-rust-anything.json`, `docs/upstream-morluto-rea.json`, `docs/upstream-awesome-rea.json`
 
