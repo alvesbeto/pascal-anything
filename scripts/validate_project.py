@@ -50,6 +50,8 @@ REQUIRED_FILES = [
     "docs/fortesreport-port.pt-BR.md",
     "docs/fortesreport-ce-reference.md",
     "docs/fortesreport-ce-reference.pt-BR.md",
+    "docs/lcl-components-reference.md",
+    "docs/lcl-components-reference.pt-BR.md",
     "templates/lazarus/fortes_report_helper.pas",
     "scripts/extract_dfm_app_icon.py",
     "templates/lazarus/app_assets.pas",

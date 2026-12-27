@@ -74,5 +74,6 @@ When the source is VCL, additionally run:
 
 ## References
 
+- [lcl-components-reference.md](lcl-components-reference.md) — full LCL component fichas for any GUI screen
 - [png-imagelist.md](png-imagelist.md) · [fortesreport-port.md](fortesreport-port.md) · [lcl-delphi-mapping.md](lcl-delphi-mapping.md)
 - [whole-app.md](../skills/pascal-anything/whole-app.md)

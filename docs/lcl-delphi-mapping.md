@@ -88,6 +88,8 @@ Document in crate `known-diffs.jsonl` when behavior or chrome differs. Implement
 
 ## References
 
+- [lcl-components-reference.md](lcl-components-reference.md) — LCL palette fichas (when/how, properties, events, GTK)
+- [Lazarus Wiki — LCL](https://wiki.freepascal.org/LCL) · [LCL Components](https://wiki.freepascal.org/LCL_Components)
 - [Lazarus Wiki — VCL to LCL](https://wiki.lazarus.freepascal.org/index.php?title=Delphi_Converter)
 - [Menus](https://wiki.lazarus.freepascal.org/Menus)
 - [TActionList](https://wiki.lazarus.freepascal.org/TActionList)

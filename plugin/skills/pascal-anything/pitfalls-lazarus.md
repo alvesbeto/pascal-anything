@@ -1,6 +1,6 @@
 # Lazarus / FPC pitfalls (gate `pitfall`)
 
-Load when porting **any** crate with `lazarus/`, a Horse `.lpr`, or Delphi-sourced Pascal.
+Load when porting **any** crate with `lazarus/`, a Horse `.lpr`, or Delphi-sourced Pascal. LCL control choice and GTK notes: [lcl-components-reference.md](../../docs/lcl-components-reference.md).
 
 ## Non-negotiables
 

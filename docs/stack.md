@@ -50,7 +50,7 @@ Delphi code is a source, not the port. Rewrite it into this stack:
 - FireMonkey (`FMX.*`, `.fmx`) has no LCL twin. Rebuild the UI with LCL controls.
 - Business logic stays in non-visual units so `record` can characterize it with `fpc -Mdelphi` and `gate` can replay it.
 
-Follow the canonical LCL guidelines below for menus, actions and status bars. Detailed Delphi→LCL tables, properties, and events: [lcl-delphi-mapping.md](lcl-delphi-mapping.md). Background: [research notes](research.md).
+Follow the canonical LCL guidelines below for menus, actions and status bars. Detailed Delphi→LCL tables, properties, and events: [lcl-delphi-mapping.md](lcl-delphi-mapping.md). **Per-component when/how, properties, events, and GTK notes:** [lcl-components-reference.md](lcl-components-reference.md). Background: [research notes](research.md).
 
 ## From any language (desktop GUI)
 

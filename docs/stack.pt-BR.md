@@ -46,7 +46,7 @@ Código Delphi é origem, não o port. Reescreva-o nesta stack:
 - FireMonkey (`FMX.*`, `.fmx`) não tem equivalente na LCL. Reconstrua a UI com controles LCL.
 - Lógica de negócio fica em unidades não visuais para o `record` caracterizar com `fpc -Mdelphi` e o `gate` repetir os casos.
 
-Siga as diretrizes canônicas de LCL abaixo para menus, ações e barra de status. Contexto: [notas de pesquisa](research.md).
+Siga as diretrizes canônicas de LCL abaixo para menus, ações e barra de status. **Fichas por componente (quando/como, propriedades, eventos, GTK):** [lcl-components-reference.pt-BR.md](lcl-components-reference.pt-BR.md). Contexto: [notas de pesquisa](research.md).
 
 ## De qualquer linguagem (GUI desktop)
 

@@ -69,4 +69,5 @@ Com VCL, rode também `dfm_lfm_*_audit.py`, `delphi_oss_component_audit.py`, [lc
 
 ## Referências
 
+- [lcl-components-reference.pt-BR.md](lcl-components-reference.pt-BR.md) — fichas LCL por componente
 - [png-imagelist.pt-BR.md](png-imagelist.pt-BR.md) · [fortesreport-port.pt-BR.md](fortesreport-port.pt-BR.md) · [lcl-delphi-mapping.pt-BR.md](lcl-delphi-mapping.pt-BR.md)

@@ -30,7 +30,7 @@ Install Pascal Anything, run `pascal-anything setup`. Run `pascal-anything go --
 
 Prefer official Free Pascal RTL/FCL and Lazarus LCL, then Lazarus CCR / maintained domain frameworks. HTTP/REST backends: HashLoad Horse when analyze sets pascal-horse-backend (docs/horse-backend.md, skills/pascal-anything/backend-horse.md, docs/horse-ecosystem.json). Brazilian fiscal/banking: ACBr reuse when analyze recommends acbr (docs/acbr-components.md, docs/acbr-ecosystem.json). Lazarus/FPC pitfalls gate: docs/pascal-lazarus-pitfalls.md, skills/pascal-anything/pitfalls-lazarus.md. Do not invent a parallel UI stack. See docs/stack.md.
 
-GUI ports from any language: docs/lazarus-gui-patterns.md (assets, Fortes, LCL patterns).
+GUI ports from any language: docs/lazarus-gui-patterns.md (assets, Fortes, LCL patterns). LCL component fichas: docs/lcl-components-reference.md (wiki https://wiki.freepascal.org/LCL coverage).
 
 ## Docs
 
@@ -40,6 +40,7 @@ GUI ports from any language: docs/lazarus-gui-patterns.md (assets, Fortes, LCL p
 - [ACBr reuse](docs/acbr-components.md)
 - [Pascal/Lazarus pitfalls](docs/pascal-lazarus-pitfalls.md)
 - [Lazarus GUI patterns](docs/lazarus-gui-patterns.md)
+- [LCL components reference](docs/lcl-components-reference.md)
 - [SDD](docs/SDD.md)
 - [Research notes](docs/research.md)
 - Upstream inspiration: https://github.com/erkamyaman/rust-anything · https://rustanything.ai/llms.txt
