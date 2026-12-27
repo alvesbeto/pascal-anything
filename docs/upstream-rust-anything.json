@@ -1,10 +1,10 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
   "pascalFirst": "All PORT items must land in src/pa_*.pas; no parallel non-Pascal toolkit logic.",
-  "lastSeenSha": "54160af1a8fb69ec963eb968c6f65f7c909646fd",
-  "lastSeenMessage": "Mention Blood Native on the author page, in llms.txt and in the READMEs",
-  "lastSeenAt": "2026-12-24T13:15:00Z",
-  "lastCheckedAt": "2026-12-24T13:22:00Z",
-  "notes": "1186 commits c0f1d52..54160af (2025-12-15 .. 2026-12-24). PORT v0.3.31: MCP owner-decision guard (force/accept_/allow_large_tolerance), 32MiB RPC line cap, large float_tolerance policy, bridge out-dir containment, SECURITY.md. SKIP: website/Pro/Neon/Rustify install churn, per-language bridge/recording fixes (Go/Java/PowerShell/TS/...), obligations/cases/app_record product, npm crates.io publishers, SkillUnit/Catalan UI, HTTP live-proof rust-only harness paths. DEFER: gate JUnit XML (#bb64882), gate --base (#ebf0688), gate replay-process isolation (#c266106), gate detailed JUnit skip markers (#f84438f), MCP concurrent tool-call cap (#5cc2af1, Pascal stdio is single-threaded), manifest plain_name validation in generated code (#c3276c2 bridge.rs), record producer digest metadata (#260fe1f). Prior defer backlog unchanged.",
-  "lastSyncNotes": "Run 2026-12-24 10:15 BRT: range c0f1d52..54160af (1186 commits). PORT 1 security batch (c3276c2 + MCP bounds docs). SKIP ~1180 (site, bridges, CI deps). DEFER 5 gate/MCP items. Built and validated."
+  "lastSeenSha": "2cf22c7830cb6895a530a72481390dd4a730cfe9",
+  "lastSeenMessage": "Merge pull request #3050 from leninworld/fix/python-main-guard-string-prefixes",
+  "lastSeenAt": "2026-12-27T13:15:00Z",
+  "lastCheckedAt": "2026-12-27T13:15:00Z",
+  "notes": "418 commits 54160af..2cf22c78 (2026-12-24 .. 2026-12-27), tag v6.4.1. SKIP: language-specific bridge/recording/obligations (Python/Go/Java/PHP/Ruby/Swift/C#/PS/http), whole-app gemspec/gradle, npm/musl release assets, website sponsors (Azazel), agent-check pacing, per-language BOM fixes already mirrored in Pascal ReadTextFile. DEFER: diff --sandbox host replay (#beb9c6c1, #889259a0, #dde064e2 verdict prefix) — Pascal diff today only replays harness vs cases.jsonl; port needs sandboxed original driver path in pa_cmds. Prior DEFER unchanged (gate JUnit, --base, replay-process, MCP concurrent cap, plain_name manifest, producer digest).",
+  "lastSyncNotes": "Run 2026-12-27 10:15 BRT: PORT 0, SKIP 418, DEFER +1 (diff --sandbox). validate/build OK."
 }

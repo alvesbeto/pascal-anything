@@ -76,6 +76,7 @@ CLI + agent skills to migrate any codebase to Free Pascal/Lazarus with behaviora
 - `analyze` / `go` keep a gated unit (D27). `scripts/check_port_status.py` covers the slug demos and a fresh bridged crate
 
 - v0.3.32: fix FPC 3.2.2 build — `ArgActivatesLoosening` uses `jtNumber`/`AsFloat` (not `jtInt64`/`AsExtended`) so CI and local `fpc` compile.
+- Upstream sync 2026-12-27: rust-anything 54160af..2cf22c78 (418, v6.4.1) — **SKIP** language bridges/obligations/releases; **DEFER** `diff --sandbox`. morluto/rea +200 SKIP. awesome-rea unchanged. No CLI bump.
 - v0.3.31: upstream sync (rust-anything c0f1d52..54160af, 1186 commits) — **PORT** security parity from #c3276c2: MCP refuses `force`, `accept_*` and `allow_large_tolerance` unless `mcp --allow-loosening`, caps JSON-RPC request lines at 32 MiB, bounded `--float-tolerance` above 1e-6 with `--allow-large-tolerance`, bridge `--out` must stay inside the repo, `SECURITY.md`. **SKIP** bulk: v6.4.0 site/Pro/Neon sponsors, per-language bridge fixes, obligations/cases product, gate JUnit/base/replay-process (no Pascal twin yet). **DEFER** rust gate JUnit export, gate `--base`, MCP concurrent call ceiling (stdio server is synchronous). morluto/rea: unchanged at 495a427. awesome-rea: SKIP list-only #71 WorldsAdrift.NET.
 - OpenBot routine `pascal-anything-upstream-sync`: cron `15 10,18 * * *` (America/Sao_Paulo), thread; runbook `docs/upstream-sync-playbook.md` (**Pascal-first** mandatory); trackers `docs/upstream-rust-anything.json`, `docs/upstream-morluto-rea.json`, `docs/upstream-awesome-rea.json`
 
