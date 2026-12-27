@@ -20,6 +20,8 @@ When porting with Pascal Anything, **prefer the official Lazarus / Free Pascal e
 2. **Official Lazarus LCL** — forms, frames, standard and common controls shipped with Lazarus (`StdCtrls`, `ExtCtrls`, `ComCtrls`, `Dialogs`, `Menus`, `Graphics`, `Controls`, …). Build with `lazbuild` when the unit needs LCL.
 3. **Lazarus CCR / maintained packages** — components and packages from the [Lazarus Code and Component Repository](https://wiki.lazarus.freepascal.org/Lazarus_CCR) or other well-known, maintained Lazarus/FPC packages when LCL alone is not enough (charts, grids extras, networking helpers, etc.).
 4. **Relevant domain frameworks** — established FPC/Lazarus frameworks that match the original app’s domain (for example database layers, REST routers, or reporting tools commonly used with Lazarus). Prefer packages with clear licenses and active maintenance.
+   - **HTTP/REST APIs and microservices:** [HashLoad Horse](https://github.com/HashLoad/horse) on FPC/Lazarus — see [horse-backend.md](horse-backend.md), skill `skills/pascal-anything/backend-horse.md`, catalog `horse-ecosystem.json`. Use when `pascal-anything analyze` sets `target` to `pascal-horse-backend`.
+   - **Brazilian fiscal, banking, TEF, PIX, SPED, SAT:** [Projeto ACBr](https://projetoacbr.com.br/) trunk2 (`https://svn.code.sf.net/p/acbr/code/trunk2`) — [acbr-components.md](acbr-components.md), skill `acbr-reuse.md`, catalog `acbr-ecosystem.json`. Use when `analyze` sets `acbr.recommended`.
 5. **Thin FFI / external process** — only when a dependency cannot be replaced reasonably; keep the boundary small and gate-tested.
 
 ## Blocking TCP/UDP (Synapse and friends)

@@ -20,6 +20,8 @@ Ao portar com o Pascal Anything, **prefira o ecossistema oficial Lazarus / Free 
 2. **LCL oficial do Lazarus** — forms, frames e controles padrão/comum do Lazarus. Use `lazbuild` quando a unidade precisar de LCL.
 3. **Lazarus CCR / pacotes mantidos** — componentes do [Lazarus CCR](https://wiki.lazarus.freepascal.org/Lazarus_CCR) ou outros pacotes Lazarus/FPC conhecidos e mantidos quando o LCL sozinho não basta.
 4. **Frameworks de domínio relevantes** — frameworks FPC/Lazarus estabelecidos que batem com o domínio do app original (banco, REST, relatórios, etc.), com licença clara e manutenção ativa.
+   - **APIs HTTP/REST e microserviços:** [HashLoad Horse](https://github.com/HashLoad/horse) — [horse-backend.pt-BR.md](horse-backend.pt-BR.md), skill `backend-horse.md`, catálogo `horse-ecosystem.json` quando `analyze` indicar `pascal-horse-backend`.
+   - **Fiscal/banco/TEF/PIX/SPED (Brasil):** [Projeto ACBr](https://projetoacbr.com.br/) trunk2 — [acbr-components.pt-BR.md](acbr-components.pt-BR.md), skill `acbr-reuse.md`, catálogo `acbr-ecosystem.json` quando `acbr.recommended`.
 5. **FFI fino / processo externo** — só quando a dependência não puder ser substituída de forma razoável; mantenha a fronteira pequena e coberta pelo `gate`.
 
 ## TCP/UDP bloqueante (Synapse e afins)

@@ -20,7 +20,7 @@ Install Pascal Anything, run `pascal-anything setup`. Run `pascal-anything go --
 - `pascal-anything analyze` — each unit is `candidate`, `bridged`, or `gated`. `gated` means `gate` passed and `gaps.jsonl` has no open row
 - `pascal-anything go` — next unit that is not `gated`. A `bridged` crate is continued; `port.pas` and `cases.jsonl` stay
 - `pascal-anything record` — record original (Python, TypeScript/JavaScript via node, Go via a temporary test, Delphi non-visual units with `fpc -Mdelphi`). `--twice` writes moved fields to `gaps.jsonl`
-- `pascal-anything diff` / `gate` — prove the Pascal port. `gate` fails while `gaps.jsonl` has an open row. For every `.dfm` beside the unit it records layout misses, and it records every original export missing from `cases.jsonl` as a coverage gap. An export list that is still all `TODO` is replaced with the listed names. A recorded name the original no longer exports is an inventory gap. `report` marks each export seen or unknown
+- `pascal-anything diff` / `gate` — prove the Pascal port. `gate` fails while `gaps.jsonl` has an open row. For every `.dfm` beside the unit it records layout misses; it runs `pascal_lazarus_pitfall_audit.py` (`pitfall` gaps on the crate and `lazarus/`). It records every original export missing from `cases.jsonl` as a coverage gap. An export list that is still all `TODO` is replaced with the listed names. A recorded name the original no longer exports is an inventory gap. `report` marks each export seen or unknown
 - `pascal-anything shadow` / `bench` / `fuzz` — extra checks beside diff. `shadow` and `fuzz` write gaps; `bench` writes `bench.json`. `gate` stays the done bar
 - `pascal-anything skill-eval` — skill and `--help` name the same commands
 - `pascal-anything setup` — install the skill and merge the MCP server into `~/.cursor/mcp.json`
@@ -28,7 +28,7 @@ Install Pascal Anything, run `pascal-anything setup`. Run `pascal-anything go --
 
 ## Stack
 
-Prefer official Free Pascal RTL/FCL and Lazarus LCL, then Lazarus CCR / maintained domain frameworks. Do not invent a parallel UI stack. See docs/stack.md.
+Prefer official Free Pascal RTL/FCL and Lazarus LCL, then Lazarus CCR / maintained domain frameworks. HTTP/REST backends: HashLoad Horse when analyze sets pascal-horse-backend (docs/horse-backend.md, skills/pascal-anything/backend-horse.md, docs/horse-ecosystem.json). Brazilian fiscal/banking: ACBr reuse when analyze recommends acbr (docs/acbr-components.md, docs/acbr-ecosystem.json). Lazarus/FPC pitfalls gate: docs/pascal-lazarus-pitfalls.md, skills/pascal-anything/pitfalls-lazarus.md. Do not invent a parallel UI stack. See docs/stack.md.
 
 GUI ports from any language: docs/lazarus-gui-patterns.md (assets, Fortes, LCL patterns).
 
@@ -36,6 +36,9 @@ GUI ports from any language: docs/lazarus-gui-patterns.md (assets, Fortes, LCL p
 
 - [How it works](docs/how-it-works.md)
 - [Preferred stack](docs/stack.md)
+- [Horse backend](docs/horse-backend.md)
+- [ACBr reuse](docs/acbr-components.md)
+- [Pascal/Lazarus pitfalls](docs/pascal-lazarus-pitfalls.md)
 - [Lazarus GUI patterns](docs/lazarus-gui-patterns.md)
 - [SDD](docs/SDD.md)
 - [Research notes](docs/research.md)

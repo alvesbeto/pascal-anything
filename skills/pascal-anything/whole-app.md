@@ -4,7 +4,7 @@ Use this when the user wants the **entire** application rewritten in Pascal/Laza
 
 ## Decisions to grill first
 
-1. CLI, HTTP server, library, or Lazarus GUI?
+1. CLI, HTTP server (→ **Horse** if `analyze` says backend), library, or Lazarus GUI?
 2. Keep the original as reference only, or dual-run (shadow) for a while?
 3. Which entry points must stay byte-compatible for callers?
 4. Dependencies: rewrite, bind via FFI, or keep as external process?

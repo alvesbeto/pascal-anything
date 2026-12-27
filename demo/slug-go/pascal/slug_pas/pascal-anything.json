@@ -12,9 +12,9 @@
   "case_count" : 4,
   "recorder" : "go",
   "sandboxed" : false,
-  "built_at" : "2026-12-08T17:37:36",
+  "built_at" : "2026-12-27T19:01:16",
   "gate_passed" : true,
-  "gate_at" : "2026-12-08T17:37:36",
+  "gate_at" : "2026-12-27T19:01:17",
   "known_diffs" : 0,
   "open_gaps" : 0,
   "exports" : [

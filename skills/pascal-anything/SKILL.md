@@ -1,6 +1,6 @@
 ---
 name: pascal-anything
-description: Port TypeScript/JavaScript, Python, C, Go, Ruby, Java, PHP, Rust, Swift, Delphi and more to Free Pascal/Lazarus with the pascal-anything CLI, from one hot function up to a whole app rewritten as a Pascal/Lazarus app - analyze, bridge one unit at a time, record the original's behavior, port, diff and gate. Use when asked to rewrite, port or migrate code or an app to Pascal, Free Pascal, Lazarus or Object Pascal, including Delphi (VCL/FMX) projects.
+description: Port TypeScript/JavaScript, Python, C, Go, Ruby, Java, PHP, Rust, Swift, Delphi and more to Free Pascal/Lazarus with the pascal-anything CLI, from one hot function up to a whole app rewritten as a Pascal/Lazarus app - analyze, bridge one unit at a time, record the original's behavior, port, diff and gate. HTTP/REST backends target HashLoad Horse when analyze reports app_kind backend — see backend-horse.md. Use when asked to rewrite, port or migrate code or an app to Pascal, Free Pascal, Lazarus or Object Pascal, including Delphi (VCL/FMX) projects.
 ---
 
 # Migration to Free Pascal / Lazarus with pascal-anything
@@ -10,6 +10,18 @@ goal is the whole app, and call a port done only when `gate` passes.
 
 **Whole app to a pure Pascal/Lazarus app** (the user wants the app rewritten in Pascal, with the
 original kept only as reference): read [whole-app.md](whole-app.md) first and follow it.
+
+**HTTP/API backend** (`analyze` → `app_kind: backend` or `horse.recommended`): read
+[backend-horse.md](backend-horse.md) first — Horse framework, Boss middlewares from
+`docs/horse-ecosystem.json`, MVC layout; do not use LCL for the server surface.
+
+**Brazilian fiscal/banking/TEF/SPED** (`analyze` → `acbr.recommended`): read
+[acbr-reuse.md](acbr-reuse.md) — reuse Projeto ACBr trunk2 packages from
+`docs/acbr-ecosystem.json`; never hand-roll NF-e/SPED/CNAB when a catalogued `.lpk` exists.
+
+**Lazarus/FPC pitfalls** (any GUI port, Horse server, or Delphi lift): read
+[pitfalls-lazarus.md](pitfalls-lazarus.md) — `gate` fills `pitfall` gaps from
+`pascal_lazarus_pitfall_audit.py` ([docs/pascal-lazarus-pitfalls.md](../../docs/pascal-lazarus-pitfalls.md)).
 
 Languages detected: TypeScript/JavaScript, Python, Go, Rust, PHP, Ruby, Java, Swift, Delphi, Pascal. Override with
 `--lang`. The steps are the same everywhere; the bridge scaffolds an FPC package under
@@ -51,7 +63,7 @@ pascal-anything gate pascal/<unit>_pas
 - Do not weaken tests or edit `cases.jsonl` to force a pass.
 - A port preserves original behavior, bugs included; fixes land in a separate change after `gate` passes.
 - Intended behavior differences must be documented in `known-diffs.jsonl` with an explicit reason (`{"fn": "...", "args": [...], "reason": "..."}`).
-- Open mismatches live in `gaps.jsonl` (`check`, `differs`, `evidence`). `gate` fails while any row is open. Accept one by copying `check` and `differs` into `known-diffs.jsonl` with a `reason`. `record --twice` fills `stability` rows from two captures; `diff` skips those fields. For every `.dfm` beside the unit, `gate` fills `layout` rows from `dfm_lfm_layout_audit.py`. When a `lazarus/` tree exists, `gate` also fills `windows_res_linked` (`.lpr` must include `{$R *.res}` — [docs/windows-lazarus-manifest.md](../../docs/windows-lazarus-manifest.md)) and `ui_action` rows from `source_ui_action_audit.py` for non-Delphi or `.dfm`-less whole-app shells ([docs/ui-event-fidelity.md](../../docs/ui-event-fidelity.md)). `gate` also fills a `coverage` row for each original export that `cases.jsonl` does not call, and replaces an export list that is still all `TODO` with the listed names. A recorded name the original no longer exports is an `inventory` row: re-record, do not edit `cases.jsonl`. Accepting that row does not make a wrong return pass. A name you did not record is unknown, not absent. Reading the source is not a recorded case.
+- Open mismatches live in `gaps.jsonl` (`check`, `differs`, `evidence`). `gate` fails while any row is open. Accept one by copying `check` and `differs` into `known-diffs.jsonl` with a `reason`. `record --twice` fills `stability` rows from two captures; `diff` skips those fields. For every `.dfm` beside the unit, `gate` fills `layout` rows from `dfm_lfm_layout_audit.py`. `gate` runs `pascal_lazarus_pitfall_audit.py` on the repo (`pitfall`: String mode, LFM class case, `cthreads`, `Application.Scaled`, SQL concat heuristics, LFM field parity under `lazarus/`). When a `lazarus/` tree exists, `gate` also fills `windows_res_linked` (`.lpr` must include `{$R *.res}` — [docs/windows-lazarus-manifest.md](../../docs/windows-lazarus-manifest.md)) and `ui_action` rows from `source_ui_action_audit.py` for non-Delphi or `.dfm`-less whole-app shells ([docs/ui-event-fidelity.md](../../docs/ui-event-fidelity.md)). `gate` also fills a `coverage` row for each original export that `cases.jsonl` does not call, and replaces an export list that is still all `TODO` with the listed names. A recorded name the original no longer exports is an `inventory` row: re-record, do not edit `cases.jsonl`. Accepting that row does not make a wrong return pass. A name you did not record is unknown, not absent. Reading the source is not a recorded case.
 - Reviewer reporting: run `pascal-anything report <crate>` to write `report/REPORT.md` documenting end state, metrics, intended differences from `known-diffs.jsonl`, open gaps, and kept exports.
 - Prefer Free Pascal style: `{$mode objfpc}{$H+}`, clear units, no unnecessary LCL for CLI ports.
 - **Open source / free-first:** map Delphi commercial controls (TMS, DevExpress, …) to LCL or **Lazarus CCR** OSS packages—not to ad-hoc LCL stand-ins when a free equivalent exists. No proprietary runtimes unless the user provides a license and explicitly requests them. See [docs/stack.md](../../docs/stack.md).

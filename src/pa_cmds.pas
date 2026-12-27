@@ -553,6 +553,18 @@ var
       WholeAppContent := ReadTextFile(PathJoin(SkillSrc, 'whole-app.md'));
       MaybeWrite(WholeAppDest, WholeAppContent);
     end;
+    if FileExists(PathJoin(SkillSrc, 'backend-horse.md')) then
+    begin
+      WholeAppDest := PathJoin(DestDir, 'backend-horse.md');
+      WholeAppContent := ReadTextFile(PathJoin(SkillSrc, 'backend-horse.md'));
+      MaybeWrite(WholeAppDest, WholeAppContent);
+    end;
+    if FileExists(PathJoin(SkillSrc, 'acbr-reuse.md')) then
+    begin
+      WholeAppDest := PathJoin(DestDir, 'acbr-reuse.md');
+      WholeAppContent := ReadTextFile(PathJoin(SkillSrc, 'acbr-reuse.md'));
+      MaybeWrite(WholeAppDest, WholeAppContent);
+    end;
     if Changed and not Before then
       Say('Skill installed at ' + DestDir);
   end;
@@ -699,14 +711,17 @@ function CmdAnalyze(const ARoot: string; AsJson, WholeApp: Boolean;
   const OutFile, LangOverride: string): Integer;
 var
   Root, Lang, UnitRel, Status, CrateRel, NextStatus, NextUnit, NextCrate, FormName: string;
+  AppKind, MigTarget, HorseReason, AcbrReason: string;
   Files, Exts: TStringList;
   I: Integer;
-  Plan, Ports, Entry: TJSONObject;
-  Arr: TJSONArray;
+  Plan, Ports, Entry, HorseObj, AcbrObj: TJSONObject;
+  Arr, AcbrPkgs: TJSONArray;
   U: TJSONObject;
   Md: TStringList;
+  AcbrList: TStringList;
   OutText: string;
   Found: TJSONData;
+  HorseOk, AcbrOk: Boolean;
 begin
   Root := AbsolutePath(ARoot);
   if not DirectoryExists(Root) then
@@ -724,6 +739,12 @@ begin
   else
     Lang := DetectLang(Root);
 
+  AppKind := DetectAppKind(Root);
+  MigTarget := MigrationTargetForAppKind(AppKind);
+  HorseOk := HorseBackendRecommended(Root, HorseReason);
+  AcbrOk := AcbrReuseRecommended(Root, AcbrReason);
+  AcbrList := TStringList.Create;
+
   FillExts(Lang, Exts);
   Files := ListSourceFiles(Root, Exts);
   Exts.Free;
@@ -736,7 +757,26 @@ begin
       Plan.Add('root', Root);
       Plan.Add('lang', Lang);
       Plan.Add('whole_app', WholeApp);
-      Plan.Add('target', 'pascal-lazarus');
+      Plan.Add('app_kind', AppKind);
+      Plan.Add('target', MigTarget);
+      HorseObj := TJSONObject.Create;
+      HorseObj.Add('recommended', HorseOk);
+      HorseObj.Add('reason', HorseReason);
+      HorseObj.Add('skill', HorseBackendSkillRel);
+      HorseObj.Add('ecosystem', HorseEcosystemDocRel);
+      Plan.Add('horse', HorseObj);
+      AcbrSuggestedPackages(Root, AcbrList);
+      AcbrObj := TJSONObject.Create;
+      AcbrObj.Add('recommended', AcbrOk);
+      AcbrObj.Add('reason', AcbrReason);
+      AcbrObj.Add('skill', AcbrReuseSkillRel);
+      AcbrObj.Add('ecosystem', AcbrEcosystemDocRel);
+      AcbrObj.Add('svnTrunk', 'https://svn.code.sf.net/p/acbr/code/trunk2');
+      AcbrPkgs := TJSONArray.Create;
+      for I := 0 to AcbrList.Count - 1 do
+        AcbrPkgs.Add(AcbrList[I]);
+      AcbrObj.Add('suggestedPackages', AcbrPkgs);
+      Plan.Add('acbr', AcbrObj);
       if Lang = 'delphi' then
         Plan.Add('note',
           'Delphi source, not an existing Lazarus port. Bridge each .pas unit, ' +
@@ -796,15 +836,40 @@ begin
           Md.Add('');
           Md.Add('- root: `' + Root + '`');
           Md.Add('- detected language: **' + Lang + '**');
-          Md.Add('- target: **Pascal/Lazarus** (FPC package + `port.pas` stubs; official LCL/FCL first)');
+          Md.Add('- app kind: **' + AppKind + '**');
+          if MigTarget = 'pascal-horse-backend' then
+            Md.Add('- target: **Horse HTTP backend** (FPC console/Lazarus; MVC + middleware — [horse-backend.md](docs/horse-backend.md))')
+          else if MigTarget = 'pascal-lazarus' then
+            Md.Add('- target: **Pascal/Lazarus GUI** (FPC package + `port.pas`; official LCL/FCL first)')
+          else
+            Md.Add('- target: **Free Pascal / FCL** (no LCL unless the unit is UI)');
+          if HorseOk then
+            Md.Add('- Horse: **yes** — ' + HorseReason + '; skill `' + HorseBackendSkillRel + '`, catalog `' +
+              HorseEcosystemDocRel + '`')
+          else
+            Md.Add('- Horse: **no** — ' + HorseReason);
+          if AcbrOk then
+            Md.Add('- ACBr: **yes** — ' + AcbrReason + '; packages `' + AcbrList.CommaText +
+              '`; skill `' + AcbrReuseSkillRel + '`')
+          else
+            Md.Add('- ACBr: **no** — ' + AcbrReason);
 
           if WholeApp then
           begin
             Md.Add('- mode: whole app (unit by unit, then lift)');
-            Md.Add('- GUI Windows: link `{$R *.res}` in `app.lpr` — [windows-lazarus-manifest.md](docs/windows-lazarus-manifest.md)');
-            Md.Add('- Non-Delphi UI: inventory `act_*` / `on_action_id` → `TAction` + `OnUpdate` — [ui-event-fidelity.md](docs/ui-event-fidelity.md)');
-            Md.Add('- Plan dependencies: TCP/UDP (Synapse/`blcksock`), SQL (SQLDB/Zeos), reports (Fortes CE) — [stack.md](docs/stack.md)');
-            Md.Add('- Torrent/magnet ports: add golden magnet strings to bridge `TASK.md` and gate a non-visual parser unit first');
+            if MigTarget = 'pascal-horse-backend' then
+            begin
+              Md.Add('- Backend lift: `templates/horse/app.lpr`, MVC `src/{controllers,services,repositories,models}`');
+              Md.Add('- Middleware: Jhonson + HandleException + CORS + Logger baseline; pick extras from `docs/horse-ecosystem.json` (Lazarus ✔ only unless user allows Delphi-only)');
+              Md.Add('- Business logic stays Horse-free (gate via harness on services)');
+            end
+            else
+            begin
+              Md.Add('- GUI Windows: link `{$R *.res}` in `app.lpr` — [windows-lazarus-manifest.md](docs/windows-lazarus-manifest.md)');
+              Md.Add('- Non-Delphi UI: inventory `act_*` / `on_action_id` → `TAction` + `OnUpdate` — [ui-event-fidelity.md](docs/ui-event-fidelity.md)');
+              Md.Add('- Plan dependencies: TCP/UDP (Synapse/`blcksock`), SQL (SQLDB/Zeos), reports (Fortes CE) — [stack.md](docs/stack.md)');
+              Md.Add('- Torrent/magnet ports: add golden magnet strings to bridge `TASK.md` and gate a non-visual parser unit first');
+            end;
           end;
           if Lang = 'delphi' then
           begin
@@ -864,6 +929,7 @@ begin
       Plan.Free;
     end;
   finally
+    AcbrList.Free;
     Files.Free;
   end;
 end;
@@ -923,7 +989,7 @@ function CmdBridge(const ARoot, AUnit, OutDir, PkgName: string;
   Force, ResetStubs: Boolean; const EndState: string = 'replace'): Integer;
 var
   Root, UnitPath, Dest, Name, Lang, NormEndState, PortPath, HarnessPath, CasesPath,
-    PortBody, HarnessBody: string;
+    PortBody, HarnessBody, MigTarget: string;
   Manifest: TJSONObject;
   ExportList: TJSONArray;
   Exp: TJSONObject;
@@ -954,6 +1020,7 @@ begin
     NormEndState := 'replace';
 
   Lang := DetectLang(Root);
+  MigTarget := MigrationTargetForAppKind(DetectAppKind(Root));
   if PkgName <> '' then
     Name := SanitizeIdent(PkgName)
   else
@@ -1029,7 +1096,7 @@ begin
     Manifest.Add('kind', 'fpc-package');
     Manifest.Add('package_name', Name);
     Manifest.Add('lang', Lang);
-    Manifest.Add('target', 'pascal-lazarus');
+    Manifest.Add('target', MigTarget);
     Manifest.Add('enabled', False);
     Manifest.Add('end_state', NormEndState);
     ExportList := TJSONArray.Create;
@@ -1048,22 +1115,40 @@ begin
     '# TASK — port `' + UnitPath + '` → Free Pascal' + LineEnding +
     LineEnding +
     '- End state: `' + NormEndState + '` (' + EndStateDescription(NormEndState) + ')' + LineEnding +
-    LineEnding +
-    '1. Read the original unit and fill `src/port.pas` with the same API.' + LineEnding +
-    '2. Prefer official FPC RTL/FCL and Lazarus LCL; then Lazarus CCR / maintained ' +
-      'domain frameworks. No ad-hoc or foreign GUI stacks unless the user asks.' + LineEnding +
-    '3. For GUI units: apply canonical LCL guidelines (bind `TForm.Menu := MainMenu`, ' +
-      'preserve full nested cascaded submenus and separators without flattening, wire `TActionList` ' +
-      '(`Action := act...`), use `TStatusBar` with `TStatusPanels`, attach native `TPopupMenu`).' + LineEnding +
+  LineEnding +
+    '1. Read the original unit and fill `src/port.pas` with the same API.' + LineEnding;
+
+  if MigTarget = 'pascal-horse-backend' then
+    Task := Task +
+      '2. Map HTTP handlers to thin controllers; port business rules into Horse-free units (record + gate). ' +
+        'See `skills/pascal-anything/backend-horse.md` and `docs/horse-ecosystem.json`.' + LineEnding +
+      '3. Install `boss install horse` and only Lazarus-compatible middleware from the catalog.' + LineEnding +
+      '4. Middleware order: HandleException → Logger → CORS → Jhonson → auth (JWT/Basic) → routes.' + LineEnding
+  else
+    Task := Task +
+      '2. Prefer official FPC RTL/FCL and Lazarus LCL; then Lazarus CCR / maintained ' +
+        'domain frameworks. No ad-hoc or foreign GUI stacks unless the user asks.' + LineEnding +
+      '3. For GUI units: apply canonical LCL guidelines (bind `TForm.Menu := MainMenu`, ' +
+        'preserve full nested cascaded submenus and separators without flattening, wire `TActionList` ' +
+        '(`Action := act...`), use `TStatusBar` with `TStatusPanels`, attach native `TPopupMenu`).' + LineEnding;
+
+  Task := Task +
     '4. `pascal-anything record ' + SuggestedPath(Dest) + '`' + LineEnding +
     '5. Wire `harness.lpr` to dispatch each `fn` from `cases.jsonl`.' + LineEnding +
     '6. `pascal-anything build ' + SuggestedPath(Dest) + '` && `pascal-anything diff ' + SuggestedPath(Dest) + '`' + LineEnding +
     '7. Call it done only when `pascal-anything gate ' + SuggestedPath(Dest) + '` passes.' + LineEnding +
     LineEnding +
     'Do not paste recorded results into source. Do not weaken tests.' + LineEnding +
-    LineEnding +
-    'Whole-app GUI: copy `templates/lazarus/app.lpr` (`{$R *.res}`), `umain.*`, `unative.pas`; see docs/windows-lazarus-manifest.md and ui-event-fidelity.md. ' +
-    'Torrent/magnet units: add golden magnet strings here and avoid shrinking `Result` in a hex-prefix loop.' + LineEnding;
+    LineEnding;
+
+  if MigTarget = 'pascal-horse-backend' then
+    Task := Task +
+      'Whole-app backend: start from `templates/horse/app.lpr`; MVC folders under `src/`; ' +
+      'SQL via FPC SQLDB unless the original requires FireDAC (document in TASK).' + LineEnding
+  else
+    Task := Task +
+      'Whole-app GUI: copy `templates/lazarus/app.lpr` (`{$R *.res}`), `umain.*`, `unative.pas`; see docs/windows-lazarus-manifest.md and ui-event-fidelity.md. ' +
+      'Torrent/magnet units: add golden magnet strings here and avoid shrinking `Result` in a hex-prefix loop.' + LineEnding;
   if Lang = 'delphi' then
     Task := Task +
       LineEnding +
@@ -3603,6 +3688,41 @@ begin
   end;
 end;
 
+procedure RefreshPitfallGaps(const Crate: string);
+var
+  Manifest: TJSONObject;
+  Root, LazDir, UnitFile, Py, Script: string;
+  Fresh: TStringList;
+  Args: array of string;
+begin
+  Fresh := TStringList.Create;
+  try
+    if not LoadManifest(Crate, Manifest) then
+    begin
+      ReplaceGapCheck(Crate, 'pitfall', nil);
+      Exit;
+    end;
+    try
+      Root := JsonStr(Manifest, 'root', '');
+      UnitFile := JsonStr(Manifest, 'unit', '');
+    finally
+      Manifest.Free;
+    end;
+    Root := ResolveExistingRoot(Root, Crate, UnitFile);
+    LazDir := LazarusProjectDir(Root);
+    Py := FindPython;
+    Script := FindRecordScript('pascal_lazarus_pitfall_audit.py');
+    if LazDir <> '' then
+      Args := [Py, Script, '--jsonl', Crate, '--lazarus', LazDir]
+    else
+      Args := [Py, Script, '--jsonl', Crate];
+    AppendScriptJsonlGaps(Crate, 'pascal_lazarus_pitfall_audit.py', Args, 'pitfall', Fresh);
+    ReplaceGapCheck(Crate, 'pitfall', Fresh);
+  finally
+    Fresh.Free;
+  end;
+end;
+
 procedure RefreshUiActionGaps(const Crate: string);
 var
   Manifest: TJSONObject;
@@ -3964,6 +4084,7 @@ begin
   begin
     RefreshLayoutGaps(Crate);
     RefreshCoverageGaps(Crate);
+    RefreshPitfallGaps(Crate);
     RefreshWindowsResGaps(Crate);
     RefreshUiActionGaps(Crate);
     OpenGaps := CountOpenGaps(Crate);
@@ -4487,7 +4608,7 @@ end;
 
 function CmdRules(const ARoot: string = ''; const AddRule: string = ''): Integer;
 var
-  Target, RepoRoot, RulesPath, CleanRule, Text: string;
+  Target, RepoRoot, RulesPath, CleanRule, Text, HorseHint: string;
   ExistingRules: TStringList;
   I: Integer;
   Found: Boolean;
@@ -4588,7 +4709,14 @@ begin
   Say('4. Do not weaken tests or edit cases to force a pass.');
   Say('5. Target: Free Pascal + Lazarus (.lpk/.pas; official LCL/FCL first, then CCR/frameworks).');
   Say('6. GUI ports: canonical LCL (bind TForm.Menu, preserve cascaded submenus/separators, wire TActionList, TStatusBar panels, native TPopupMenu).');
-  Say('7. Callers keep a stable API until enable.');
+  Say('7. HTTP/API backends: HashLoad Horse — analyze `app_kind` + `horse` block; follow backend-horse.md; Lazarus middleware from docs/horse-ecosystem.json.');
+  Say('8. Brazilian fiscal/banking/TEF/SPED: Projeto ACBr trunk2 — analyze `acbr` block; reuse packages from docs/acbr-ecosystem.json (never hand-roll NF-e/SPED XML).');
+  Say('9. Callers keep a stable API until enable.');
+  if (ARoot <> '') and DirectoryExists(AbsolutePath(ARoot)) then
+  begin
+    if HorseBackendRecommended(AbsolutePath(ARoot), HorseHint) then
+      Say('Horse hint for this repo: ' + HorseHint);
+  end;
   Result := 0;
 end;
 

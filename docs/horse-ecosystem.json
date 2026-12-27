@@ -1,0 +1,676 @@
+{
+  "schema": "pascal-anything/horse-ecosystem@1",
+  "generatedFrom": "/tmp/horse-upstream",
+  "framework": {
+    "name": "horse",
+    "version": "3.3.16",
+    "homepage": "https://github.com/HashLoad/horse",
+    "license": "MIT",
+    "bossInstall": "boss install horse",
+    "lazarusSamples": "https://github.com/HashLoad/horse/tree/master/samples/lazarus"
+  },
+  "officialMiddleware": [
+    {
+      "name": "horse/jhonson",
+      "url": "https://github.com/HashLoad/jhonson",
+      "description": "Parses JSON request bodies, serialises JSON responses",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "horse/basic-auth",
+      "url": "https://github.com/HashLoad/horse-basic-auth",
+      "description": "HTTP Basic authentication",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "horse/cors",
+      "url": "https://github.com/HashLoad/horse-cors",
+      "description": "Cross-Origin Resource Sharing headers + preflight",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "horse/stream",
+      "url": "https://github.com/HashLoad/horse-octet-stream",
+      "description": "`application/octet-stream` body handling",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "horse/jwt",
+      "url": "https://github.com/HashLoad/horse-jwt",
+      "description": "JSON Web Token authentication",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "horse/exception",
+      "url": "https://github.com/HashLoad/handle-exception",
+      "description": "Convert raised exceptions to consistent JSON error responses",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "horse/logger",
+      "url": "https://github.com/HashLoad/horse-logger",
+      "description": "Per-request access log",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "horse/compression",
+      "url": "https://github.com/HashLoad/horse-compression",
+      "description": "gzip / deflate response compression",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "isaquepinheiro/horse-jsonbr",
+      "url": "https://github.com/HashLoad/JSONBr",
+      "description": "JSON helpers",
+      "delphi": true,
+      "lazarus": false
+    }
+  ],
+  "communityMiddleware": [
+    {
+      "name": "bittencourtthulio/etag",
+      "url": "https://github.com/bittencourtthulio/Horse-ETag",
+      "description": "ETag generation",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "bittencourtthulio/paginate",
+      "url": "https://github.com/bittencourtthulio/Horse-Paginate",
+      "description": "List response pagination",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "bittencourtthulio/cachecontrol",
+      "url": "https://github.com/bittencourtthulio/horse-cachecontrol",
+      "description": "Cache-Control response headers",
+      "delphi": true,
+      "lazarus": false
+    },
+    {
+      "name": "gabrielbaltazar/gbswagger",
+      "url": "https://github.com/gabrielbaltazar/gbswagger",
+      "description": "Swagger / OpenAPI generation",
+      "delphi": true,
+      "lazarus": false
+    },
+    {
+      "name": "willhubner/socketIO",
+      "url": "https://github.com/WillHubner/Horse-SocketIO",
+      "description": "Socket.IO server",
+      "delphi": true,
+      "lazarus": false
+    },
+    {
+      "name": "dliocode/ratelimit",
+      "url": "https://github.com/dliocode/horse-ratelimit",
+      "description": "Rate limiting",
+      "delphi": true,
+      "lazarus": false
+    },
+    {
+      "name": "dliocode/slowdown",
+      "url": "https://github.com/dliocode/horse-slowdown",
+      "description": "Progressive request delay",
+      "delphi": true,
+      "lazarus": false
+    },
+    {
+      "name": "giorgiobazzo/upload",
+      "url": "https://github.com/giorgiobazzo/horse-upload",
+      "description": "File upload helpers",
+      "delphi": true,
+      "lazarus": false
+    },
+    {
+      "name": "dliocode/query",
+      "url": "https://github.com/dliocode/horse-query",
+      "description": "Query-string DSL helpers",
+      "delphi": true,
+      "lazarus": false
+    },
+    {
+      "name": "CarlosHe/healthcheck",
+      "url": "https://github.com/CarlosHe/horse-healthcheck",
+      "description": "`/healthz` endpoint",
+      "delphi": true,
+      "lazarus": false
+    },
+    {
+      "name": "CarlosHe/staticfiles",
+      "url": "https://github.com/CarlosHe/horse-staticfiles",
+      "description": "Static file serving",
+      "delphi": true,
+      "lazarus": false
+    },
+    {
+      "name": "CachopaWeb/horse-server-static",
+      "url": "https://github.com/CachopaWeb/horse-server-static",
+      "description": "Static file serving (alternative)",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "arvanus/horse-exception-logger",
+      "url": "https://github.com/arvanus/horse-exception-logger",
+      "description": "Exception logging",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "claudneysessa/Horse-CSResponsePagination",
+      "url": "https://github.com/claudneysessa/Horse-CSResponsePagination",
+      "description": "Response pagination",
+      "delphi": true,
+      "lazarus": false
+    },
+    {
+      "name": "claudneysessa/Horse-XSuperObjects",
+      "url": "https://github.com/claudneysessa/Horse-XSuperObjects",
+      "description": "XSuperObject integration",
+      "delphi": true,
+      "lazarus": false
+    },
+    {
+      "name": "andre-djsystem/horse-bearer-auth",
+      "url": "https://github.com/andre-djsystem/horse-bearer-auth",
+      "description": "Bearer-token authentication",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "andre-djsystem/horse-manipulate-request",
+      "url": "https://github.com/andre-djsystem/horse-manipulate-request",
+      "description": "Request mutation helpers",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "andre-djsystem/horse-manipulate-response",
+      "url": "https://github.com/andre-djsystem/horse-manipulate-response",
+      "description": "Response mutation helpers",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "antoniojmsjr/Horse-IPGeoLocation",
+      "url": "https://github.com/antoniojmsjr/Horse-IPGeoLocation",
+      "description": "IP geolocation lookup",
+      "delphi": true,
+      "lazarus": false
+    },
+    {
+      "name": "antoniojmsjr/Horse-XMLDoc",
+      "url": "https://github.com/antoniojmsjr/Horse-XMLDoc",
+      "description": "XML documentation generation",
+      "delphi": true,
+      "lazarus": false
+    },
+    {
+      "name": "IagooCesaar/Horse-JsonInterceptor",
+      "url": "https://github.com/IagooCesaar/Horse-JsonInterceptor",
+      "description": "JSON request/response interceptor",
+      "delphi": true,
+      "lazarus": false
+    },
+    {
+      "name": "dliocode/horse-datalogger",
+      "url": "https://github.com/dliocode/horse-datalogger",
+      "description": "Structured data logger",
+      "delphi": true,
+      "lazarus": false
+    },
+    {
+      "name": "weslleycapelari/horse-documentation",
+      "url": "https://github.com/weslleycapelari/horse-documentation",
+      "description": "Auto-generated API docs",
+      "delphi": true,
+      "lazarus": false
+    },
+    {
+      "name": "weslleycapelari/horse-validator",
+      "url": "https://github.com/weslleycapelari/horse-validator",
+      "description": "Request payload validation",
+      "delphi": true,
+      "lazarus": false
+    },
+    {
+      "name": "regyssilveira/horse-rate-limit",
+      "url": "https://github.com/regyssilveira/horse-rate-limit",
+      "description": "Rate limiting control with support for multiple backends and storages",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "regyssilveira/horse-compression-v2",
+      "url": "https://github.com/regyssilveira/horse-compression-v2",
+      "description": "High-performance response compression with Gzip, Deflate, and Brotli support",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "regyssilveira/horse-static",
+      "url": "https://github.com/regyssilveira/horse-static",
+      "description": "High-performance static file serving with Range, Cache, and SPA Fallback support",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "regyssilveira/horse-dto",
+      "url": "https://github.com/regyssilveira/horse-dto",
+      "description": "Auto-binding and declarative validation middleware",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "regyssilveira/horse-rbac",
+      "url": "https://github.com/regyssilveira/horse-rbac",
+      "description": "Role-Based Access Control (RBAC) and scopes middleware",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "regyssilveira/horse-schema-validation",
+      "url": "https://github.com/regyssilveira/horse-schema-validation",
+      "description": "Request payload schema validation middleware",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "regyssilveira/horse-multipart",
+      "url": "https://github.com/regyssilveira/horse-multipart",
+      "description": "Multipart/form-data request body parser middleware",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "regyssilveira/horse-helmet",
+      "url": "https://github.com/regyssilveira/horse-helmet",
+      "description": "Security headers middleware for HTTP response protection",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "regyssilveira/horse-ssl-redirect",
+      "url": "https://github.com/regyssilveira/horse-ssl-redirect",
+      "description": "Redirection of insecure HTTP requests to HTTPS with proxy and localhost bypass support",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "regyssilveira/horse-crud",
+      "url": "https://github.com/regyssilveira/horse-crud",
+      "description": "Automatic and dynamic CRUD routes generation middleware for Horse framework from decorated entities",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "regyssilveira/horse-request-id",
+      "url": "https://github.com/regyssilveira/horse-request-id",
+      "description": "Request ID (Correlation ID) generation and tracking middleware for the Horse framework ecosystem",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "regyssilveira/horse-sanitize",
+      "url": "https://github.com/regyssilveira/horse-sanitize",
+      "description": "Middleware to sanitize request parameters from the Horse ecosystem against XSS and harmful injections",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "marcobreveglieri/horse-prometheus-metrics",
+      "url": "https://github.com/marcobreveglieri/horse-prometheus-metrics",
+      "description": "Prometheus metrics endpoint",
+      "delphi": true,
+      "lazarus": false
+    },
+    {
+      "name": "regyssilveira/horse-opentelemetry",
+      "url": "https://github.com/regyssilveira/horse-opentelemetry",
+      "description": "OpenTelemetry integration for distributed tracing",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "regyssilveira/horse-prometheus",
+      "url": "https://github.com/regyssilveira/horse-prometheus",
+      "description": "Prometheus integration for metrics collection",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "freitasjca/horse-webstencils",
+      "url": "https://github.com/freitasjca/horse-webstencils",
+      "description": "HTML rendering via Embarcadero's WebStencils (`Web.Stencils`) template engine. Supports `@variable`, `@obj.prop`, `@ForEach`, `@if`/`@else`, `@LayoutPage`, `@LoginRequired`, custom helpers, lifecycle hooks (`OnProcessorConfigure`, `ABeforeRender`), lazy `AddInitVar`, and Delphi 13 features (`AddLookupVar`, `AddWhitelistClass`). Provider-agnostic — works on any Horse transport. Requires Delphi 12.2 Athens Update 2 or newer. Delphi-only (Web.Stencils has no FPC equivalent — package carries an FPC build-time guard).",
+      "delphi": true,
+      "lazarus": false
+    }
+  ],
+  "lazarusCompatibleMiddleware": [
+    {
+      "name": "horse/jhonson",
+      "url": "https://github.com/HashLoad/jhonson",
+      "description": "Parses JSON request bodies, serialises JSON responses",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "horse/basic-auth",
+      "url": "https://github.com/HashLoad/horse-basic-auth",
+      "description": "HTTP Basic authentication",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "horse/cors",
+      "url": "https://github.com/HashLoad/horse-cors",
+      "description": "Cross-Origin Resource Sharing headers + preflight",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "horse/stream",
+      "url": "https://github.com/HashLoad/horse-octet-stream",
+      "description": "`application/octet-stream` body handling",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "horse/jwt",
+      "url": "https://github.com/HashLoad/horse-jwt",
+      "description": "JSON Web Token authentication",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "horse/exception",
+      "url": "https://github.com/HashLoad/handle-exception",
+      "description": "Convert raised exceptions to consistent JSON error responses",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "horse/logger",
+      "url": "https://github.com/HashLoad/horse-logger",
+      "description": "Per-request access log",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "horse/compression",
+      "url": "https://github.com/HashLoad/horse-compression",
+      "description": "gzip / deflate response compression",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "bittencourtthulio/etag",
+      "url": "https://github.com/bittencourtthulio/Horse-ETag",
+      "description": "ETag generation",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "bittencourtthulio/paginate",
+      "url": "https://github.com/bittencourtthulio/Horse-Paginate",
+      "description": "List response pagination",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "CachopaWeb/horse-server-static",
+      "url": "https://github.com/CachopaWeb/horse-server-static",
+      "description": "Static file serving (alternative)",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "arvanus/horse-exception-logger",
+      "url": "https://github.com/arvanus/horse-exception-logger",
+      "description": "Exception logging",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "andre-djsystem/horse-bearer-auth",
+      "url": "https://github.com/andre-djsystem/horse-bearer-auth",
+      "description": "Bearer-token authentication",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "andre-djsystem/horse-manipulate-request",
+      "url": "https://github.com/andre-djsystem/horse-manipulate-request",
+      "description": "Request mutation helpers",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "andre-djsystem/horse-manipulate-response",
+      "url": "https://github.com/andre-djsystem/horse-manipulate-response",
+      "description": "Response mutation helpers",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "regyssilveira/horse-rate-limit",
+      "url": "https://github.com/regyssilveira/horse-rate-limit",
+      "description": "Rate limiting control with support for multiple backends and storages",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "regyssilveira/horse-compression-v2",
+      "url": "https://github.com/regyssilveira/horse-compression-v2",
+      "description": "High-performance response compression with Gzip, Deflate, and Brotli support",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "regyssilveira/horse-static",
+      "url": "https://github.com/regyssilveira/horse-static",
+      "description": "High-performance static file serving with Range, Cache, and SPA Fallback support",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "regyssilveira/horse-dto",
+      "url": "https://github.com/regyssilveira/horse-dto",
+      "description": "Auto-binding and declarative validation middleware",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "regyssilveira/horse-rbac",
+      "url": "https://github.com/regyssilveira/horse-rbac",
+      "description": "Role-Based Access Control (RBAC) and scopes middleware",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "regyssilveira/horse-schema-validation",
+      "url": "https://github.com/regyssilveira/horse-schema-validation",
+      "description": "Request payload schema validation middleware",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "regyssilveira/horse-multipart",
+      "url": "https://github.com/regyssilveira/horse-multipart",
+      "description": "Multipart/form-data request body parser middleware",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "regyssilveira/horse-helmet",
+      "url": "https://github.com/regyssilveira/horse-helmet",
+      "description": "Security headers middleware for HTTP response protection",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "regyssilveira/horse-ssl-redirect",
+      "url": "https://github.com/regyssilveira/horse-ssl-redirect",
+      "description": "Redirection of insecure HTTP requests to HTTPS with proxy and localhost bypass support",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "regyssilveira/horse-crud",
+      "url": "https://github.com/regyssilveira/horse-crud",
+      "description": "Automatic and dynamic CRUD routes generation middleware for Horse framework from decorated entities",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "regyssilveira/horse-request-id",
+      "url": "https://github.com/regyssilveira/horse-request-id",
+      "description": "Request ID (Correlation ID) generation and tracking middleware for the Horse framework ecosystem",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "regyssilveira/horse-sanitize",
+      "url": "https://github.com/regyssilveira/horse-sanitize",
+      "description": "Middleware to sanitize request parameters from the Horse ecosystem against XSS and harmful injections",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "regyssilveira/horse-opentelemetry",
+      "url": "https://github.com/regyssilveira/horse-opentelemetry",
+      "description": "OpenTelemetry integration for distributed tracing",
+      "delphi": true,
+      "lazarus": true
+    },
+    {
+      "name": "regyssilveira/horse-prometheus",
+      "url": "https://github.com/regyssilveira/horse-prometheus",
+      "description": "Prometheus integration for metrics collection",
+      "delphi": true,
+      "lazarus": true
+    }
+  ],
+  "thirdPartyProviders": [
+    {
+      "name": "horse-provider-crosssocket",
+      "description": "Async IOCP / epoll / kqueue transport. Replaces the default Indy Provider with [Delphi-Cross-Socket](https://github.com/winddriver/Delphi-Cross-Socket). Installation is manual (mirrors mORMot2): clone `winddriver/Delphi-Cross-Socket` + [`cnpack/cnvcl`](https://github.com/cnpack/cnvcl) and add search paths. Supported alternative for mTLS users or single-dependency convenience: [`freitasjca/Delphi-Cross-Socket v1.0.3`](https://github.com/freitasjca/Delphi-Cross-Socket/releases/tag/v1.0.3) (bundles CnPack + mTLS APIs). Targets high-concurrency deployments. Activated by `HORSE_PROVIDER_CROSSSOCKET`. Requires Delphi 10.2+ / FPC 3.2+. Baseline test score: 80 passed / 1 failed (the documented Set-Cookie multi-value Horse-core limitation).",
+      "license": "MIT",
+      "url": "https://github.com/freitasjca/horse-provider-crosssocket"
+    },
+    {
+      "name": "horse-provider-mormot",
+      "description": "Async IOCP / epoll transport. Replaces the default Indy Provider with [mORMot2](https://github.com/synopse/mORMot2)'s `THttpServer` — pure Pascal, no compiled C deps for standard HTTP. Optional swap to `THttpApiServer` for Windows kernel-mode http.sys. Activated by `HORSE_PROVIDER_MORMOT`. Compatible with Delphi 7 through 12.3 Athens and FPC 3.2+. Ships cross-product convenience units for Console, VCL, Daemon (Windows TService + POSIX runner), Lazarus LCL, and FPC HTTPApplication.",
+      "license": "MIT",
+      "url": "https://github.com/freitasjca/horse-provider-mormot"
+    }
+  ],
+  "agentSkills": [
+    {
+      "id": "horse-app-structure",
+      "path": "horse-app-structure/SKILL.md",
+      "loadWhen": "Setting up a new project, setting up the `.dpr` bootstrap, initial middleware pipeline configuration, or port listening."
+    },
+    {
+      "id": "horse-routing",
+      "path": "horse-routing/SKILL.md",
+      "loadWhen": "Configuring HTTP methods, route parameters, wildcards, or grouping routes within Controllers."
+    },
+    {
+      "id": "horse-middlewares",
+      "path": "horse-middlewares/SKILL.md",
+      "loadWhen": "Configuring official middlewares (Johnson, CORS, basic-auth, compression, logger) and ensuring correct execution order."
+    },
+    {
+      "id": "horse-request-response",
+      "path": "horse-request-response/SKILL.md",
+      "loadWhen": "Reading request payload, query parameters, route parameters, headers, or sending HTTP responses and setting statuses."
+    },
+    {
+      "id": "horse-files-streams",
+      "path": "horse-files-streams/SKILL.md",
+      "loadWhen": "Handling file uploads (multipart formData), file downloads, or custom data streams."
+    },
+    {
+      "id": "horse-providers",
+      "path": "horse-providers/SKILL.md",
+      "loadWhen": "Choosing or configuring server adapters (Indy, CGI, ISAPI, Apache, Daemon, HTTP.sys)."
+    },
+    {
+      "id": "horse-writing-middleware",
+      "path": "horse-writing-middleware/SKILL.md",
+      "loadWhen": "Implementing custom middlewares for Horse following the correct signature and execution sequence."
+    },
+    {
+      "id": "horse-database-pooling",
+      "path": "horse-database-pooling/SKILL.md",
+      "loadWhen": "Enforcing thread-safety during database connection setup, configuring connection pooling (FireDAC / UniDAC)."
+    },
+    {
+      "id": "horse-security-auth",
+      "path": "horse-security-auth/SKILL.md",
+      "loadWhen": "Securing endpoints using JWT or Basic-Auth middlewares and configuring protected route groups."
+    },
+    {
+      "id": "horse-ssl-tls",
+      "path": "horse-ssl-tls/SKILL.md",
+      "loadWhen": "Enabling SSL/TLS (HTTPS) configuration across different providers (HTTP.sys, ICS)."
+    },
+    {
+      "id": "horse-integration-tests",
+      "path": "horse-integration-tests/SKILL.md",
+      "loadWhen": "Writing automated HTTP tests for endpoints using DUnit/DUnitX and mock server configurations."
+    },
+    {
+      "id": "horse-lazarus-compatibility",
+      "path": "horse-lazarus-compatibility/SKILL.md",
+      "loadWhen": "Ensuring Lazarus and FPC cross-compiler compatibility, handling anonymous methods differences and FPC JSON libs."
+    },
+    {
+      "id": "horse-performance-tuning",
+      "path": "horse-performance-tuning/SKILL.md",
+      "loadWhen": "Writing high-performance handlers, optimizing heap allocations, and selecting optimal transport providers."
+    },
+    {
+      "id": "horse-zero-allocation",
+      "path": "horse-zero-allocation/SKILL.md",
+      "loadWhen": "Coding for Zero-Allocation, using stack buffers, string slices, object pooling, and avoiding thread lock contention."
+    },
+    {
+      "id": "horse-mvc-architecture",
+      "path": "horse-mvc-architecture/SKILL.md",
+      "loadWhen": "Structuring corporate APIs using Clean MVC principles, separating transport from business logic."
+    },
+    {
+      "id": "horse-minimal-api",
+      "path": "horse-minimal-api/SKILL.md",
+      "loadWhen": "Building rapid, low-boilerplate microservices and mock APIs inside single-file bootstrap models."
+    },
+    {
+      "id": "horse-dependency-injection",
+      "path": "horse-dependency-injection/SKILL.md",
+      "loadWhen": "Managing request-scoped contextual services and IoC (dependency injection) in Delphi and Lazarus."
+    },
+    {
+      "id": "horse-multi-instance",
+      "path": "horse-multi-instance/SKILL.md",
+      "loadWhen": "Running or configuring multiple independent server instances (THorseInstance) concurrently inside the same application process."
+    },
+    {
+      "id": "horse-telemetry-observability",
+      "path": "horse-telemetry-observability/SKILL.md",
+      "loadWhen": "Registering, configuring, and optimizing native telemetry callbacks (AddOnTelemetry) for APM tools and logging."
+    }
+  ],
+  "agentSkillsBaseUrl": "https://github.com/HashLoad/horse/tree/master/doc/skills"
+}

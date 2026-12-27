@@ -16,7 +16,7 @@ Inspiration for verification culture and bilingual docs also comes from the cura
 
 ## Stack preference (always)
 
-Prefer **official Lazarus / Free Pascal components and relevant FPC/Lazarus frameworks** over custom UI or foreign toolkits. **Open source or free-first:** no commercial TMS/DevExpress/etc. in ports unless the user supplies a license and asks for it. Order: RTL/FCL → official LCL → Lazarus CCR / maintained packages → domain frameworks → thin FFI. Details: [`docs/stack.md`](docs/stack.md).
+Prefer **official Lazarus / Free Pascal components and relevant FPC/Lazarus frameworks** over custom UI or foreign toolkits. **Open source or free-first:** no commercial TMS/DevExpress/etc. in ports unless the user supplies a license and asks for it. Order: RTL/FCL → official LCL → Lazarus CCR / maintained packages → domain frameworks → thin FFI. **HTTP/API backends:** HashLoad Horse when `analyze` reports `pascal-horse-backend` — [`docs/horse-backend.md`](docs/horse-backend.md), skill `skills/pascal-anything/backend-horse.md`, catalog [`docs/horse-ecosystem.json`](docs/horse-ecosystem.json). **Brazilian fiscal/banking:** Projeto ACBr trunk2 when `acbr.recommended` — [`docs/acbr-components.md`](docs/acbr-components.md), skill `acbr-reuse.md`, [`docs/acbr-ecosystem.json`](docs/acbr-ecosystem.json). Details: [`docs/stack.md`](docs/stack.md).
 
 For GUI ports, follow canonical LCL guidelines:
 - Bind `TMainMenu` via `TForm.Menu := MainMenu` for OS-native menu bars.
@@ -29,6 +29,7 @@ For GUI ports, follow canonical LCL guidelines:
 - Adopt canonical components (`TSynEdit`, `TSplitter`, `TPageControl`, `TCheckListBox`, `FPCUnit`).
 - **Any source language (GUI):** same LCL stack; Delphi lifts use `lcl-delphi-mapping.md`, all desktop ports use `docs/lazarus-gui-patterns.md` (assets, Fortes reports, `app_assets.pas` template).
 - **Windows Lazarus `.exe`:** `{$R *.res}` in `app.lpr` — `docs/windows-lazarus-manifest.md`; non-Delphi UI actions — `docs/ui-event-fidelity.md` + `source_ui_action_audit.py`.
+- **Pitfalls:** `gate` runs `scripts/pascal_lazarus_pitfall_audit.py` — [`docs/pascal-lazarus-pitfalls.md`](docs/pascal-lazarus-pitfalls.md), skill `pitfalls-lazarus.md`.
 
 
 ## Language

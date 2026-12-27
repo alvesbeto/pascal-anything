@@ -1,0 +1,23 @@
+# Lazarus / FPC pitfalls (gate `pitfall`)
+
+Load when porting **any** crate with `lazarus/`, a Horse `.lpr`, or Delphi-sourced Pascal.
+
+## Non-negotiables
+
+- `{$mode objfpc}{$H+}` on new units; never ship `{$H-}` unless accepting a `pitfall` row.
+- LFM: fields for every child object; correct **class name case** (`TDataSource`, not `TDatasource`).
+- Linux GUI: copy [templates/lazarus/run-linux.sh](../../templates/lazarus/run-linux.sh) if users report duplicate keys or menu issues.
+- Horse/threaded `.lpr` on Unix: `cthreads` in `uses` inside `{$IFDEF UNIX}`.
+- Delph GUI lift: `Application.Scaled := False`; layout audits must pass before `gate`.
+
+## Gate
+
+`pascal-anything gate` runs `pascal_lazarus_pitfall_audit.py` and writes open rows to `gaps.jsonl` with `check: pitfall`. Full catalog: [docs/pascal-lazarus-pitfalls.md](../../docs/pascal-lazarus-pitfalls.md).
+
+## Manual checks (not all automated)
+
+- Break interface cycles on long-lived forms.
+- Verify IME and font rendering on target distro (GTK3 vs GTK2).
+- After ACBr package add, open `.lpi` in Lazarus once so paths resolve.
+
+Accept a `pitfall` only in `known-diffs.jsonl` when the original behavior **requires** the legacy pattern and you document `reason`.

@@ -16,6 +16,9 @@ CLI + agent skills to migrate any codebase to Free Pascal/Lazarus with behaviora
 | D6 | First-class Windows / Linux / macOS | Same CLI surface; OS-specific build scripts + CI matrix |
 | D7 | Evidence-first docs (awesome-REA patterns) | Gate claims need evidence; EN/PT README parity validated in CI |
 | D8 | Official Lazarus/FPC stack first | Ports use RTL/FCL, LCL, then CCR/maintained frameworks — not ad-hoc UI toolkits ([docs/stack.md](stack.md)) |
+| D28 | Horse for HTTP backends | `analyze` classifies `app_kind` and sets `pascal-horse-backend` when API signals dominate; agents load `backend-horse.md`, pick Boss middleware from `horse-ecosystem.json` (Lazarus-first), MVC without Horse in services ([docs/horse-backend.md](horse-backend.md)) |
+| D29 | ACBr reuse (trunk2) | `analyze` adds `acbr` block with suggested Lazarus packages from keyword scan; agents load `acbr-reuse.md` and `acbr-ecosystem.json`; no hand-rolled NF-e/SPED/CNAB when catalogued ([docs/acbr-components.md](acbr-components.md)) |
+| D30 | Pascal/Lazarus pitfalls gate | `gate` runs `pascal_lazarus_pitfall_audit.py` → `pitfall` gaps (UTF-8/String mode, LFM class case, cthreads, scaled app, SQL concat heuristics, LFM fields); agents load `pitfalls-lazarus.md` and [docs/pascal-lazarus-pitfalls.md](pascal-lazarus-pitfalls.md) |
 | D9 | Canonical LCL GUI patterns (Issue #1) | Require native `TMainMenu` (`TForm.Menu`), strict preservation of cascaded submenus, `TActionList` integration, native `TStatusBar` with panels, and `TPopupMenu` over ad-hoc glue code |
 | D10 | End-state modeling & reviewer report | Explicitly record port end state (`replace`, `bindings`, `scaffold`), list intended differences from `known-diffs.jsonl` and kept exports in `REPORT.md`, and track known diffs in gate |
 | D11 | Python recorder parameter & Path fidelity | Record `pathlib.Path` as path strings and preserve required parameters (including `T | None`) without omitting required arguments, while honoring parameter defaults |
@@ -75,6 +78,9 @@ CLI + agent skills to migrate any codebase to Free Pascal/Lazarus with behaviora
 - Playbook: OKF catalog in `docs/playbook/`, policy in the skill (D26). No CLI version bump
 - `analyze` / `go` keep a gated unit (D27). `scripts/check_port_status.py` covers the slug demos and a fresh bridged crate
 
+- v0.3.35: Pascal/Lazarus pitfalls — `pitfall` gate audit, docs `pascal-lazarus-pitfalls`, skill `pitfalls-lazarus.md`, `templates/lazarus/run-linux.sh` (D30).
+- v0.3.34: ACBr trunk2 reuse — `acbr` analyze block, `acbr-ecosystem.json`, `acbr-reuse.md`, `sync_acbr_ecosystem.py` (D29).
+- v0.3.33: Horse backend — `DetectAppKind`, `pascal-horse-backend` target, `docs/horse-ecosystem.json`, `backend-horse.md`, `templates/horse/app.lpr`, `sync_horse_ecosystem.py` (D28).
 - v0.3.32: fix FPC 3.2.2 build — `ArgActivatesLoosening` uses `jtNumber`/`AsFloat` (not `jtInt64`/`AsExtended`) so CI and local `fpc` compile.
 - Upstream sync 2026-12-27: rust-anything 54160af..2cf22c78 (418, v6.4.1) — **SKIP** language bridges/obligations/releases; **DEFER** `diff --sandbox`. morluto/rea +200 SKIP. awesome-rea unchanged. No CLI bump.
 - v0.3.31: upstream sync (rust-anything c0f1d52..54160af, 1186 commits) — **PORT** security parity from #c3276c2: MCP refuses `force`, `accept_*` and `allow_large_tolerance` unless `mcp --allow-loosening`, caps JSON-RPC request lines at 32 MiB, bounded `--float-tolerance` above 1e-6 with `--allow-large-tolerance`, bridge `--out` must stay inside the repo, `SECURITY.md`. **SKIP** bulk: v6.4.0 site/Pro/Neon sponsors, per-language bridge fixes, obligations/cases product, gate JUnit/base/replay-process (no Pascal twin yet). **DEFER** rust gate JUnit export, gate `--base`, MCP concurrent call ceiling (stdio server is synchronous). morluto/rea: unchanged at 495a427. awesome-rea: SKIP list-only #71 WorldsAdrift.NET.

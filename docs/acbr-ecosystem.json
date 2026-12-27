@@ -1,0 +1,573 @@
+{
+  "schema": "pascal-anything/acbr-ecosystem@1",
+  "svnTrunk": "https://svn.code.sf.net/p/acbr/code/trunk2",
+  "installDoc": "Doctos/Bem_Vindo_ao_Trunk2.pdf (package dependency order in 'Hierarquia de dependência dos Packages')",
+  "lazarusPackageRoot": "Pacotes/Lazarus",
+  "acbrLibNote": "Headless or non-LCL services may use ACBrLib (DLL/.so) from Projetos/ACBrLib instead of duplicating XML/SEFAZ logic in port.pas.",
+  "policy": "Reuse ACBr for Brazilian fiscal, banking, TEF, SPED, and hardware protocols. Port only thin orchestration + gate-tested domain rules; never reimplement NF-e/CT-e/NFS-e/SPED XML schemas by hand.",
+  "foundationInstallOrder": [
+    "Pacotes/Lazarus/synapse/laz_synapse.lpk",
+    "Pacotes/Lazarus/ACBrComum/ACBrComum.lpk",
+    "Pacotes/Lazarus/ACBrDiversos/ACBrDiversos.lpk",
+    "Pacotes/Lazarus/PCNComum/PCNComum.lpk",
+    "Pacotes/Lazarus/ACBrOpenSSL/ACBrOpenSSL.lpk"
+  ],
+  "packages": [
+    {
+      "lpk": "Pacotes/Lazarus/ACBrBoleto/ACBr_Boleto.lpk",
+      "name": "ACBr_Boleto",
+      "area": "payments",
+      "depends": [
+        "ACBrComum"
+      ],
+      "useWhen": [
+        "boleto",
+        "cedente",
+        "linha digitável",
+        "fEBRABAN"
+      ],
+      "reuse": "Register, print, remessa/retorno CNAB — never hand-roll digitable line mod11."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrComum/ACBrComum.lpk",
+      "name": "ACBrComum",
+      "area": "foundation",
+      "depends": [
+        "laz_synapse"
+      ],
+      "useWhen": [
+        "any acbr"
+      ],
+      "reuse": "Required base for all ACBr packages."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrDFe/ACBrANe/ACBr_ANe.lpk",
+      "name": "ACBr_ANe",
+      "area": "dfe",
+      "depends": [
+        "ACBrDFeComum"
+      ],
+      "useWhen": [
+        "ane",
+        "aviacao"
+      ],
+      "reuse": "Aviation electronic documents."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrDFe/ACBrBPe/ACBr_BPe.lpk",
+      "name": "ACBr_BPe",
+      "area": "dfe",
+      "depends": [
+        "ACBrDFeComum"
+      ],
+      "useWhen": [
+        "bpe",
+        "bp-e",
+        "passagem"
+      ],
+      "reuse": "Bilhete de passagem eletrônico."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrDFe/ACBrBlocoX/ACBr_BlocoX.lpk",
+      "name": "ACBr_BlocoX",
+      "area": "dfe",
+      "depends": [
+        "ACBrDFeComum"
+      ],
+      "useWhen": [
+        "bloco x",
+        "retail xml sc"
+      ],
+      "reuse": "Bloco X retail submissions."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrDFe/ACBrCIOT/ACBr_CIOT.lpk",
+      "name": "ACBr_CIOT",
+      "area": "dfe",
+      "depends": [
+        "ACBrDFeComum"
+      ],
+      "useWhen": [
+        "ciot",
+        "frete",
+        "antt"
+      ],
+      "reuse": "CIOT freight identifier."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrDFe/ACBrCTe/ACBr_CTe.lpk",
+      "name": "ACBr_CTe",
+      "area": "dfe",
+      "depends": [
+        "ACBrDFeComum"
+      ],
+      "useWhen": [
+        "cte",
+        "ct-e",
+        "transporte"
+      ],
+      "reuse": "CT-e documents and webservices."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrDFe/ACBrDFeComum.lpk",
+      "name": "ACBrDFeComum",
+      "area": "dfe",
+      "depends": [
+        "PCNComum",
+        "ACBrOpenSSL"
+      ],
+      "useWhen": [
+        "documento eletrônico",
+        "sefaz",
+        "dfe"
+      ],
+      "reuse": "Shared DFe webservice client base — compile before NFe/CTe/MDFe packs."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrDFe/ACBrDFeReportRL.lpk",
+      "name": "ACBrDFeReportRL",
+      "area": "dfe",
+      "depends": [
+        "ACBrDFeComum"
+      ],
+      "useWhen": [
+        "danfe",
+        "dacte",
+        "print dfe"
+      ],
+      "reuse": "LazReport-based DFe printing; prefer over custom PDF unless Fortes CE policy applies."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrDFe/ACBrGNRE/ACBr_GNRE.lpk",
+      "name": "ACBr_GNRE",
+      "area": "dfe",
+      "depends": [
+        "ACBrDFeComum"
+      ],
+      "useWhen": [
+        "gnre",
+        "guia nacional"
+      ],
+      "reuse": "GNRE tax guides."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrDFe/ACBrGTIN/ACBr_GTIN.lpk",
+      "name": "ACBr_GTIN",
+      "area": "dfe",
+      "depends": [
+        "ACBrDFeComum"
+      ],
+      "useWhen": [
+        "gtin",
+        "gs1"
+      ],
+      "reuse": "GTIN validation/registration flows."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrDFe/ACBrMDFe/ACBr_MDFe.lpk",
+      "name": "ACBr_MDFe",
+      "area": "dfe",
+      "depends": [
+        "ACBrDFeComum"
+      ],
+      "useWhen": [
+        "mdfe",
+        "mdf-e",
+        "manifesto"
+      ],
+      "reuse": "MDF-e manifest documents."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrDFe/ACBrNF3e/ACBr_NF3e.lpk",
+      "name": "ACBr_NF3e",
+      "area": "dfe",
+      "depends": [
+        "ACBrDFeComum"
+      ],
+      "useWhen": [
+        "nf3e",
+        "energia"
+      ],
+      "reuse": "NF3e utility invoice."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrDFe/ACBrNFSe/ACBr_NFSe.lpk",
+      "name": "ACBr_NFSe",
+      "area": "dfe",
+      "depends": [
+        "ACBrDFeComum"
+      ],
+      "useWhen": [
+        "nfse",
+        "nfs-e",
+        "nota fiscal serviço"
+      ],
+      "reuse": "NFSe (city-specific) — use provider components instead of per-city XML hacks."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrDFe/ACBrNFe/ACBr_NFe.lpk",
+      "name": "ACBr_NFe",
+      "area": "dfe",
+      "depends": [
+        "ACBrDFeComum"
+      ],
+      "useWhen": [
+        "nfe",
+        "nf-e",
+        "nota fiscal eletrônica",
+        "sefaz nfe",
+        "danfe"
+      ],
+      "reuse": "Full NF-e/NFC-e lifecycle — issuing, events, distDFe; port adapters only."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrDFe/ACBreSocial/ACBre_Social.lpk",
+      "name": "ACBre_Social",
+      "area": "dfe",
+      "depends": [
+        "ACBrDFeComum"
+      ],
+      "useWhen": [
+        "esocial",
+        "e-social",
+        "trabalhista"
+      ],
+      "reuse": "eSocial events."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrDiversos/ACBrDiversos.lpk",
+      "name": "ACBrDiversos",
+      "area": "foundation",
+      "depends": [
+        "ACBrComum"
+      ],
+      "useWhen": [
+        "acbr diversos",
+        "utilitários acbr"
+      ],
+      "reuse": "Shared helpers, mail, compress, strings — check before writing custom utils."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrIntegrador/ACBr_Integrador.lpk",
+      "name": "ACBr_Integrador",
+      "area": "fiscal",
+      "depends": [
+        "ACBrOpenSSL",
+        "ACBrTCP"
+      ],
+      "useWhen": [
+        "integrador fiscal",
+        "nfce sat mfe bridge"
+      ],
+      "reuse": "Fiscal integrator middleware for NFC-e/SAT scenarios."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrOpenSSL/ACBrOpenSSL.lpk",
+      "name": "ACBrOpenSSL",
+      "area": "foundation",
+      "depends": [
+        "ACBrComum"
+      ],
+      "useWhen": [
+        "https sefaz",
+        "certificado a1",
+        "mutual tls",
+        "openssl"
+      ],
+      "reuse": "TLS + certificate handling for SEFAZ and banks — do not roll custom SSL for fiscal webservices."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrPIXCD/ACBr_PIXCD.lpk",
+      "name": "ACBr_PIXCD",
+      "area": "payments",
+      "depends": [
+        "ACBrOpenSSL",
+        "ACBrTCP"
+      ],
+      "useWhen": [
+        "pix",
+        "qr code pix",
+        "cobrança pix",
+        "psp"
+      ],
+      "reuse": "PIX cobrança/dinâmico — map Open Banking/PSP flows here instead of custom JWT+QR libs."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrPagFor/ACBr_PagFor.lpk",
+      "name": "ACBr_PagFor",
+      "area": "payments",
+      "depends": [
+        "ACBrComum"
+      ],
+      "useWhen": [
+        "pagfor",
+        "folha pagamento cnab",
+        "transferência bancária arquivo"
+      ],
+      "reuse": "Payment file generation for banks."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrSAT/ACBr_SAT.lpk",
+      "name": "ACBr_SAT",
+      "area": "sat",
+      "depends": [
+        "ACBrSerial",
+        "ACBrOpenSSL"
+      ],
+      "useWhen": [
+        "sat",
+        "sat-sp",
+        "cfe-sat"
+      ],
+      "reuse": "SAT-CF-e hardware integration."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrSAT/ACBr_SATExtratoEscPOS.lpk",
+      "name": "ACBr_SATExtratoEscPOS",
+      "area": "sat",
+      "depends": [
+        "ACBr_SAT"
+      ],
+      "useWhen": [
+        "sat extrato escpos"
+      ],
+      "reuse": "SAT receipt ESC/POS printing."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrSerial/ACBrSerial.lpk",
+      "name": "ACBrSerial",
+      "area": "hardware",
+      "depends": [
+        "ACBrComum"
+      ],
+      "useWhen": [
+        "serial",
+        "com port",
+        "balança",
+        "impressora serial",
+        "rs232"
+      ],
+      "reuse": "Serial I/O for scales, printers, pinpads — reuse instead of raw Synapse wrappers."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrTCP/ACBrTCP.lpk",
+      "name": "ACBrTCP",
+      "area": "network",
+      "depends": [
+        "ACBrComum",
+        "ACBrOpenSSL"
+      ],
+      "useWhen": [
+        "socket server",
+        "http acbr",
+        "industrial tcp"
+      ],
+      "reuse": "ACBr TCP/HTTP building blocks; for REST APIs prefer Horse + FCL, use ACBrTCP when porting ACBr-native protocols."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrTCP/ACBr_MTER.lpk",
+      "name": "ACBr_MTER",
+      "area": "network",
+      "depends": [
+        "ACBrTCP"
+      ],
+      "useWhen": [
+        "mter"
+      ],
+      "reuse": "MTER protocol support."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrTEFD/ACBr_TEFD.lpk",
+      "name": "ACBr_TEFD",
+      "area": "payments",
+      "depends": [
+        "ACBrSerial",
+        "ACBrTCP"
+      ],
+      "useWhen": [
+        "tef",
+        "pinpad",
+        "siTef",
+        "cappta",
+        "pagamento cartão pdv"
+      ],
+      "reuse": "TEF/discount card at POS — do not reimplement acquirer dialog protocol."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrTXT/ACBrEDI/acbr_edi.lpk",
+      "name": "acbr_edi",
+      "area": "edi",
+      "depends": [
+        "ACBrTXTComum"
+      ],
+      "useWhen": [
+        "edi",
+        "intercambio arquivo"
+      ],
+      "reuse": "Generic EDI helpers."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrTXT/ACBrOFX/acbr_ofx.lpk",
+      "name": "acbr_ofx",
+      "area": "banking",
+      "depends": [
+        "ACBrTXTComum"
+      ],
+      "useWhen": [
+        "ofx",
+        "extrato bancário import"
+      ],
+      "reuse": "OFX import/export."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrTXT/ACBrPAF/ACBr_PAF.lpk",
+      "name": "ACBr_PAF",
+      "area": "retail",
+      "depends": [
+        "ACBrTXTComum"
+      ],
+      "useWhen": [
+        "paf-ecf",
+        "paf nfce"
+      ],
+      "reuse": "PAF-ECF/NFC-e requirements for retail software."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrTXT/ACBrPonto/ACBr_Ponto.lpk",
+      "name": "ACBr_Ponto",
+      "area": "hr",
+      "depends": [
+        "ACBrTXTComum"
+      ],
+      "useWhen": [
+        "afd",
+        "ponto eletrônico",
+        "rep"
+      ],
+      "reuse": "Time clock / AFD files."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrTXT/ACBrSPED/ACBr_SPED.lpk",
+      "name": "ACBr_SPED",
+      "area": "sped-text",
+      "depends": [
+        "ACBrTXTComum"
+      ],
+      "useWhen": [
+        "sped fiscal",
+        "sped contribuições",
+        "ecd",
+        "ecf",
+        "efd"
+      ],
+      "reuse": "SPED text blocks — do not rewrite Receita Federal record layouts."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrTXT/ACBrSintegra/ACBr_Sintegra.lpk",
+      "name": "ACBr_Sintegra",
+      "area": "sped-text",
+      "depends": [
+        "ACBrTXTComum"
+      ],
+      "useWhen": [
+        "sintegra"
+      ],
+      "reuse": "Sintegra file generation."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/ACBrTXT/ACBrTXTComum.lpk",
+      "name": "ACBrTXTComum",
+      "area": "sped-text",
+      "depends": [
+        "ACBrComum"
+      ],
+      "useWhen": [
+        "sped txt",
+        "layout arquivo texto receita"
+      ],
+      "reuse": "Base for text-file layouts (SPED, Sintegra, etc.)."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/PCNComum/PCNComum.lpk",
+      "name": "PCNComum",
+      "area": "foundation",
+      "depends": [
+        "ACBrComum"
+      ],
+      "useWhen": [
+        "nfe",
+        "cte",
+        "mdfe",
+        "dfe",
+        "xml fiscal"
+      ],
+      "reuse": "XML/PCN shared types for DFe; compile-only dependency for many DFe packs."
+    },
+    {
+      "lpk": "Pacotes/Lazarus/synapse/laz_synapse.lpk",
+      "name": "laz_synapse",
+      "area": "foundation",
+      "depends": [],
+      "useWhen": [
+        "synapse",
+        "blcksock",
+        "blocking tcp",
+        "legacy delphi sockets"
+      ],
+      "reuse": "TCP/UDP blocking sockets; prefer only when matching original Synapse API — else FCL fphttpclient for HTTP clients."
+    }
+  ],
+  "keywordToPackages": {
+    "nfe": [
+      "ACBr_NFe",
+      "ACBrDFeComum",
+      "PCNComum"
+    ],
+    "nfce": [
+      "ACBr_NFe",
+      "ACBr_Integrador"
+    ],
+    "cte": [
+      "ACBr_CTe"
+    ],
+    "mdfe": [
+      "ACBr_MDFe"
+    ],
+    "nfse": [
+      "ACBr_NFSe"
+    ],
+    "boleto": [
+      "ACBr_Boleto"
+    ],
+    "pix": [
+      "ACBr_PIXCD"
+    ],
+    "tef": [
+      "ACBr_TEFD"
+    ],
+    "sped": [
+      "ACBr_SPED"
+    ],
+    "sintegra": [
+      "ACBr_Sintegra"
+    ],
+    "sat": [
+      "ACBr_SAT"
+    ],
+    "esocial": [
+      "ACBre_Social"
+    ],
+    "gnre": [
+      "ACBr_GNRE"
+    ],
+    "ofx": [
+      "acbr_ofx"
+    ],
+    "paf": [
+      "ACBr_PAF"
+    ]
+  },
+  "packageCount": 36,
+  "discoveredCount": 0,
+  "localScan": null
+}

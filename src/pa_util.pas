@@ -9,7 +9,7 @@ uses
 
 const
   AppName = 'pascal-anything';
-  AppVersion = '0.3.32';
+  AppVersion = '0.3.35';
   LargeFloatTolerance = 1.0e-6;
   McpMaxRequestBytes = 32 * 1024 * 1024;
   SchemaBridge = 'pascal-anything/bridge@1';
@@ -48,6 +48,15 @@ function EndCapture: string;
 function RelPath(const ARoot, APath: string): string;
 function SanitizeIdent(const S: string): string;
 function DetectLang(const ARoot: string): string;
+function DetectAppKind(const ARoot: string): string;
+function MigrationTargetForAppKind(const AAppKind: string): string;
+function HorseBackendRecommended(const ARoot: string; out AReason: string): Boolean;
+function HorseEcosystemDocRel: string;
+function HorseBackendSkillRel: string;
+function AcbrEcosystemDocRel: string;
+function AcbrReuseSkillRel: string;
+function AcbrReuseRecommended(const ARoot: string; out AReason: string): Boolean;
+procedure AcbrSuggestedPackages(const ARoot: string; AOut: TStringList);
 function StartsWithPath(const AFull, APrefix: string): Boolean;
 function SplitPathEnv(const APathEnv: string): TStringList;
 function UserHomeDir: string;
@@ -735,6 +744,414 @@ begin
   if TreeHasDelphiMarker(ARoot) then
     Exit('delphi');
   Result := 'unknown';
+end;
+
+function TextContainsAny(const AText: string; const Substrings: array of string): Boolean;
+var
+  Low, Sub: string;
+  I: Integer;
+begin
+  Low := LowerCase(AText);
+  for I := 0 to High(Substrings) do
+  begin
+    Sub := LowerCase(Substrings[I]);
+    if Pos(Sub, Low) > 0 then
+      Exit(True);
+  end;
+  Result := False;
+end;
+
+function PasFileUsesHorse(const AFile: string): Boolean;
+var
+  Body: string;
+begin
+  if not FileExists(AFile) then
+    Exit(False);
+  Body := ReadTextFile(AFile);
+  Result := (Pos('THorse', Body) > 0) or TextContainsAny(LowerCase(Body),
+    [', horse,', ' horse,', 'uses horse', 'horse.jhonson', 'horse.cors']);
+end;
+
+function PasDirMentionsHorse(const ADir: string): Boolean;
+var
+  Info: TSearchRec;
+  Full: string;
+begin
+  Result := False;
+  if not DirectoryExists(ADir) then
+    Exit;
+  if FindFirst(PathJoin(ADir, '*'), faAnyFile, Info) <> 0 then
+    Exit;
+  try
+    repeat
+      if (Info.Name = '.') or (Info.Name = '..') then
+        Continue;
+      Full := PathJoin(ADir, Info.Name);
+      if ((Info.Attr and faDirectory) <> 0) then
+        Continue;
+      if not (SameText(ExtractFileExt(Info.Name), '.pas') or
+              SameText(ExtractFileExt(Info.Name), '.dpr') or
+              SameText(ExtractFileExt(Info.Name), '.lpr')) then
+        Continue;
+      if PasFileUsesHorse(Full) then
+        Exit(True);
+    until FindNext(Info) <> 0;
+  finally
+    FindClose(Info);
+  end;
+end;
+
+function PasTreeMentionsHorse(const ARoot: string): Boolean;
+begin
+  Result := PasDirMentionsHorse(ARoot) or PasDirMentionsHorse(PathJoin(ARoot, 'src')) or
+    PasDirMentionsHorse(PathJoin(ARoot, 'source'));
+end;
+
+function ScoreBackendSignals(const ARoot: string): Integer;
+var
+  Path, Body: string;
+begin
+  Result := 0;
+  Path := PathJoin(ARoot, 'package.json');
+  if FileExists(Path) then
+  begin
+    Body := ReadTextFile(Path);
+    if TextContainsAny(Body, ['express', 'fastify', 'koa', 'hapi', '@nestjs', 'restify', 'fastify']) then
+      Inc(Result, 12);
+    if TextContainsAny(Body, ['electron', 'react-native', 'nwjs']) then
+      Inc(Result, -6);
+  end;
+  Path := PathJoin(ARoot, 'pyproject.toml');
+  if not FileExists(Path) then
+    Path := PathJoin(ARoot, 'requirements.txt');
+  if FileExists(Path) then
+  begin
+    Body := ReadTextFile(Path);
+    if TextContainsAny(Body, ['fastapi', 'flask', 'starlette', 'django', 'uvicorn', 'gunicorn', 'sanic']) then
+      Inc(Result, 10);
+  end;
+  Path := PathJoin(ARoot, 'go.mod');
+  if FileExists(Path) then
+  begin
+    Body := ReadTextFile(Path);
+    if TextContainsAny(Body, ['gin-gonic', 'labstack/echo', 'gofiber', 'chi/v5', 'gorilla/mux', 'net/http']) then
+      Inc(Result, 10);
+  end;
+  Path := PathJoin(ARoot, 'Cargo.toml');
+  if FileExists(Path) then
+  begin
+    Body := ReadTextFile(Path);
+    if TextContainsAny(Body, ['actix-web', 'axum', 'rocket', 'warp', 'poem']) then
+      Inc(Result, 10);
+  end;
+  Path := PathJoin(ARoot, 'composer.json');
+  if FileExists(Path) then
+  begin
+    Body := ReadTextFile(Path);
+    if TextContainsAny(Body, ['laravel/framework', 'slim/slim', 'symfony/http']) then
+      Inc(Result, 8);
+  end;
+  if FileExists(PathJoin(ARoot, 'openapi.yaml')) or
+     FileExists(PathJoin(ARoot, 'openapi.yml')) or
+     FileExists(PathJoin(ARoot, 'swagger.json')) then
+    Inc(Result, 6);
+  if DirectoryExists(PathJoin(ARoot, 'routes')) or
+     DirectoryExists(PathJoin(ARoot, 'controllers')) or
+     DirectoryExists(PathJoin(ARoot, 'handlers')) or
+     (DirectoryExists(PathJoin(ARoot, 'api')) and not DirectoryExists(PathJoin(ARoot, 'lazarus'))) then
+    Inc(Result, 5);
+  Path := PathJoin(ARoot, 'boss.json');
+  if FileExists(Path) then
+  begin
+    Body := LowerCase(ReadTextFile(Path));
+    if Pos('"horse"', Body) > 0 then
+      Inc(Result, 20);
+  end;
+  if PasTreeMentionsHorse(ARoot) then
+    Inc(Result, 18);
+end;
+
+function ScoreGuiSignals(const ARoot: string): Integer;
+begin
+  Result := 0;
+  if DirHasExt(ARoot, '.dfm') or DirHasExt(ARoot, '.fmx') then
+    Inc(Result, 15);
+  if DirHasLazarusProjectFile(ARoot) then
+    Inc(Result, 12);
+  if DirectoryExists(PathJoin(ARoot, 'lazarus')) and
+     (DirHasExt(PathJoin(ARoot, 'lazarus'), '.lpi') or DirHasExt(PathJoin(ARoot, 'lazarus'), '.lfm')) then
+    Inc(Result, 10);
+  if FileExists(PathJoin(ARoot, 'package.json')) then
+  begin
+    if TextContainsAny(ReadTextFile(PathJoin(ARoot, 'package.json')),
+      ['electron', 'react-native', 'tauri']) then
+      Inc(Result, 8);
+  end;
+end;
+
+function DetectAppKind(const ARoot: string): string;
+var
+  BScore, GScore: Integer;
+  Lang: string;
+begin
+  BScore := ScoreBackendSignals(ARoot);
+  GScore := ScoreGuiSignals(ARoot);
+  Lang := DetectLang(ARoot);
+  if (Lang <> 'pascal') and (Lang <> 'delphi') and (BScore >= 8) and (BScore >= GScore) then
+    Exit('backend');
+  if (Lang = 'delphi') and DirHasExt(ARoot, '.dfm') and (BScore < 10) then
+    Exit('gui');
+  if GScore >= 8 then
+    Exit('gui');
+  if BScore >= 8 then
+    Exit('backend');
+  if FileExists(PathJoin(ARoot, 'package.json')) or FileExists(PathJoin(ARoot, 'pyproject.toml')) or
+     FileExists(PathJoin(ARoot, 'go.mod')) then
+    Exit('cli');
+  if HasPasSources(ARoot) then
+    Exit('library');
+  Result := 'unknown';
+end;
+
+function MigrationTargetForAppKind(const AAppKind: string): string;
+begin
+  case LowerCase(Trim(AAppKind)) of
+    'backend': Result := 'pascal-horse-backend';
+    'gui': Result := 'pascal-lazarus';
+  else
+    Result := 'pascal-fpc';
+  end;
+end;
+
+function HorseBackendRecommended(const ARoot: string; out AReason: string): Boolean;
+var
+  Kind: string;
+begin
+  Kind := DetectAppKind(ARoot);
+  Result := Kind = 'backend';
+  if PasTreeMentionsHorse(ARoot) then
+  begin
+    Result := True;
+    AReason := 'Source already uses Horse (THorse)';
+    Exit;
+  end;
+  if Kind = 'backend' then
+    AReason := 'HTTP/API signals outweigh desktop GUI markers — prefer HashLoad Horse on FPC/Lazarus'
+  else if Kind = 'gui' then
+    AReason := 'Desktop GUI markers — use Lazarus LCL, not Horse'
+  else
+    AReason := 'Not classified as an HTTP backend — use FPC/FCL unless the user asks for Horse';
+end;
+
+function HorseEcosystemDocRel: string;
+begin
+  Result := 'docs/horse-ecosystem.json';
+end;
+
+function HorseBackendSkillRel: string;
+begin
+  Result := 'backend-horse.md';
+end;
+
+function AcbrEcosystemDocRel: string;
+begin
+  Result := 'docs/acbr-ecosystem.json';
+end;
+
+function AcbrReuseSkillRel: string;
+begin
+  Result := 'acbr-reuse.md';
+end;
+
+procedure AcbrMapKeyword(const AKeyword: string; AOut: TStringList);
+begin
+  if SameText(AKeyword, 'nfe') or SameText(AKeyword, 'nf-e') or SameText(AKeyword, 'danfe') or
+     SameText(AKeyword, 'sefaz') then
+  begin
+    AOut.Add('ACBr_NFe');
+    AOut.Add('ACBrDFeComum');
+  end
+  else if SameText(AKeyword, 'nfce') or SameText(AKeyword, 'nfc-e') then
+  begin
+    AOut.Add('ACBr_NFe');
+    AOut.Add('ACBr_Integrador');
+  end
+  else if SameText(AKeyword, 'cte') or SameText(AKeyword, 'ct-e') then
+    AOut.Add('ACBr_CTe')
+  else if SameText(AKeyword, 'mdfe') or SameText(AKeyword, 'mdf-e') then
+    AOut.Add('ACBr_MDFe')
+  else if SameText(AKeyword, 'nfse') or SameText(AKeyword, 'nfs-e') then
+    AOut.Add('ACBr_NFSe')
+  else if (SameText(AKeyword, 'boleto')) or (Pos('febraban', LowerCase(AKeyword)) > 0) then
+    AOut.Add('ACBr_Boleto')
+  else if SameText(AKeyword, 'pix') then
+    AOut.Add('ACBr_PIXCD')
+  else if SameText(AKeyword, 'tef') or SameText(AKeyword, 'sitef') then
+    AOut.Add('ACBr_TEFD')
+  else if Pos('sped', LowerCase(AKeyword)) > 0 then
+    AOut.Add('ACBr_SPED')
+  else if SameText(AKeyword, 'sintegra') then
+    AOut.Add('ACBr_Sintegra')
+  else if (SameText(AKeyword, 'sat')) or (Pos('cfe-sat', LowerCase(AKeyword)) > 0) then
+    AOut.Add('ACBr_SAT')
+  else if Pos('esocial', LowerCase(AKeyword)) > 0 then
+    AOut.Add('ACBre_Social')
+  else if SameText(AKeyword, 'gnre') then
+    AOut.Add('ACBr_GNRE')
+  else if SameText(AKeyword, 'ofx') then
+    AOut.Add('acbr_ofx')
+  else if (SameText(AKeyword, 'paf')) or (Pos('paf-ecf', LowerCase(AKeyword)) > 0) then
+    AOut.Add('ACBr_PAF')
+  else if Pos('acbr', LowerCase(AKeyword)) > 0 then
+    AOut.Add('ACBrComum');
+end;
+
+function RepoTextBlob(const ARoot: string): string;
+var
+  Names: array [0..8] of string;
+  Exts: array [0..5] of string;
+  Info: TSearchRec;
+  Full, Chunk: string;
+  I, J: Integer;
+  SL: TStringList;
+begin
+  Result := '';
+  Names[0] := 'package.json';
+  Names[1] := 'pyproject.toml';
+  Names[2] := 'requirements.txt';
+  Names[3] := 'go.mod';
+  Names[4] := 'Cargo.toml';
+  Names[5] := 'composer.json';
+  Names[6] := 'pom.xml';
+  Names[7] := 'README.md';
+  Names[8] := 'README.pt-BR.md';
+  for I := 0 to High(Names) do
+  begin
+    Full := PathJoin(ARoot, Names[I]);
+    if FileExists(Full) then
+      Result := Result + ' ' + LowerCase(ReadTextFile(Full));
+  end;
+  Exts[0] := '.pas';
+  Exts[1] := '.dpr';
+  Exts[2] := '.py';
+  Exts[3] := '.cs';
+  Exts[4] := '.java';
+  Exts[5] := '.php';
+  SL := TStringList.Create;
+  try
+    for J := 0 to 1 do
+    begin
+      if J = 0 then
+        Full := ARoot
+      else
+        Full := PathJoin(ARoot, 'src');
+      if not DirectoryExists(Full) then
+        Continue;
+      if FindFirst(PathJoin(Full, '*'), faAnyFile, Info) <> 0 then
+        Continue;
+      try
+        repeat
+          if (Info.Attr and faDirectory) <> 0 then
+            Continue;
+          Chunk := LowerCase(ExtractFileExt(Info.Name));
+          for I := 0 to High(Exts) do
+          begin
+            if Chunk = Exts[I] then
+            begin
+              SL.Add(LowerCase(ReadTextFile(PathJoin(Full, Info.Name))));
+              Break;
+            end;
+          end;
+        until (FindNext(Info) <> 0) or (Length(SL.Text) > 320000);
+      finally
+        FindClose(Info);
+      end;
+    end;
+    Result := Result + ' ' + SL.Text;
+  finally
+    SL.Free;
+  end;
+end;
+
+function PasFileMentionsAcbr(const AFile: string): Boolean;
+begin
+  if not FileExists(AFile) then
+    Exit(False);
+  Result := TextContainsAny(LowerCase(ReadTextFile(AFile)),
+    ['acbr', 'acbrnfe', 'tacbr', ' tnfe', 'dacbr']);
+end;
+
+function PasTreeMentionsAcbr(const ARoot: string): Boolean;
+var
+  Info: TSearchRec;
+  Full: string;
+  Dirs: array [0..2] of string;
+  I: Integer;
+begin
+  Result := False;
+  Dirs[0] := ARoot;
+  Dirs[1] := PathJoin(ARoot, 'src');
+  Dirs[2] := PathJoin(ARoot, 'Fontes');
+  for I := 0 to High(Dirs) do
+  begin
+    if not DirectoryExists(Dirs[I]) then
+      Continue;
+    if FindFirst(PathJoin(Dirs[I], '*.pas'), faAnyFile, Info) = 0 then
+    try
+      repeat
+        Full := PathJoin(Dirs[I], Info.Name);
+        if PasFileMentionsAcbr(Full) then
+          Exit(True);
+      until FindNext(Info) <> 0;
+    finally
+      FindClose(Info);
+    end;
+  end;
+end;
+
+procedure AcbrSuggestedPackages(const ARoot: string; AOut: TStringList);
+const
+  Keys: array [0..24] of string = (
+    'nfe', 'nf-e', 'nfce', 'nfc-e', 'cte', 'ct-e', 'mdfe', 'mdf-e', 'nfse', 'nfs-e',
+    'boleto', 'febraban', 'pix', 'sitef', 'tef', 'sped', 'sintegra',
+    'sat', 'cfe-sat', 'esocial', 'gnre', 'ofx', 'paf', 'acbr', 'danfe');
+var
+  Blob, Low: string;
+  I: Integer;
+begin
+  AOut.Sorted := True;
+  AOut.Duplicates := dupIgnore;
+  Blob := RepoTextBlob(ARoot);
+  Low := LowerCase(Blob);
+  for I := 0 to High(Keys) do
+    if Pos(Keys[I], Low) > 0 then
+      AcbrMapKeyword(Keys[I], AOut);
+  if PasTreeMentionsAcbr(ARoot) then
+    AOut.Add('ACBrComum');
+end;
+
+function AcbrReuseRecommended(const ARoot: string; out AReason: string): Boolean;
+var
+  SL: TStringList;
+begin
+  SL := TStringList.Create;
+  try
+    AcbrSuggestedPackages(ARoot, SL);
+    Result := SL.Count > 0;
+    if PasTreeMentionsAcbr(ARoot) then
+    begin
+      Result := True;
+      AReason := 'Source already references ACBr units — extend trunk2 packages, do not reimplement fiscal/XML.';
+      Exit;
+    end;
+    if Result then
+      AReason := 'Brazilian fiscal/banking/TEF/SPED keywords detected — reuse ACBr from trunk2 (' +
+        AcbrEcosystemDocRel + ').'
+    else
+      AReason := 'No ACBr domain signals; use FCL/Horse/LCL first unless scope is BR electronic documents.';
+  finally
+    SL.Free;
+  end;
 end;
 
 function Pluralize(Count: Integer; const SingularNoun, PluralNoun: string): string;
