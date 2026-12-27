@@ -135,7 +135,7 @@
         "dacte",
         "print dfe"
       ],
-      "reuse": "LazReport-based DFe printing; prefer over custom PDF unless Fortes CE policy applies."
+      "reuse": "LazReport-based DFe printing inside ACBr only; GUI banded reports in pascal-anything ports use FortesReport CE (fortesreport-ce-reference.md)."
     },
     {
       "lpk": "Pacotes/Lazarus/ACBrDFe/ACBrGNRE/ACBr_GNRE.lpk",

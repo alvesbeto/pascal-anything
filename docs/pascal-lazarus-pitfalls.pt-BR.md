@@ -29,6 +29,13 @@ A pesquisa é **amostral** (não varredura exaustiva). As fontes estão citadas 
 | **Menu global Ubuntu** | Menus estranhos | `UBUNTU_MENUPROXY=0` ao depurar. |
 | **`Application.Scaled := True`** | DPI diferente do Delphi | `False` + métricas explícitas ([lcl-layout-fidelity.md](lcl-layout-fidelity.pt-BR.md)). |
 
+## Relatórios (somente FortesReport CE)
+
+| Problema | Sintoma | Prevenção |
+| --- | --- | --- |
+| **Stack LazReport / QuickReport** | Preview errado vs Delphi RLReport | [FortesReport CE](https://github.com/fortesinformatica/fortesreport-ce) (`frce`, `TRLReport`, `.fr3`); `pitfall` → `lazreport_stack`. |
+| **`frce` ausente no `.lpi`** | Erro ao compilar `RLReport` | Pacotes `frce` + `Printer4Lazarus`; `fortes_lpi_missing`. Ver [fortesreport-ce-reference.pt-BR.md](fortesreport-ce-reference.pt-BR.md). |
+
 ## Threads e servidores (Horse)
 
 | Problema | Sintoma típico | Prevenção |

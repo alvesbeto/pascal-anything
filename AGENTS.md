@@ -27,7 +27,7 @@ For GUI ports, follow canonical LCL guidelines:
 - Use `TStatusBar` with dedicated `TStatusPanels`.
 - Attach native `TPopupMenu` directly to controls (`TTreeView`, `TPageControl`, `TStringGrid`, etc.).
 - Adopt canonical components (`TSynEdit`, `TSplitter`, `TPageControl`, `TCheckListBox`, `FPCUnit`).
-- **Any source language (GUI):** same LCL stack; Delphi lifts use `lcl-delphi-mapping.md`, all desktop ports use `docs/lazarus-gui-patterns.md` (assets, Fortes reports, `app_assets.pas` template).
+- **Any source language (GUI):** same LCL stack; Delphi lifts use `lcl-delphi-mapping.md`, all desktop ports use `docs/lazarus-gui-patterns.md` (assets, `app_assets.pas` template). **Reports:** only FortesReport CE (`docs/fortesreport-ce-reference.md`); `gate` fails on LazReport/QuickReport in `lazarus/`.
 - **Windows Lazarus `.exe`:** `{$R *.res}` in `app.lpr` — `docs/windows-lazarus-manifest.md`; non-Delphi UI actions — `docs/ui-event-fidelity.md` + `source_ui_action_audit.py`.
 - **Pitfalls:** `gate` runs `scripts/pascal_lazarus_pitfall_audit.py` — [`docs/pascal-lazarus-pitfalls.md`](docs/pascal-lazarus-pitfalls.md), skill `pitfalls-lazarus.md`.
 

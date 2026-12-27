@@ -2,11 +2,13 @@
 
 **Português (Brasil)** · [English](fortesreport-port.md)
 
-Projetos Delphi com **`TRQLReport`** / **`RLReport`** devem ir para **[FortesReport CE](https://github.com/fortesinformatica/fortesreport-ce)** no Lazarus, não para memo LazReport definitivo.
+**Todo porte pascal-anything** com relatório em bandas ou impressão usa **[FortesReport CE](https://github.com/fortesinformatica/fortesreport-ce)** (`frce`). **Proibido** LazReport / QuickReport / memo como entrega final.
+
+Delphi **RLReport** / **QuickReport** → `TRLReport` e `.fr3`. Catálogo: [fortesreport-ce-reference.pt-BR.md](fortesreport-ce-reference.pt-BR.md).
 
 ## Regras para agents
 
-1. Incluir o pacote FortesReport no `.lpi`.
+1. Incluir **`frce`** e **`Printer4Lazarus`** no `.lpi`.
 2. Recriar o layout no designer Fortes (A4 794×1123 em 96 DPI, salvo outro valor no `.dfm`).
 3. Portar bandas, labels e campos do `RLReport1` no `.dfm`.
 4. LazReport/`ShowTextReport` só como **interim** até o `.fr3` estar correto (`known-diffs.jsonl`).

@@ -49,8 +49,8 @@ See [stack.md](stack.md#canonical-lcl-gui-guidelines).
 ### 5. Data and reports
 
 - **Database:** FPC SQLDB (`TIBConnection`, `TSQLTransaction`, `TSQLQuery`) or Zeos—set `Transaction` on connection and each query before `Open`.
-- **Banded reports:** [FortesReport CE](fortesreport-port.md) (`TRLReport`, `Printer4Lazarus` package)—not LazReport memo as final state.
-- **Interim:** line preview or `TMemo` only until Fortes layout passes review; note in `known-diffs.jsonl`.
+- **Banded / printable reports (mandatory):** [FortesReport CE](https://github.com/fortesinformatica/fortesreport-ce) only — [fortesreport-ce-reference.md](fortesreport-ce-reference.md), [fortesreport-port.md](fortesreport-port.md). Packages `frce` + `Printer4Lazarus`; components `TRLReport`, `TRLBand`, `TRLDBText`, etc. `gate` flags LazReport/QuickReport under `lazarus/` (`lazreport_stack`).
+- **Interim:** line preview or `TMemo` only until `.fr3` passes review; document in `known-diffs.jsonl`. Helper: `templates/lazarus/fortes_report_helper.pas`.
 
 ### 6. Build and packages
 

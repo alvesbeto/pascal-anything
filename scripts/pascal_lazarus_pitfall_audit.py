@@ -128,6 +128,88 @@ def audit_lpr_unix_threading(lpr: Path, root: Path) -> list[str]:
     ]
 
 
+_FORTES_BANNED_PAS = re.compile(
+    r"\b(LazReport|LrBarCod|lr_\w+|TfrReport|frReport|TQuickRep|TQR\w+|QuickReport)\b",
+    re.I,
+)
+_FORTES_BANNED_LFM = re.compile(
+    r"\b(TfrReport|frReport|TQuickRep|QuickRep\d*|LazReport)\b",
+    re.I,
+)
+_FORTES_ALLOWED_PAS = frozenset({"fortes_report_helper.pas"})
+
+
+def audit_fortes_report_stack(path: Path, root: Path, lazarus_only: bool) -> list[str]:
+    """FortesReport CE is mandatory; LazReport/QuickReport stacks are not accepted in lazarus/."""
+    if not lazarus_only:
+        return []
+    if path.name in _FORTES_ALLOWED_PAS:
+        return []
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []
+    rel = path.relative_to(root)
+    suf = path.suffix.lower()
+    if suf == ".pas" and _FORTES_BANNED_PAS.search(text):
+        return [
+            _emit(
+                "pitfall",
+                "lazreport_stack",
+                f"{rel}: use FortesReport CE (frce / TRLReport) only — see docs/fortesreport-ce-reference.md",
+            )
+        ]
+    if suf == ".lfm" and _FORTES_BANNED_LFM.search(text):
+        return [
+            _emit(
+                "pitfall",
+                "lazreport_stack",
+                f"{rel}: form streams non-Fortes report component; target TRLReport + .fr3",
+            )
+        ]
+    return []
+
+
+def audit_lpi_fortes_package(laz: Path) -> list[str]:
+    """When the Lazarus app references Fortes units/components, .lpi must list package frce."""
+    if not laz.is_dir():
+        return []
+    lines: list[str] = []
+    needs_fortes = False
+    for pas in _pas_files(laz):
+        t = pas.read_text(encoding="utf-8", errors="replace")
+        if re.search(r"\bRLReport\b|\bTRLReport\b", t):
+            needs_fortes = True
+            break
+    if not needs_fortes:
+        for lfm in laz.rglob("*.lfm"):
+            if "TRLReport" in lfm.read_text(encoding="utf-8", errors="replace"):
+                needs_fortes = True
+                break
+    if not needs_fortes:
+        return []
+    for lpi in laz.rglob("*.lpi"):
+        xml = lpi.read_text(encoding="utf-8", errors="replace")
+        if re.search(r'PackageName\s+Value="frce"', xml, re.I) or "fortesreport" in xml.lower():
+            return []
+        rel = lpi.relative_to(laz)
+        lines.append(
+            _emit(
+                "pitfall",
+                "fortes_lpi_missing",
+                f"{rel}: TRLReport/RLReport in project but RequiredPackages missing frce (+ Printer4Lazarus)",
+            )
+        )
+        return lines
+    return [
+        _emit(
+            "pitfall",
+            "fortes_lpi_missing",
+            "lazarus/: Fortes report units/forms present but no .lpi found with package frce",
+        )
+    ]
+
+
 def audit_application_scaled(lpr: Path, root: Path) -> list[str]:
     text = lpr.read_text(encoding="utf-8", errors="replace")
     if re.search(r"Application\.Scaled\s*:=\s*True", text, re.I):
@@ -176,6 +258,7 @@ def audit_tree(crate: Path, lazarus: Path | None) -> list[str]:
             out.extend(audit_hplus(pas, rel_root, under_laz))
             out.extend(audit_unicode_antipatterns(pas, rel_root, on_surface))
             out.extend(audit_sql_concat(pas, rel_root, on_surface))
+            out.extend(audit_fortes_report_stack(pas, rel_root, under_laz))
 
         for lpr in _lpr_files(base):
             out.extend(audit_lpr_unix_threading(lpr, rel_root))
@@ -185,8 +268,10 @@ def audit_tree(crate: Path, lazarus: Path | None) -> list[str]:
             if any(part in _SKIP_DIRS for part in lfm.relative_to(base).parts):
                 continue
             out.extend(audit_lfm_class_names(lfm, rel_root))
+            out.extend(audit_fortes_report_stack(lfm, rel_root, laz_path is not None and (lfm == laz_path or laz_path in lfm.parents)))
 
     if laz_path and laz_path.is_dir():
+        out.extend(audit_lpi_fortes_package(laz_path))
         for issue in audit_lazarus_tree(laz_path):
             out.append(_emit("pitfall", "lfm_field", issue))
 

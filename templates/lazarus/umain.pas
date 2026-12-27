@@ -4,6 +4,8 @@ unit umain;
 
 interface
 
+{ Printable reports: vendor fortesreport-ce (frce), copy templates/lazarus/fortes_report_helper.pas — docs/fortesreport-ce-reference.md }
+
 uses
   Classes, SysUtils, Forms, Controls, Graphics, Dialogs, StdCtrls, ComCtrls,
   Menus, ActnList, ExtCtrls;

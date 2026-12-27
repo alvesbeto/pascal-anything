@@ -25,6 +25,52 @@ COMMERCIAL_PREFIXES = (
 )
 
 # When these appear in Delphi .dfm, the Lazarus port must not use the forbidden LCL substitute.
+# Delphi report components → FortesReport CE (frce / TRLReport), never LazReport.
+DELPHI_REPORT_MARKERS = (
+    "TRLReport",
+    "TQuickRep",
+    "TQRReport",
+    "TQRCompositeReport",
+    "TfrReport",
+    "object RLReport",
+    "object QuickRep",
+)
+_FORTES_BANNED_LAZ = re.compile(
+    r"\b(LazReport|TfrReport|frReport|TQuickRep|QuickReport\d*)\b",
+    re.I,
+)
+
+
+def audit_delphi_reports_fortes(delphi_root: Path, lazarus_root: Path) -> list[str]:
+    issues: list[str] = []
+    delphi_has_report = False
+    for dfm in sorted(delphi_root.rglob("*.dfm")):
+        text = dfm.read_text(encoding="utf-8", errors="replace")
+        if any(marker in text for marker in DELPHI_REPORT_MARKERS):
+            delphi_has_report = True
+            break
+    if not delphi_has_report:
+        return []
+    blob_parts: list[str] = []
+    skip = frozenset({"lib", "backup"})
+    for path in sorted(list(lazarus_root.rglob("*.pas")) + list(lazarus_root.rglob("*.lfm"))):
+        if any(p in skip for p in path.relative_to(lazarus_root).parts):
+            continue
+        blob_parts.append(path.read_text(encoding="utf-8", errors="replace"))
+    blob = "\n".join(blob_parts)
+    if _FORTES_BANNED_LAZ.search(blob):
+        issues.append(
+            "Delphi report port: lazarus/ uses LazReport/QuickReport — "
+            "use FortesReport CE (TRLReport, package frce). See docs/fortesreport-ce-reference.md"
+        )
+    if "TRLReport" not in blob and "RLReport" not in blob:
+        issues.append(
+            "Delphi report port: no TRLReport/RLReport in lazarus/ yet — "
+            "add frce + Fortes layout (.fr3)"
+        )
+    return issues
+
+
 SHELL_RULES: list[tuple[str, str, str, str]] = [
     (
         "uPrincipal",
@@ -141,6 +187,7 @@ def main() -> int:
             issues.append(err)
 
     issues.extend(commercial_in_lazarus_lfm(lazarus_root))
+    issues.extend(audit_delphi_reports_fortes(delphi_root, lazarus_root))
 
     spk_pkg = delphi_root / "packages" / "spktoolbar" / "spktoolbar_runtime.lpk"
     principal = lazarus_root / "uprincipal.pas"

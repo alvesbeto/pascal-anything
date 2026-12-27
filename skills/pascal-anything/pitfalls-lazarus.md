@@ -9,6 +9,7 @@ Load when porting **any** crate with `lazarus/`, a Horse `.lpr`, or Delphi-sourc
 - Linux GUI: copy [templates/lazarus/run-linux.sh](../../templates/lazarus/run-linux.sh) if users report duplicate keys or menu issues.
 - Horse/threaded `.lpr` on Unix: `cthreads` in `uses` inside `{$IFDEF UNIX}`.
 - Delph GUI lift: `Application.Scaled := False`; layout audits must pass before `gate`.
+- **Reports:** FortesReport CE only (`frce`, `Printer4Lazarus`, `TRLReport`); `pitfall` → `lazreport_stack` / `fortes_lpi_missing`. See [fortesreport-ce-reference.md](../../docs/fortesreport-ce-reference.md).
 
 ## Gate
 

@@ -64,7 +64,7 @@ Full matrix: `docs/acbr-ecosystem.json` → `packages[].useWhen` / `reuse`.
 ## With Delphi → Lazarus ports
 
 - Delphi projects often already `uses ACBrNFe, ACBrUtil, …`. Map unit names to trunk2 `Fontes/` paths; keep component instances on data modules where the original did.
-- VCL report → `ACBrDFeReportRL` or Fortes CE per project policy ([fortesreport-port.md](../../docs/fortesreport-port.md)).
+- VCL / RLReport / QuickReport → **FortesReport CE** (`TRLReport`, `frce`) for all pascal-anything GUI reports ([fortesreport-ce-reference.md](../../docs/fortesreport-ce-reference.md)). Use `ACBrDFeReportRL` only for ACBR DFe print pipelines when fiscal code already depends on it; do not replace Fortes CE banded layouts with LazReport.
 
 ## Gate / record
 

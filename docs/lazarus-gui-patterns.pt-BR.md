@@ -49,8 +49,8 @@ Ver [stack.pt-BR.md](stack.pt-BR.md).
 ### 5. Dados e relatórios
 
 - SQLDB ou Zeos; `Transaction` em conexão e queries.
-- Relatórios em bandas: [FortesReport CE](fortesreport-port.pt-BR.md).
-- Provisório: preview em linhas até Fortes passar revisão; `known-diffs.jsonl`.
+- **Relatórios em bandas (obrigatório):** só [FortesReport CE](https://github.com/fortesinformatica/fortesreport-ce) — [fortesreport-ce-reference.pt-BR.md](fortesreport-ce-reference.pt-BR.md). Pacotes `frce` + `Printer4Lazarus`. `gate` reprova LazReport/QuickReport em `lazarus/`.
+- Provisório: preview em linhas até `.fr3` passar revisão; `known-diffs.jsonl`. Modelo: `templates/lazarus/fortes_report_helper.pas`.
 
 ### 6. Build
 

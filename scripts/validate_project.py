@@ -48,6 +48,9 @@ REQUIRED_FILES = [
     "docs/lazarus-gui-patterns.pt-BR.md",
     "docs/fortesreport-port.md",
     "docs/fortesreport-port.pt-BR.md",
+    "docs/fortesreport-ce-reference.md",
+    "docs/fortesreport-ce-reference.pt-BR.md",
+    "templates/lazarus/fortes_report_helper.pas",
     "scripts/extract_dfm_app_icon.py",
     "templates/lazarus/app_assets.pas",
     "docs/translations.md",
@@ -71,6 +74,7 @@ REQUIRED_FILES = [
     "scripts/validate_lazarus_lpi.py",
     "scripts/source_ui_action_audit.py",
     "scripts/pascal_lazarus_pitfall_audit.py",
+    "scripts/audit_all_lazarus_pitfalls.py",
     "docs/pascal-lazarus-pitfalls.md",
     "docs/pascal-lazarus-pitfalls.pt-BR.md",
     "skills/pascal-anything/pitfalls-lazarus.md",
@@ -200,11 +204,23 @@ def check_upstream_trackers() -> None:
 
 
 
+def check_all_lazarus_fortes_pitfalls() -> None:
+    script = ROOT / "scripts" / "audit_all_lazarus_pitfalls.py"
+    proc = subprocess.run(
+        [sys.executable, str(script)],
+        cwd=ROOT,
+        check=False,
+    )
+    if proc.returncode != 0:
+        fail("audit_all_lazarus_pitfalls.py failed (Fortes / pitfall / demo gate)")
+
+
 def main() -> None:
     check_required()
     check_readme_parity()
     check_upstream_trackers()
     check_skill_vs_help()
+    check_all_lazarus_fortes_pitfalls()
     print("validate_project.py: OK")
 
 

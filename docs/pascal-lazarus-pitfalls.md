@@ -44,6 +44,13 @@ Research is **sampled** (not an exhaustive crawl). Sources are cited so you can 
 | **SQL string concatenation** | Injection, locale bugs | `Params` / `ParamByName`; `pitfall` → `sql_concat` (heuristic). |
 | **Global `TFDConnection` on forms** | Leaks, lifetime races | Data modules or explicit ownership; prefer ACBr/catalog patterns ([acbr-components.md](acbr-components.md)). |
 
+## Reports (FortesReport CE only)
+
+| Problem | Typical symptom | Prevention |
+| --- | --- | --- |
+| **LazReport / QuickReport stack** | Wrong preview, non-parity with Delphi RLReport | Use [FortesReport CE](https://github.com/fortesinformatica/fortesreport-ce) (`frce`, `TRLReport`, `.fr3`); `pitfall` → `lazreport_stack`. |
+| **Missing `frce` in `.lpi`** | Compile errors on `RLReport` | Add `frce` + `Printer4Lazarus` to `RequiredPackages`; `pitfall` → `fortes_lpi_missing`. See [fortesreport-ce-reference.md](fortesreport-ce-reference.md). |
+
 ## Memory and interfaces
 
 | Problem | Typical symptom | Prevention |

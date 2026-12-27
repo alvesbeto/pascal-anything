@@ -24,7 +24,7 @@ Use this when lifting `.dfm` forms to `.lfm`. **Do not flatten menus** or drop e
 | `TDBNavigator` | same | `DataSource := Ds...`; **no `Flat := True` on GTK**; fixed `Left`/`Top` like `.dfm` when possible |
 | `TDBCtrlGrid` | `TDBGrid` or CCR grid | **Do not** set `DefaultRowHeight` to panel height (56); see [lcl-layout-fidelity.md](lcl-layout-fidelity.md) |
 | `TMonthCalendar` | `TCalendar` (`Calendar`) | Prefer over dropdown `TDateTimePicker` when Delphi used month calendar |
-| QuickReport / `RLReport` (Fortes) | FortesReport CE; LazReport interim | [fortesreport-port.md](fortesreport-port.md) |
+| QuickReport / `RLReport` (Fortes) | FortesReport CE only (`frce`, `TRLReport`, `.fr3`) | [fortesreport-ce-reference.md](fortesreport-ce-reference.md) |
 
 ## Properties agents miss
 
