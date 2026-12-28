@@ -17,10 +17,14 @@ function CmdRecord(const ACrate: string; Count: Integer;
   const InputsFile: string; Sandbox: Boolean = False;
   Twice: Boolean = False): Integer;
 function CmdBuild(const ACrate: string): Integer;
-function CmdDiff(const ACrate: string; FloatTolerance: Double = 0.0): Integer;
-function CmdShadow(const ACrate: string): Integer;
+function CmdDiff(const ACrate: string; FloatTolerance: Double = 0.0;
+  Sandbox: Boolean = False): Integer;
+function CmdShadow(const ACrate: string; Sandbox: Boolean = False): Integer;
 function CmdBench(const ACrate: string; Rounds: Integer): Integer;
-function CmdFuzz(const ACrate: string; Seed: Cardinal; Count: Integer): Integer;
+function CmdFuzz(const ACrate: string; Seed: Cardinal; Count: Integer;
+  Sandbox: Boolean = False): Integer;
+function CmdCases(const ACrate: string; AsJson: Boolean = False): Integer;
+function CmdNext(const ARoot: string; AsJson: Boolean = False): Integer;
 function CmdSkillEval: Integer;
 function CmdGate(const ACrate: string): Integer;
 function CmdGo(const ARoot: string; const Workload: TStringList): Integer;
@@ -1484,6 +1488,59 @@ begin
   end;
 end;
 
+function RunHostedCapture(const Exe: string; const InnerArgs: array of string;
+  const WorkDir, SandboxBind: string; UseSandbox: Boolean; out OutS, ErrS: string;
+  out Code: Integer): Boolean;
+var
+  Args: TStringList;
+  Arr: array of string;
+  I: Integer;
+  Wrap: string;
+begin
+  if not UseSandbox then
+    Exit(RunCapture(Exe, InnerArgs, OutS, ErrS, Code, WorkDir));
+{$IFDEF LINUX}
+  Wrap := Which('bwrap');
+  if Wrap = '' then
+  begin
+    ErrS := 'sandbox requires bubblewrap (bwrap) on Linux';
+    Code := 1;
+    Exit(False);
+  end;
+  Args := TStringList.Create;
+  try
+    Args.Add('--ro-bind');
+    Args.Add('/');
+    Args.Add('/');
+    Args.Add('--dev');
+    Args.Add('/dev');
+    Args.Add('--proc');
+    Args.Add('/proc');
+    Args.Add('--bind');
+    Args.Add(SandboxBind);
+    Args.Add(SandboxBind);
+    Args.Add('--unshare-net');
+    Args.Add('--die-with-parent');
+    Args.Add('--chdir');
+    Args.Add(WorkDir);
+    Args.Add('--');
+    Args.Add(Exe);
+    for I := 0 to High(InnerArgs) do
+      Args.Add(InnerArgs[I]);
+    SetLength(Arr, Args.Count);
+    for I := 0 to Args.Count - 1 do
+      Arr[I] := Args[I];
+    Result := RunCapture(Wrap, Arr, OutS, ErrS, Code, WorkDir);
+  finally
+    Args.Free;
+  end;
+{$ELSE}
+  ErrS := 'sandbox replay is supported on Linux (bubblewrap) only';
+  Code := 1;
+  Result := False;
+{$ENDIF}
+end;
+
 function ClipText(const S: string; MaxLen: Integer): string;
 begin
   if Length(S) <= MaxLen then
@@ -2545,7 +2602,7 @@ begin
   end;
 end;
 
-function CmdDiffInternal(const ACrate: string; out Matched, Total, Accepted, Mismatch: Integer; FloatTolerance: Double = 0.0): Integer;
+function CmdDiffInternal(const ACrate: string; out Matched, Total, Accepted, Mismatch: Integer; FloatTolerance: Double = 0.0; Sandbox: Boolean = False): Integer;
 var
   Crate, CasesPath, BinHarness, OutS, ErrS, Line, Reason, FnName, Problem: string;
   Code, I: Integer;
@@ -2591,9 +2648,15 @@ begin
     Exit(1);
   end;
 
-  if not RunCapture(BinHarness, [CasesPath], OutS, ErrS, Code, Crate) then
+  if not RunHostedCapture(BinHarness, [CasesPath], Crate, Crate, Sandbox, OutS, ErrS,
+     Code) then
   begin
     SayErr(ErrS);
+    Exit(1);
+  end;
+  if Code <> 0 then
+  begin
+    SayErr(Trim(ErrS + OutS));
     Exit(1);
   end;
 
@@ -2696,11 +2759,13 @@ begin
   end;
 end;
 
-function CmdDiff(const ACrate: string; FloatTolerance: Double = 0.0): Integer;
+function CmdDiff(const ACrate: string; FloatTolerance: Double = 0.0;
+  Sandbox: Boolean = False): Integer;
 var
   Matched, Total, Accepted, Mismatch: Integer;
 begin
-  Result := CmdDiffInternal(ACrate, Matched, Total, Accepted, Mismatch, FloatTolerance);
+  Result := CmdDiffInternal(ACrate, Matched, Total, Accepted, Mismatch, FloatTolerance,
+    Sandbox);
 end;
 
 function CaseRowsMatch(E, G: TJSONData; Ignore: TStringList): Boolean;
@@ -2718,7 +2783,8 @@ begin
   Result := ValuesMatch(E, G, 0, Ignore, '');
 end;
 
-function CaptureOriginal(const Crate, InputsPath, OutPath: string; out ErrText: string): Boolean;
+function CaptureOriginal(const Crate, InputsPath, OutPath: string; ASandbox: Boolean;
+  out ErrText: string): Boolean;
 var
   Manifest: TJSONObject;
   Lang, Root, UnitPath, Script, Exe, OutS, ErrS, Ext: string;
@@ -2777,7 +2843,7 @@ begin
       Exit;
     end;
     if not CaptureRecorder(Crate, Exe, Script, Root, UnitPath, OutPath, InputsPath,
-         1, False, OutS, ErrS, Code) or (Code <> 0) then
+         1, ASandbox, OutS, ErrS, Code) or (Code <> 0) then
     begin
       ErrText := Trim(ErrS + OutS);
       if ErrText = '' then
@@ -2792,7 +2858,8 @@ begin
   end;
 end;
 
-function ReplayHarness(const Crate, CasesPath: string; out OutText, ErrText: string): Boolean;
+function ReplayHarness(const Crate, CasesPath: string; ASandbox: Boolean;
+  out OutText, ErrText: string): Boolean;
 var
   Bin, ErrS: string;
   Code: Integer;
@@ -2807,7 +2874,8 @@ begin
     ErrText := 'harness binary missing — run build';
     Exit(False);
   end;
-  if not RunCapture(Bin, [CasesPath], OutText, ErrS, Code, Crate) or (Code <> 0) then
+  if not RunHostedCapture(Bin, [CasesPath], Crate, Crate, ASandbox, OutText, ErrS,
+     Code) or (Code <> 0) then
   begin
     ErrText := Trim(ErrS + OutText);
     if ErrText = '' then
@@ -2889,7 +2957,7 @@ begin
   end;
 end;
 
-function CmdShadow(const ACrate: string): Integer;
+function CmdShadow(const ACrate: string; Sandbox: Boolean = False): Integer;
 var
   Crate, OutPath, ErrText, HarnessText: string;
   Differ, Total: Integer;
@@ -2904,12 +2972,14 @@ begin
   end;
   OutPath := PathJoin(Crate, '.shadow-original.jsonl');
   try
-    if not CaptureOriginal(Crate, PathJoin(Crate, CasesFileName), OutPath, ErrText) then
+    if not CaptureOriginal(Crate, PathJoin(Crate, CasesFileName), OutPath, Sandbox,
+       ErrText) then
     begin
       SayErr('shadow: ' + ErrText);
       Exit(1);
     end;
-    if not ReplayHarness(Crate, PathJoin(Crate, CasesFileName), HarnessText, ErrText) then
+    if not ReplayHarness(Crate, PathJoin(Crate, CasesFileName), Sandbox, HarnessText,
+       ErrText) then
     begin
       SayErr('shadow: ' + ErrText);
       Exit(1);
@@ -2993,7 +3063,7 @@ begin
   for I := 0 to Rounds - 1 do
   begin
     Start := GetTickCount64;
-    if not ReplayHarness(Crate, CasesPath, HarnessText, ErrText) then
+    if not ReplayHarness(Crate, CasesPath, False, HarnessText, ErrText) then
     begin
       SayErr('bench: ' + ErrText);
       Exit(1);
@@ -3008,7 +3078,7 @@ begin
     for I := 0 to Rounds - 1 do
     begin
       Start := GetTickCount64;
-      if not CaptureOriginal(Crate, CasesPath, OutPath, ErrText) then
+      if not CaptureOriginal(Crate, CasesPath, OutPath, False, ErrText) then
       begin
         OrigOk := False;
         Break;
@@ -3143,7 +3213,8 @@ begin
   end;
 end;
 
-function CmdFuzz(const ACrate: string; Seed: Cardinal; Count: Integer): Integer;
+function CmdFuzz(const ACrate: string; Seed: Cardinal; Count: Integer;
+  Sandbox: Boolean = False): Integer;
 var
   Crate, InputsPath, OutPath, ErrText, HarnessText: string;
   Inputs: TStringList;
@@ -3172,12 +3243,12 @@ begin
       Exit(1);
     end;
     Inputs.SaveToFile(InputsPath);
-    if not CaptureOriginal(Crate, InputsPath, OutPath, ErrText) then
+    if not CaptureOriginal(Crate, InputsPath, OutPath, Sandbox, ErrText) then
     begin
       SayErr('fuzz: ' + ErrText);
       Exit(1);
     end;
-    if not ReplayHarness(Crate, InputsPath, HarnessText, ErrText) then
+    if not ReplayHarness(Crate, InputsPath, Sandbox, HarnessText, ErrText) then
     begin
       SayErr('fuzz: ' + ErrText);
       Exit(1);
@@ -3194,6 +3265,281 @@ begin
       DeleteFile(InputsPath);
     if FileExists(OutPath) then
       DeleteFile(OutPath);
+  end;
+end;
+
+function FnBucket(Root: TJSONObject; const FnName: string): TJSONObject;
+var
+  D: TJSONData;
+begin
+  D := Root.Find(FnName);
+  if D is TJSONObject then
+    Exit(TJSONObject(D));
+  Result := TJSONObject.Create;
+  Result.Add('cases', 0);
+  Result.Add('throws', 0);
+  Root.Add(FnName, Result);
+end;
+
+function CmdCases(const ACrate: string; AsJson: Boolean = False): Integer;
+var
+  Crate, CasesPath, Line, FnName: string;
+  Lines: TStringList;
+  I, Throws, Total: Integer;
+  Root, FnObj: TJSONObject;
+  CaseObj: TJSONData;
+  OkVal: TJSONData;
+begin
+  Crate := AbsolutePath(ACrate);
+  if CratePreflight(Crate) <> 0 then
+    Exit(2);
+  CasesPath := PathJoin(Crate, CasesFileName);
+  if not FileExists(CasesPath) then
+  begin
+    SayErr(RecordingMissingMsg(Crate));
+    Exit(1);
+  end;
+  Root := TJSONObject.Create;
+  try
+    Root.Add('schema', AppName + '/cases@1');
+    Root.Add('crate', Crate);
+    Root.Add('functions', TJSONObject.Create);
+    Total := 0;
+    Throws := 0;
+    Lines := LoadJsonl(CasesPath);
+    try
+      for I := 0 to Lines.Count - 1 do
+      begin
+        Line := Trim(Lines[I]);
+        if Line = '' then
+          Continue;
+        try
+          CaseObj := GetJSON(Line);
+          try
+            if not (CaseObj is TJSONObject) then
+              Continue;
+            FnName := JsonStr(TJSONObject(CaseObj), 'fn', '(anonymous)');
+            FnObj := FnBucket(TJSONObject(Root.Find('functions')), FnName);
+            FnObj.Integers['cases'] := FnObj.Integers['cases'] + 1;
+            Inc(Total);
+            OkVal := TJSONObject(CaseObj).Find('ok');
+            if (TJSONObject(CaseObj).Find('error') <> nil) or
+               ((OkVal <> nil) and (OkVal.JSONType = jtBoolean) and
+                (not OkVal.AsBoolean)) then
+            begin
+              Inc(Throws);
+              FnObj.Integers['throws'] := FnObj.Integers['throws'] + 1;
+            end;
+          finally
+            CaseObj.Free;
+          end;
+        except
+        end;
+      end;
+    finally
+      Lines.Free;
+    end;
+    Root.Add('total_cases', Total);
+    Root.Add('throw_cases', Throws);
+    if AsJson then
+      Say(Root.FormatJSON)
+    else
+    begin
+      Say(Format('cases: %d in %s (%d threw in the original)',
+        [Total, CasesFileName, Throws]));
+      for I := 0 to TJSONObject(Root.Find('functions')).Count - 1 do
+      begin
+        FnObj := TJSONObject(TJSONObject(Root.Find('functions')).Items[I]);
+        Say('  ' + TJSONObject(Root.Find('functions')).Names[I] + ': ' +
+          IntToStr(FnObj.Integers['cases']) + ' cases' +
+          IfThen(FnObj.Integers['throws'] > 0,
+            ', ' + IntToStr(FnObj.Integers['throws']) + ' throws', ''));
+      end;
+    end;
+    Result := 0;
+  finally
+    Root.Free;
+  end;
+end;
+
+function DiagnoseCrate(const Crate: string; out Step, Command, Detail: string): Boolean;
+var
+  PortPath, CasesPath, PortSrc: string;
+  Bin: string;
+  Gaps, Matched, Total, Accepted, Mismatch: Integer;
+begin
+  Step := '';
+  Command := '';
+  Detail := '';
+  Result := False;
+  if CratePreflight(Crate) <> 0 then
+  begin
+    Step := 'bridge';
+    Detail := 'no bridge crate here';
+    Exit(False);
+  end;
+  CasesPath := PathJoin(Crate, CasesFileName);
+  if not FileExists(CasesPath) then
+  begin
+    Step := 'record';
+    Command := AppName + ' record ' + SuggestedPath(Crate);
+    Detail := CasesFileName + ' is missing';
+    Exit(True);
+  end;
+  PortPath := PathJoin3(Crate, 'src', 'port.pas');
+  if not FileExists(PortPath) then
+  begin
+    Step := 'port';
+    Command := 'implement ' + PortPath + ' per TASK.md';
+    Detail := 'port source is missing';
+    Exit(True);
+  end;
+  PortSrc := ReadTextFile(PortPath);
+  if Pos('TODO', PortSrc) > 0 then
+  begin
+    Step := 'port';
+    Command := 'finish stubs in ' + PortPath + ', then build and gate';
+    Detail := 'port.pas still has TODO markers';
+    Exit(True);
+  end;
+  Bin := ResolveBinary(PathJoin3(Crate, 'bin', 'harness'));
+  if Bin = '' then
+    Bin := ResolveBinary(PathJoin(Crate, 'harness'));
+  if Bin = '' then
+  begin
+    Step := 'build';
+    Command := AppName + ' build ' + SuggestedPath(Crate);
+    Detail := 'harness binary missing';
+    Exit(True);
+  end;
+  if CmdDiffInternal(Crate, Matched, Total, Accepted, Mismatch, 0.0, False) <> 0 then
+  begin
+    Step := 'diff';
+    Command := AppName + ' diff ' + SuggestedPath(Crate);
+    Detail := Format('behavior: %d/%d cases match (%d differ)',
+      [Matched, Total, Mismatch]);
+    Exit(True);
+  end;
+  Gaps := CountOpenGaps(Crate);
+  if Gaps > 0 then
+  begin
+    Step := 'gaps';
+    Command := 'resolve open rows in ' + GapsFileName + ' or accept in ' +
+      KnownDiffsFileName;
+    Detail := CountNoun(Gaps, 'open gap', 'open gaps') + ' in ' + GapsFileName;
+    Exit(True);
+  end;
+  Step := 'gate';
+  Command := AppName + ' gate ' + SuggestedPath(Crate);
+  Detail := 'recording replays; run the full done bar';
+  Result := True;
+end;
+
+function CmdNext(const ARoot: string; AsJson: Boolean = False): Integer;
+var
+  Root, Lang, UnitId, Dest, Status, Step, Command, Detail: string;
+  Files, Exts: TStringList;
+  Ports, Entry: TJSONObject;
+  Found: TJSONData;
+  I, Chosen: Integer;
+  OutObj: TJSONObject;
+begin
+  Root := AbsolutePath(ARoot);
+  if FileExists(Root) and DirectoryExists(ExtractFileDir(Root)) then
+  begin
+    if DiagnoseCrate(Root, Step, Command, Detail) then
+    begin
+      if AsJson then
+      begin
+        OutObj := TJSONObject.Create;
+        try
+          OutObj.Add('schema', AppName + '/next@1');
+          OutObj.Add('crate', Root);
+          OutObj.Add('step', Step);
+          OutObj.Add('command', Command);
+          OutObj.Add('detail', Detail);
+          Say(OutObj.FormatJSON);
+        finally
+          OutObj.Free;
+        end;
+      end
+      else
+      begin
+        Say('next: ' + Step + ' — ' + Detail);
+        if Command <> '' then
+          Say('  ' + Command);
+      end;
+      Exit(0);
+    end;
+    SayErr('next: could not diagnose ' + Root);
+    Exit(1);
+  end;
+  if not DirectoryExists(Root) then
+  begin
+    SayErr('no folder ' + Root);
+    Exit(1);
+  end;
+  Lang := DetectLang(Root);
+  FillExts(Lang, Exts);
+  Files := ListSourceFiles(Root, Exts);
+  Exts.Free;
+  Ports := LoadPortIndex(Root);
+  try
+    Chosen := -1;
+    for I := 0 to Files.Count - 1 do
+    begin
+      UnitId := RelPath(Root, Files[I]);
+      Status := 'candidate';
+      Dest := '';
+      Found := Ports.Find(NormUnitKey(UnitId));
+      if Found is TJSONObject then
+      begin
+        Entry := TJSONObject(Found);
+        Status := JsonStr(Entry, 'status', 'candidate');
+        Dest := JsonStr(Entry, 'crate_abs', '');
+      end;
+      if Status = 'gated' then
+        Continue;
+      Chosen := I;
+      Break;
+    end;
+    if Chosen < 0 then
+    begin
+      Say('next: every unit is gated');
+      Exit(0);
+    end;
+    UnitId := RelPath(Root, Files[Chosen]);
+    if (Status = 'candidate') or (Dest = '') then
+    begin
+      Step := 'bridge';
+      Command := AppName + ' bridge ' + SuggestedPath(Root) + ' ' + ShellQuote(UnitId);
+      Detail := 'unit not bridged yet';
+      if AsJson then
+      begin
+        OutObj := TJSONObject.Create;
+        try
+          OutObj.Add('schema', AppName + '/next@1');
+          OutObj.Add('root', Root);
+          OutObj.Add('unit', UnitId);
+          OutObj.Add('step', Step);
+          OutObj.Add('command', Command);
+          OutObj.Add('detail', Detail);
+          Say(OutObj.FormatJSON);
+        finally
+          OutObj.Free;
+        end;
+      end
+      else
+      begin
+        Say('next: bridge ' + UnitId);
+        Say('  ' + Command);
+      end;
+      Exit(0);
+    end;
+    Result := CmdNext(Dest, AsJson);
+  finally
+    Files.Free;
+    Ports.Free;
   end;
 end;
 
@@ -4839,11 +5185,13 @@ begin
   Say('  bridge <root> <unit> [--out DIR] [--name NAME] [--end-state S] [--force] [--reset-stubs]');
   Say('  record [crate] [--count N] [--inputs file.jsonl] [--sandbox] [--twice]');
   Say('  build [crate]');
-  Say('  diff [crate] [--float-tolerance <f>] [--allow-large-tolerance]');
-  Say('  shadow [crate]                 rerun the original beside the harness; differences go to gaps.jsonl');
+  Say('  diff [crate] [--float-tolerance <f>] [--allow-large-tolerance] [--sandbox]');
+  Say('  shadow [crate] [--sandbox]     rerun the original beside the harness; differences go to gaps.jsonl');
   Say('  bench [crate] [--rounds N]     time the original and the port; writes bench.json');
-  Say('  fuzz [crate] [--seed N] [--count N]');
+  Say('  fuzz [crate] [--seed N] [--count N] [--sandbox]');
   Say('                                 fresh inputs on both sides; differences go to gaps.jsonl');
+  Say('  cases [crate] [--json]         summarize cases.jsonl per function');
+  Say('  next [root|crate] [--json]     suggest the next loop step (does not run it)');
   Say('  gate [crate]');
   Say('  go [root] [-- cmd...]            next unit that is not gated; a bridged crate stays');
   Say('  enable|disable [crate]');

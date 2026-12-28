@@ -6,7 +6,7 @@ Instructions for coding agents working on Pascal Anything.
 
 A **behaviour-checked rewrite toolkit**: record what the original program returns, port one unit to Free Pascal/Lazarus, replay every case, and call the unit done only when `pascal-anything gate` passes.
 
-It is the Pascal/Lazarus counterpart of [rust-anything](https://github.com/erkamyaman/rust-anything). It is **not** reverse engineering of closed binaries. You rewrite code you already have source (and rights) for.
+It is the Pascal/Lazarus counterpart of [rust-anything](https://github.com/erkamyaman/rust-anything). CLI/MCP gap map: [`docs/rust-anything-parity.md`](docs/rust-anything-parity.md). It is **not** reverse engineering of closed binaries. You rewrite code you already have source (and rights) for.
 
 Inspiration for verification culture and bilingual docs also comes from the curated list [awesome-reverse-engineer-anything](https://github.com/AIshihzong/awesome-reverse-engineer-anything) (unofficial; not affiliated).
 

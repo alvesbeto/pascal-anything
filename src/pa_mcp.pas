@@ -284,10 +284,13 @@ begin
   StringProp(S, 'crate', 'Bridge crate folder', True);
   NumberProp(S, 'float_tolerance', 'Float comparison tolerance (0.0 to <1.0, e.g. 1e-9). Above 1e-6 needs allow_large_tolerance', False);
   BoolProp(S, 'allow_large_tolerance', 'Allow a float_tolerance above 1e-6 (user-only unless mcp --allow-loosening)', False);
+  BoolProp(S, 'sandbox', 'Run harness replay under bubblewrap (Linux)', False);
   Result.Add(ToolDef('diff', 'Replay cases against Pascal harness', S));
 
+  S := CrateSchema;
+  BoolProp(S, 'sandbox', 'Sandbox original capture and harness replay (Linux)', False);
   Result.Add(ToolDef('shadow',
-    'Rerun the original beside the harness and write differences to gaps.jsonl', CrateSchema));
+    'Rerun the original beside the harness and write differences to gaps.jsonl', S));
 
   S := EmptySchema;
   StringProp(S, 'crate', 'Bridge crate folder', True);
@@ -298,8 +301,19 @@ begin
   StringProp(S, 'crate', 'Bridge crate folder', True);
   NumberProp(S, 'seed', 'Fresh-input seed (default 1)', False);
   NumberProp(S, 'count', 'How many fresh inputs (default 20)', False);
+  BoolProp(S, 'sandbox', 'Sandbox original capture and harness replay (Linux)', False);
   Result.Add(ToolDef('fuzz',
     'Run fresh inputs on the original and the harness; differences go to gaps.jsonl', S));
+
+  S := CrateSchema;
+  BoolProp(S, 'json', 'Print machine-readable cases summary', False);
+  Result.Add(ToolDef('cases', 'Summarize cases.jsonl per function (read-only)', S));
+
+  S := EmptySchema;
+  StringProp(S, 'root', 'Repository root or bridge crate folder', False);
+  BoolProp(S, 'json', 'Print machine-readable next-step suggestion', False);
+  Result.Add(ToolDef('next',
+    'Diagnose the next migration step without running it', S));
 
   Result.Add(ToolDef('gate', 'Definition of done for one port', CrateSchema));
 
@@ -628,6 +642,7 @@ var
   TimeoutSecs, Rounds, FuzzCount: Integer;
   Seed: Cardinal;
   CmdList: TStringList;
+  ToolJson: Boolean;
 begin
   if Name = '' then
     Exit(TextContent('unknown tool', True, Args));
@@ -657,6 +672,7 @@ begin
   FuzzCount := 20;
   Seed := 1;
   CmdList := nil;
+  ToolJson := False;
 
   case Name of
     'doctor': ;
@@ -740,10 +756,14 @@ begin
           Exit(TextContent(ErrMsg, True, Args));
         if not CheckStr(Args, 'jni_libs', Dummy, ErrMsg, '') then
           Exit(TextContent(ErrMsg, True, Args));
+        if not CheckBool(Args, 'sandbox', Sandbox, ErrMsg, False) then
+          Exit(TextContent(ErrMsg, True, Args));
       end;
     'shadow':
       begin
         if not CheckStr(Args, 'crate', Crate, ErrMsg, '.') then
+          Exit(TextContent(ErrMsg, True, Args));
+        if not CheckBool(Args, 'sandbox', Sandbox, ErrMsg, False) then
           Exit(TextContent(ErrMsg, True, Args));
       end;
     'bench':
@@ -779,6 +799,22 @@ begin
             Exit(TextContent('`count` must be at least 1, not ' + FloatToStr(FloatTol), True, Args));
           FuzzCount := Trunc(FloatTol);
         end;
+        if not CheckBool(Args, 'sandbox', Sandbox, ErrMsg, False) then
+          Exit(TextContent(ErrMsg, True, Args));
+      end;
+    'cases':
+      begin
+        if not CheckStr(Args, 'crate', Crate, ErrMsg, '.') then
+          Exit(TextContent(ErrMsg, True, Args));
+        if not CheckBool(Args, 'json', ToolJson, ErrMsg, False) then
+          Exit(TextContent(ErrMsg, True, Args));
+      end;
+    'next':
+      begin
+        if not CheckStr(Args, 'root', Root, ErrMsg, '.') then
+          Exit(TextContent(ErrMsg, True, Args));
+        if not CheckBool(Args, 'json', ToolJson, ErrMsg, False) then
+          Exit(TextContent(ErrMsg, True, Args));
       end;
     'skill-eval': ;
     'gate':
@@ -820,10 +856,12 @@ begin
       'bridge': Code := CmdBridge(Root, UnitId, '', '', BridgeForce, False, EndState);
       'record': Code := CmdRecord(Crate, 50, Inputs, Sandbox, Twice);
       'build': Code := CmdBuild(Crate);
-      'diff': Code := CmdDiff(Crate, FloatTol);
-      'shadow': Code := CmdShadow(Crate);
+      'diff': Code := CmdDiff(Crate, FloatTol, Sandbox);
+      'shadow': Code := CmdShadow(Crate, Sandbox);
       'bench': Code := CmdBench(Crate, Rounds);
-      'fuzz': Code := CmdFuzz(Crate, Seed, FuzzCount);
+      'fuzz': Code := CmdFuzz(Crate, Seed, FuzzCount, Sandbox);
+      'cases': Code := CmdCases(Crate, ToolJson);
+      'next': Code := CmdNext(Root, ToolJson);
       'skill-eval': Code := CmdSkillEval;
       'gate': Code := CmdGate(Crate);
       'log': Code := CmdLog(Repo, False);

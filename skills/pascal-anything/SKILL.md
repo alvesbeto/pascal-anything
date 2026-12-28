@@ -31,7 +31,7 @@ Tools: the `pascal-anything` CLI (including `pascal-anything mcp` for MCP stdio)
 ask the user to build it (`fpc` in `src/`) and run `pascal-anything setup`, then restart the agent.
 When a step fails because a runtime is missing, run `pascal-anything doctor`.
 
-MCP server tools exposed via `pascal-anything mcp`: `analyze`, `bridge`, `record`, `build`, `diff`, `shadow`, `bench`, `fuzz`, `gate`, `log`, `doctor`, `rules`, `go`, and `skill-eval`. Run `pascal-anything --version --json` to list machine-readable command schemas.
+MCP server tools exposed via `pascal-anything mcp`: `analyze`, `bridge`, `record`, `build`, `diff`, `shadow`, `bench`, `fuzz`, `gate`, `log`, `doctor`, `rules`, `go`, `cases`, `next`, and `skill-eval`. Rust twin gap map: [docs/rust-anything-parity.md](../../docs/rust-anything-parity.md). Run `pascal-anything --version --json` to list machine-readable command schemas.
 
 
 ## Only the slow part: `go`

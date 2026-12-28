@@ -224,14 +224,14 @@ begin
           if (Code <> 0) or (not CheckFloatTolerance(FloatTol, TolStr, HasFlag('--allow-large-tolerance'))) then
             Halt(UsageFailure('diff', TolStr));
         end;
-        Code := CmdDiff(Root, FloatTol);
+        Code := CmdDiff(Root, FloatTol, HasFlag('--sandbox'));
       end;
     'shadow':
       begin
         Root := NextPositional(Idx);
         if Root = '' then
           Root := '.';
-        Code := CmdShadow(Root);
+        Code := CmdShadow(Root, HasFlag('--sandbox'));
       end;
     'bench':
       begin
@@ -259,7 +259,21 @@ begin
         Val(TolStr, Parsed, Code);
         if (Code <> 0) or (Parsed < 1) then
           Halt(UsageFailure('fuzz', '--count must be at least 1, not ' + TolStr));
-        Code := CmdFuzz(Root, Seed, Parsed);
+        Code := CmdFuzz(Root, Seed, Parsed, HasFlag('--sandbox'));
+      end;
+    'cases':
+      begin
+        Root := NextPositional(Idx);
+        if Root = '' then
+          Root := '.';
+        Code := CmdCases(Root, HasFlag('--json'));
+      end;
+    'next':
+      begin
+        Root := NextPositional(Idx);
+        if Root = '' then
+          Root := '.';
+        Code := CmdNext(Root, HasFlag('--json'));
       end;
     'skill-eval':
       Code := CmdSkillEval;

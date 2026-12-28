@@ -52,6 +52,8 @@ REQUIRED_FILES = [
     "docs/fortesreport-ce-reference.pt-BR.md",
     "docs/lcl-components-reference.md",
     "docs/lcl-components-reference.pt-BR.md",
+    "docs/rust-anything-parity.md",
+    "docs/rust-anything-parity.pt-BR.md",
     "templates/lazarus/fortes_report_helper.pas",
     "scripts/extract_dfm_app_icon.py",
     "templates/lazarus/app_assets.pas",
@@ -109,6 +111,9 @@ SKILL_CMDS = [
     "shadow",
     "bench",
     "fuzz",
+    "cases",
+    "next",
+    "rules",
     "skill-eval",
 ]
 
@@ -222,6 +227,11 @@ def main() -> None:
     check_readme_parity()
     check_upstream_trackers()
     check_skill_vs_help()
+    parity = ROOT / "scripts" / "rust_anything_parity_audit.py"
+    if parity.is_file():
+        proc = subprocess.run([sys.executable, str(parity)], cwd=ROOT, check=False)
+        if proc.returncode != 0:
+            fail("rust_anything_parity_audit.py failed")
     check_all_lazarus_fortes_pitfalls()
     print("validate_project.py: OK")
 

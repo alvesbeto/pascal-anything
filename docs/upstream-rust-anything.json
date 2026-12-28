@@ -6,5 +6,5 @@
   "lastSeenAt": "2026-12-28T21:15:00Z",
   "lastCheckedAt": "2026-12-28T21:15:00Z",
   "notes": "418 commits 54160af..2cf22c78 (2026-12-24 .. 2026-12-27), tag v6.4.1. SKIP: language-specific bridge/recording/obligations, releases, website. DEFER: diff --sandbox and prior gate/MCP items unchanged. Batch e3888b4..0771a0d PORT AtomCode v0.3.36. Batch 0771a0d..859bfe8 (3) SKIP: MCP registry update, migration doc, app_capture HTTP secrets (no Pascal app_capture).",
-  "lastSyncNotes": "Run 2026-12-28 18:15 BRT: 0771a0d..859bfe8 (3). PORT 0 SKIP 3."
+  "lastSyncNotes": "Run 2026-12-28 18:15 BRT: 0771a0d..859bfe8 (3). PORT 0 SKIP 3. Manual parity pass 2026-12-28: cases/next/sandbox + rust-anything-parity.md (v0.3.37)."
 }

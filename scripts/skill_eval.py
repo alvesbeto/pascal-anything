@@ -25,6 +25,9 @@ CMDS = [
     "shadow",
     "bench",
     "fuzz",
+    "cases",
+    "next",
+    "rules",
     "skill-eval",
 ]
 

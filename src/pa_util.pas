@@ -9,7 +9,7 @@ uses
 
 const
   AppName = 'pascal-anything';
-  AppVersion = '0.3.36';
+  AppVersion = '0.3.37';
   LargeFloatTolerance = 1.0e-6;
   McpMaxRequestBytes = 32 * 1024 * 1024;
   SchemaBridge = 'pascal-anything/bridge@1';
