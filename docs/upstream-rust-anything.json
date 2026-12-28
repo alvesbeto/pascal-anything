@@ -1,10 +1,10 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
   "pascalFirst": "All PORT items must land in src/pa_*.pas; no parallel non-Pascal toolkit logic.",
-  "lastSeenSha": "e3888b42a09a14259e9aaeadbdc2a157077f9af1",
-  "lastSeenMessage": "Pack the large crab download better",
-  "lastSeenAt": "2026-12-27T21:15:00Z",
-  "lastCheckedAt": "2026-12-27T21:15:00Z",
-  "notes": "418 commits 54160af..2cf22c78 (2026-12-24 .. 2026-12-27), tag v6.4.1. SKIP: language-specific bridge/recording/obligations (Python/Go/Java/PHP/Ruby/Swift/C#/PS/http), whole-app gemspec/gradle, npm/musl release assets, website sponsors (Azazel), agent-check pacing, per-language BOM fixes already mirrored in Pascal ReadTextFile. DEFER: diff --sandbox host replay (#beb9c6c1, #889259a0, #dde064e2 verdict prefix) — Pascal diff today only replays harness vs cases.jsonl; port needs sandboxed original driver path in pa_cmds. Prior DEFER unchanged (gate JUnit, --base, replay-process, MCP concurrent cap, plain_name manifest, producer digest).",
-  "lastSyncNotes": "Run 2026-12-27 18:15 BRT: 2cf22c78..e3888b4 (9). PORT 0, SKIP 9 (Java/Kotlin/Swift AST bridge, website copy). DEFER unchanged."
+  "lastSeenSha": "0771a0d8effb2ff422d5c819a784c19cc81dc539",
+  "lastSeenMessage": "Keep the three sample numbers in one row on phones",
+  "lastSeenAt": "2026-12-28T13:15:00Z",
+  "lastCheckedAt": "2026-12-28T13:15:00Z",
+  "notes": "418 commits 54160af..2cf22c78 (2026-12-24 .. 2026-12-27), tag v6.4.1. SKIP: language-specific bridge/recording/obligations (Python/Go/Java/PHP/Ruby/Swift/C#/PS/http), whole-app gemspec/gradle, npm/musl release assets, website sponsors (Azazel), agent-check pacing, per-language BOM fixes already mirrored in Pascal ReadTextFile. DEFER: diff --sandbox host replay (#beb9c6c1, #889259a0, #dde064e2 verdict prefix) — Pascal diff today only replays harness vs cases.jsonl; port needs sandboxed original driver path in pa_cmds. Prior DEFER unchanged (gate JUnit, --base, replay-process, MCP concurrent cap, plain_name manifest, producer digest). Batch e3888b4..0771a0d (81): SKIP Pro/website/plugin/http-language; PORT c69c012 AtomCode setup in v0.3.36.",
+  "lastSyncNotes": "Run 2026-12-28 10:15 BRT: e3888b4..0771a0d (81). PORT 1 AtomCode setup/doctor hint. SKIP 80."
 }

@@ -368,6 +368,8 @@ begin
     else
       AddCheck('dcc32', 'warn',
         'optional Embarcadero compiler; non-visual Delphi units are characterized with fpc -Mdelphi', '', False);
+    if DirectoryExists(PathJoin(UserHomeDir, '.atomcode')) or (Which('atomcode') <> '') then
+      AddCheck('atomcode', 'info', 'AtomCode folder or command found; run setup to merge MCP and install the skill', '', False);
 {$IFDEF LINUX}
     if Which('bwrap') <> '' then
       AddCheck('sandbox', 'ok', Which('bwrap') + ' (bubblewrap; record --sandbox can run)', '', False)
@@ -431,18 +433,76 @@ begin
   end;
 end;
 
-function MergeCursorMcp(const Home, Command: string; var Changed: Boolean): Boolean;
+function AtomCodeMcpServersKey(Root: TJSONObject; out Key: string): Boolean;
+begin
+  Result := False;
+  Key := 'mcpServers';
+  if Root = nil then
+    Exit(True);
+  if (Root.Find('servers') <> nil) and (Root.Find('mcpServers') <> nil) then
+  begin
+    SayErr('AtomCode MCP settings have both `mcpServers` and `servers`; move every server into one key, then run setup again');
+    Exit;
+  end;
+  if Root.Find('servers') <> nil then
+    Key := 'servers';
+  Result := True;
+end;
+
+procedure UpsertMcpServerEntry(Servers: TJSONObject; const Command: string; StripDisabled: Boolean);
 var
-  Dir, Path: string;
-  Data: TJSONData;
-  Root, Servers, Entry, Existing: TJSONObject;
+  Entry, Existing: TJSONObject;
   Args: TJSONArray;
   Idx: Integer;
 begin
+  if (Servers.Find(AppName) <> nil) and not (Servers.Find(AppName) is TJSONObject) then
+    raise Exception.Create('already has ' + AppName + ' in a shape that is not an object');
+  Args := TJSONArray.Create;
+  Args.Add('mcp');
+  if Servers.Find(AppName) is TJSONObject then
+  begin
+    Existing := TJSONObject(Servers.Find(AppName));
+    if (JsonStr(Existing, 'command', '') = Command) and
+       (Existing.Find('args') is TJSONArray) and
+       (TJSONArray(Existing.Find('args')).Count = 1) and
+       (TJSONArray(Existing.Find('args')).Strings[0] = 'mcp') and
+       ((not StripDisabled) or (Existing.Find('disabled') = nil)) then
+    begin
+      Args.Free;
+      Exit;
+    end;
+    Idx := Existing.IndexOfName('command');
+    if Idx >= 0 then
+      Existing.Delete(Idx);
+    Existing.Add('command', Command);
+    Idx := Existing.IndexOfName('args');
+    if Idx >= 0 then
+      Existing.Delete(Idx);
+    Existing.Add('args', Args);
+    if StripDisabled then
+    begin
+      Idx := Existing.IndexOfName('disabled');
+      if Idx >= 0 then
+        Existing.Delete(Idx);
+    end;
+  end
+  else
+  begin
+    Entry := TJSONObject.Create;
+    Entry.Add('command', Command);
+    Entry.Add('args', Args);
+    Servers.Add(AppName, Entry);
+  end;
+end;
+
+function MergeAgentMcpJson(const Path, Command: string; AtomCodeRules: Boolean; var Changed: Boolean): Boolean;
+var
+  Data: TJSONData;
+  Root, Servers: TJSONObject;
+  Key: string;
+  BeforeWrite: string;
+begin
   Result := True;
-  Dir := PathJoin(Home, '.cursor');
-  Path := PathJoin(Dir, 'mcp.json');
-  EnsureDir(Dir);
   if not FileExists(Path) or (Trim(ReadTextFile(Path)) = '') then
     Root := TJSONObject.Create
   else
@@ -465,63 +525,68 @@ begin
     Root := TJSONObject(Data);
   end;
   try
-    if not (Root.Find('mcpServers') is TJSONObject) then
+  try
+    if AtomCodeRules then
     begin
-      if Root.Find('mcpServers') <> nil then
+      if not AtomCodeMcpServersKey(Root, Key) then
+        Exit(False);
+    end
+    else
+      Key := 'mcpServers';
+    if not (Root.Find(Key) is TJSONObject) then
+    begin
+      if Root.Find(Key) <> nil then
       begin
-        SayErr(Path + ' has mcpServers that is not an object; left it unchanged');
+        SayErr(Format('%s has `%s` that is not an object; left it unchanged', [Path, Key]));
         Exit(False);
       end;
       Servers := TJSONObject.Create;
-      Root.Add('mcpServers', Servers);
+      Root.Add(Key, Servers);
     end
     else
-      Servers := TJSONObject(Root.Find('mcpServers'));
-    if (Servers.Find(AppName) <> nil) and not (Servers.Find(AppName) is TJSONObject) then
-    begin
-      SayErr(Path + ' already has ' + AppName + ' in a shape that is not an object; left it unchanged');
-      Exit(False);
-    end;
-    Args := TJSONArray.Create;
-    Args.Add('mcp');
-    if Servers.Find(AppName) is TJSONObject then
-    begin
-      Existing := TJSONObject(Servers.Find(AppName));
-      if (JsonStr(Existing, 'command', '') = Command) and
-         (Existing.Find('args') is TJSONArray) and
-         (TJSONArray(Existing.Find('args')).Count = 1) and
-         (TJSONArray(Existing.Find('args')).Strings[0] = 'mcp') then
-      begin
-        Args.Free;
-        Exit(True);
-      end;
-      Idx := Existing.IndexOfName('command');
-      if Idx >= 0 then
-        Existing.Delete(Idx);
-      Existing.Add('command', Command);
-      Idx := Existing.IndexOfName('args');
-      if Idx >= 0 then
-        Existing.Delete(Idx);
-      Existing.Add('args', Args);
-    end
-    else
-    begin
-      Entry := TJSONObject.Create;
-      Entry.Add('command', Command);
-      Entry.Add('args', Args);
-      Servers.Add(AppName, Entry);
-    end;
+      Servers := TJSONObject(Root.Find(Key));
+    BeforeWrite := Root.AsJSON;
+    UpsertMcpServerEntry(Servers, Command, AtomCodeRules);
+    if Root.AsJSON = BeforeWrite then
+      Exit(True);
     Changed := True;
     WriteTextFile(Path, Root.FormatJSON + LineEnding);
     Say('Merged ' + AppName + ' into ' + Path);
+  except
+    on E: Exception do
+    begin
+      SayErr(Path + ': ' + E.Message + '; left it unchanged');
+      Result := False;
+    end;
+  end;
   finally
     Root.Free;
   end;
 end;
 
+function MergeCursorMcp(const Home, Command: string; var Changed: Boolean): Boolean;
+var
+  Dir, Path: string;
+begin
+  Dir := PathJoin(Home, '.cursor');
+  Path := PathJoin(Dir, 'mcp.json');
+  EnsureDir(Dir);
+  Result := MergeAgentMcpJson(Path, Command, False, Changed);
+end;
+
+function MergeAtomCodeMcp(const Home, Command: string; var Changed: Boolean): Boolean;
+var
+  Dir, Path: string;
+begin
+  Dir := PathJoin(Home, '.atomcode');
+  Path := PathJoin(Dir, 'mcp.json');
+  EnsureDir(Dir);
+  Result := MergeAgentMcpJson(Path, Command, True, Changed);
+end;
+
 function CmdSetup(const ARoot: string): Integer;
 var
-  Home, AgentsDir, SkillDir, CursorSkillDir, ClaudeDir: string;
+  Home, AgentsDir, SkillDir, CursorSkillDir, AtomCodeSkillDir, ClaudeDir: string;
   SkillSrc, SkillMdDest, WholeAppDest, McpDest: string;
   SkillMdContent, WholeAppContent: string;
   SelfBin, McpJson: string;
@@ -586,6 +651,10 @@ begin
     InstallSkillBundle(SkillDir);
     CursorSkillDir := PathJoin(PathJoin3(Home, '.cursor', 'skills'), AppName);
     InstallSkillBundle(CursorSkillDir);
+    AtomCodeSkillDir := PathJoin(PathJoin3(Home, '.atomcode', 'skills'), AppName);
+    if DirectoryExists(PathJoin(Home, '.atomcode')) or FileExists(PathJoin(Home, '.atomcode/mcp.json')) or
+       (Which('atomcode') <> '') then
+      InstallSkillBundle(AtomCodeSkillDir);
   end
   else
     SayErr('skills/' + AppName + ' not found under ' + ARoot);
@@ -604,6 +673,9 @@ begin
   McpDest := PathJoin(ClaudeDir, 'pascal-anything.mcp.json');
   MaybeWrite(McpDest, McpJson);
   MergeCursorMcp(Home, StringReplace(SelfBin, '\', '/', [rfReplaceAll]), Changed);
+  if DirectoryExists(PathJoin(Home, '.atomcode')) or FileExists(PathJoin(Home, '.atomcode/mcp.json')) or
+     (Which('atomcode') <> '') then
+    MergeAtomCodeMcp(Home, StringReplace(SelfBin, '\', '/', [rfReplaceAll]), Changed);
 
   if not Changed then
     Say('pascal-anything is already set up')
