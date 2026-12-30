@@ -1,10 +1,10 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
   "pascalFirst": "All PORT items must land in src/pa_*.pas; no parallel non-Pascal toolkit logic.",
-  "lastSeenSha": "26cadcd55661bb188c58d53ed71cb354bc3768ba",
-  "lastSeenMessage": "Merge pull request #3199 from Valltron/fix/windows-reach-paths",
-  "lastSeenAt": "2026-12-29T21:15:00Z",
-  "lastCheckedAt": "2026-12-29T21:15:00Z",
-  "notes": "Tag v6.5.0 in batch 859bfe8..26cadcd (283). SKIP: per-language bridge/recording/gate/obligations, whole-app server detection, website/blog/Pro, npm ignore port, proved_dependencies gate (#0214c9fb DEFER large). v0.3.37 parity pass (cases/next/sandbox) already landed 2026-12-28. DEFER: diff host-replay nuances, gate JUnit/--base, proved_dependencies proofs. Prior batches unchanged.",
-  "lastSyncNotes": "Run 2026-12-29 18:15 BRT: 859bfe8..26cadcd (283). PORT 0 SKIP 283. Manual parity at 29fab2a covers loop CLI gaps."
+  "lastSeenSha": "8e9283dbd6e9a996bcc40f8c26ccf2e7c791bcec",
+  "lastSeenMessage": "Test the missing-file scan with letters that grow in lower case",
+  "lastSeenAt": "2026-12-30T13:15:00Z",
+  "lastCheckedAt": "2026-12-30T13:15:00Z",
+  "notes": "Batch 26cadcd..8e9283db (214). SKIP: fresh-missing/app/stdio pipelines, per-language BOM/record/shadow fixes, obligations/gate-junit, bridge integration waves, website/Pro. Pascal already strips BOM via ReadTextFile in setup/cases/jsonl (covers upstream setup/cases BOM fixes). DEFER: gate JUnit/--base, proved_dependencies, harness write recount for filtered diff. Prior v6.5.0 batch unchanged.",
+  "lastSyncNotes": "Run 2026-12-30 10:15 BRT: 26cadcd..8e9283db (214). PORT 0 SKIP 214."
 }
