@@ -1,10 +1,10 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
   "pascalFirst": "All PORT items must land in src/pa_*.pas; no parallel non-Pascal toolkit logic.",
-  "lastSeenSha": "859bfe89604f56efb0735e0d1f4e47b501cb1d43",
-  "lastSeenMessage": "Answer which tools help migrate a codebase to Rust step by step",
-  "lastSeenAt": "2026-12-28T21:15:00Z",
-  "lastCheckedAt": "2026-12-28T21:15:00Z",
-  "notes": "418 commits 54160af..2cf22c78 (2026-12-24 .. 2026-12-27), tag v6.4.1. SKIP: language-specific bridge/recording/obligations, releases, website. DEFER: diff --sandbox and prior gate/MCP items unchanged. Batch e3888b4..0771a0d PORT AtomCode v0.3.36. Batch 0771a0d..859bfe8 (3) SKIP: MCP registry update, migration doc, app_capture HTTP secrets (no Pascal app_capture).",
-  "lastSyncNotes": "Run 2026-12-28 18:15 BRT: 0771a0d..859bfe8 (3). PORT 0 SKIP 3. Manual parity pass 2026-12-28: cases/next/sandbox + rust-anything-parity.md (v0.3.37)."
+  "lastSeenSha": "26cadcd55661bb188c58d53ed71cb354bc3768ba",
+  "lastSeenMessage": "Merge pull request #3199 from Valltron/fix/windows-reach-paths",
+  "lastSeenAt": "2026-12-29T21:15:00Z",
+  "lastCheckedAt": "2026-12-29T21:15:00Z",
+  "notes": "Tag v6.5.0 in batch 859bfe8..26cadcd (283). SKIP: per-language bridge/recording/gate/obligations, whole-app server detection, website/blog/Pro, npm ignore port, proved_dependencies gate (#0214c9fb DEFER large). v0.3.37 parity pass (cases/next/sandbox) already landed 2026-12-28. DEFER: diff host-replay nuances, gate JUnit/--base, proved_dependencies proofs. Prior batches unchanged.",
+  "lastSyncNotes": "Run 2026-12-29 18:15 BRT: 859bfe8..26cadcd (283). PORT 0 SKIP 283. Manual parity at 29fab2a covers loop CLI gaps."
 }
