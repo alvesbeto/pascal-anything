@@ -60,10 +60,12 @@ Rust-only surface: **napi/wasm**, **Android JNI**, **obligations** product, **ap
 | MCP concurrent calls | Pascal MCP is synchronous stdio |
 | record `--pin-clock` / state explore | TS/Python class semantics; Delphi uses different record paths |
 | shadow drop-in module files | Pascal uses side-by-side replay in `shadow` command only |
+| Whole-repo fingerprint ignores `audit.jsonl` / port map / rules (#2223) | Needs `recorded-from.json` + digest walk parity first |
+| Record driver tolerates repeated same stderr exit (#3320) | Harness/recorder scripts; align when unifying record drivers |
 
 ## Pascal-only (keep)
 
-- `lazarus/` lift, `dfm_lfm_*` audits, FortesReport CE policy, ACBr/Horse catalogs, `pascal_lazarus_pitfall_audit.py`, LCL docs (`lcl-components-reference.md`).
+- `lazarus/` lift, `dfm_lfm_*` audits, FortesReport CE policy, ACBr/Horse catalogs, `pascal_lazarus_pitfall_audit.py`, LCL docs (`lcl-components-reference.md`, `lcl-greenfield-layout.md`, `lfm_responsive_layout_audit.py`).
 
 ## Upstream sync
 

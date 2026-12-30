@@ -21,6 +21,7 @@ Use em **todo** port Lazarus—Delphi VCL, desktop Python, Java, C#, UI web recr
 - Regras em unidades não visuais (`pascal/<unit>_pas/`), testáveis com `gate`.
 - Forms só ligam controles, `TAction` e datasets; handlers chamam lógica portada.
 - `.lpr`: `Application.Scaled := False` no GTK quando o layout é fixo; título e ícone antes de `CreateForm`.
+- **Layout greenfield** (lista + cadastro): painéis flat por linha, `pnlLista`/`pnlEd` — [lcl-greenfield-layout.pt-BR.md](lcl-greenfield-layout.pt-BR.md); `lfm_responsive_layout_audit.py` / `gate` → `lfm_responsive`.
 
 ### 2. Comandos e menus
 

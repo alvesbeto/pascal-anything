@@ -84,3 +84,4 @@ Research is **sampled** (not an exhaustive crawl). Sources are cited so you can 
 | `missing_cthreads` | threaded/Horse `.lpr` without `cthreads` on Unix |
 | `application_scaled` | `Application.Scaled := True` |
 | `lfm_field` | `.lfm` object missing on form class |
+| `lfm_responsive` | greenfield layout risk (list+edits siblings, dual `akRight`, flat panel, bounds) — [lcl-greenfield-layout.md](lcl-greenfield-layout.md) |

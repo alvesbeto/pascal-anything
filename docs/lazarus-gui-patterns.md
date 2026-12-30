@@ -21,6 +21,7 @@ Use this for **every** Lazarus application port—Delphi VCL, Python desktop, Ja
 - **Business rules** in non-visual units under `pascal/<unit>_pas/` (gate-testable).
 - **Forms** only wire controls, `TAction`s, and datasets; handlers call ported logic.
 - **Program** (`.lpr`): `Application.Scaled := False` on GTK when matching fixed layouts; set `Application.Title` and icon before `CreateForm`.
+- **Greenfield layout** (lista + cadastro, master–detail, anchored rows): flat `TPanel` rows, split `pnlLista` / `pnlEd` — [lcl-greenfield-layout.md](lcl-greenfield-layout.md). Run `lfm_responsive_layout_audit.py`; `gate` reports `lfm_responsive`.
 
 ### 2. Commands and menus
 

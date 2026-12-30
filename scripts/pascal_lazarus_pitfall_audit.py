@@ -238,6 +238,7 @@ def audit_tree(crate: Path, lazarus: Path | None) -> list[str]:
     if str(script_dir) not in sys.path:
         sys.path.insert(0, str(script_dir))
     from lfm_field_audit import audit_lazarus_tree
+    from lfm_responsive_layout_audit import audit_tree as audit_responsive_lfm
 
     crate = crate.resolve()
     out: list[str] = []
@@ -272,8 +273,24 @@ def audit_tree(crate: Path, lazarus: Path | None) -> list[str]:
 
     if laz_path and laz_path.is_dir():
         out.extend(audit_lpi_fortes_package(laz_path))
-        for issue in audit_lazarus_tree(laz_path):
+
+    lfm_roots: list[Path] = [crate]
+    if laz_path and laz_path.is_dir():
+        try:
+            laz_path.relative_to(crate)
+        except ValueError:
+            lfm_roots.append(laz_path)
+
+    seen_root: set[Path] = set()
+    for lfm_root in lfm_roots:
+        key = lfm_root.resolve()
+        if key in seen_root:
+            continue
+        seen_root.add(key)
+        for issue in audit_lazarus_tree(lfm_root):
             out.append(_emit("pitfall", "lfm_field", issue))
+        for issue in audit_responsive_lfm(lfm_root):
+            out.append(_emit("pitfall", "lfm_responsive", issue))
 
     return out
 

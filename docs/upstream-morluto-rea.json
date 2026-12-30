@@ -3,17 +3,18 @@
   "role": "adjacent-binary-re-tooling",
   "pascalFirst": "Docs and validation culture only; any new check becomes Pascal or existing scripts, not REA tooling.",
   "notes": "Not a product twin. Pascal Anything ports source with behaviour-checked gate; REA inspects binaries. Port only ideas that strengthen verification culture, agent docs, bilingual checks, and honest scope boundaries—never REA/Craft binary pipelines, disassemblers, or AI-RE product features. Complement with awesome-reverse-engineer-anything for list-side patterns.",
-  "lastSeenSha": "27275019f77cdc30676549540861d201689d3b45",
-  "lastSeenMessage": "fix(lifecycle): cancel binary hardening inspection while retained cleanup runs (#26825)",
-  "lastSeenAt": "2026-12-30T13:15:00Z",
-  "lastCheckedAt": "2026-12-30T13:15:00Z",
+  "lastSeenSha": "ec47190da03da0f7022cb23c2f8bcf3c95c120a9",
+  "lastSeenMessage": "test(desktop): table state roles (#26943)",
+  "lastSeenAt": "2026-12-30T21:15:00Z",
+  "lastCheckedAt": "2026-12-30T21:15:00Z",
   "ported": [],
   "skip": [
     "Binary reverse-engineering and closed-source reconstruction as product features",
     "REA CLI/UI workflows that assume no original source",
     "Claiming affiliation beyond citation in FAQ and research notes",
     "Batch 495a427..7dc76f1c (200 commits): managed/GPU/IDA/cli CI test refactors and perf — no Pascal verification culture to port",
-    "Batch dc41725..27275019 (240 commits): binary lifecycle/MCP summaries/ARM-Ghidra tests — REA product surface, not Pascal Anything scope"
+    "Batch dc41725..27275019 (240 commits): binary lifecycle/MCP summaries/ARM-Ghidra tests — REA product surface, not Pascal Anything scope",
+    "Batch 27275019..ec47190d (81 commits): retained-cleanup cancellation, Ghidra/JVM/CLI fixtures, EVTX/plist/desktop table tests — REA binary surface"
   ],
   "defer": []
 }

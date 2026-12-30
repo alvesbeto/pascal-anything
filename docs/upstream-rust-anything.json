@@ -1,10 +1,10 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
   "pascalFirst": "All PORT items must land in src/pa_*.pas; no parallel non-Pascal toolkit logic.",
-  "lastSeenSha": "8e9283dbd6e9a996bcc40f8c26ccf2e7c791bcec",
-  "lastSeenMessage": "Test the missing-file scan with letters that grow in lower case",
-  "lastSeenAt": "2026-12-30T13:15:00Z",
-  "lastCheckedAt": "2026-12-30T13:15:00Z",
-  "notes": "Batch 26cadcd..8e9283db (214). SKIP: fresh-missing/app/stdio pipelines, per-language BOM/record/shadow fixes, obligations/gate-junit, bridge integration waves, website/Pro. Pascal already strips BOM via ReadTextFile in setup/cases/jsonl (covers upstream setup/cases BOM fixes). DEFER: gate JUnit/--base, proved_dependencies, harness write recount for filtered diff. Prior v6.5.0 batch unchanged.",
-  "lastSyncNotes": "Run 2026-12-30 10:15 BRT: 26cadcd..8e9283db (214). PORT 0 SKIP 214."
+  "lastSeenSha": "ebd2b283634ff4e1144f47d46333d401f22388ef",
+  "lastSeenMessage": "Send /pricing to the Pro plans",
+  "lastSeenAt": "2026-12-30T21:15:00Z",
+  "lastCheckedAt": "2026-12-30T21:15:00Z",
+  "notes": "Batch 8e9283db..ebd2b283 (102). SKIP: whole-app framework waves (slim/pyramid/…), per-language record/shadow/BOM/regex fixes, obligations nested scripts, Pro/pricing site. Pascal BOM/enable parity via ReadTextFile/StripBOM. DEFER #2223: exclude audit.jsonl/PORT_MAP/RULES from whole-repo fingerprint (no recorded-from twin yet). DEFER #3320/#39c755c: record harness continues after repeated same stderr exit (Python/TS drivers). Prior batch 214 unchanged.",
+  "lastSyncNotes": "Run 2026-12-30 18:15 BRT: 8e9283db..ebd2b283 (102). PORT 0 SKIP 102."
 }
