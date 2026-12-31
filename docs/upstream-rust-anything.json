@@ -1,10 +1,10 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
   "pascalFirst": "All PORT items must land in src/pa_*.pas; no parallel non-Pascal toolkit logic.",
-  "lastSeenSha": "7b1be093ec9205b659b37b1fbd1ab4eaf44d9283",
-  "lastSeenMessage": "Let the sponsor script write the section for every repo",
-  "lastSeenAt": "2026-12-31T13:15:00Z",
-  "lastCheckedAt": "2026-12-31T13:15:00Z",
-  "notes": "Batch ebd2b283..7b1be093 (50). PORT: whole-app skill 'How to check a change' (#1a041fbace) in whole-app.md. SKIP: gate port_build whole-app Rust engine (#10aa4cba77), shadow/TS/Python/PHP/Java waves, doctor Codex/OpenCode maps (Pascal doctor = fpc/MCP merge only), sponsors/README site. DEFER: gate builds ported whole-app binary from sources (Rust #10aa4cba77); doctor unreadable agent maps beyond Cursor/AtomCode.",
-  "lastSyncNotes": "Run 2026-12-31 10:15 BRT: ebd2b283..7b1be093 (50). PORT 1 SKIP 49."
+  "lastSeenSha": "ce8925877e1f56c6169d1224ad2d4403872a5a7f",
+  "lastSeenMessage": "List 244 programs rewritten in Rust, each with its source",
+  "lastSeenAt": "2026-12-31T21:15:00Z",
+  "lastCheckedAt": "2026-12-31T21:15:00Z",
+  "notes": "Batch 7b1be093..ce892587 (3). PORT: agent docs for two-decimal price rounding, measured on FPC 3.2.2 (literal vs Double, Format vs FloatToStrF, Round half-to-even), inspired by rust #9c8d5f08e4. SKIP: Atak Domain sponsor READMEs (#d762eabde8), rewritten-in-Rust showcase list (#ce8925877e). DEFER: browser port-checker twin. Prior DEFER unchanged: gate port_build whole-app (#10aa4cba77), fingerprint exclusions (#2223), record same-exit (#3320).",
+  "lastSyncNotes": "Run 2026-12-31 18:15 BRT: 7b1be093..ce892587 (3). PORT 1 SKIP 2."
 }

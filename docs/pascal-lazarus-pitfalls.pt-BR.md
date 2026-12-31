@@ -49,6 +49,24 @@ A pesquisa é **amostral** (não varredura exaustiva). As fontes estão citadas 
 | **Concatenação em SQL** | Injeção / bugs de locale | `Params` / `ParamByName`. |
 | **Conexão global no form** | Vazamentos | Data modules; ACBr quando aplicável ([acbr-components.pt-BR.md](acbr-components.pt-BR.md)). |
 
+## Arredondamento e dinheiro (manual; o `gate` pega divergência)
+
+Medido no Free Pascal 3.2.2, Linux, `{$mode objfpc}` e `{$mode delphi}`. Um `Double` não guarda `1.005` (valor armazenado `1.0049999999999999`). O mesmo literal decimal ainda formata como `Extended`.
+
+| Chamada | Resultado para o preço `1.005` |
+| --- | --- |
+| `Format('%.2f', [1.005])` literal | `1.01` |
+| `D: Double; D := 1.005; Format('%.2f', [D])` | `1.00` |
+| `FormatFloat('0.00', D)` | `1.00` |
+| `FloatToStrF(D, ffFixed, 15, 2)` | `1.01` |
+| `SimpleRoundTo(D, -2)` | `1.00` |
+| `Round(2.5)`, `Round(3.5)`, `Round(-2.5)` | `2`, `4`, `-2` (metade para o par) |
+| `Round(0.125 * 100) / 100` | `0.12` |
+
+`0.125` é exato em binário, e `Format('%.2f', [0.125])` imprime `0.13`. O `format(0.125, '.2f')` do Python imprime `0.12`. O `toFixed(2)` do JavaScript imprime `0.13` para `0.125` e `1.00` para `1.005`; `Intl.NumberFormat` com duas casas imprime `1.01` para `1.005`.
+
+Grave o original com `0.125`, `1.005`, `1.115` e `4.015`. Iguale as respostas gravadas. Mantenha dinheiro em `Currency` ou centavos inteiros quando o original fizer isso. O `gate` falha enquanto um preço gravado ainda divergir.
+
 ## Fluxo do agente
 
 1. Ler [pitfalls-lazarus.md](../skills/pascal-anything/pitfalls-lazarus.md).

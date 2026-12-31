@@ -20,5 +20,6 @@ Load when porting **any** crate with `lazarus/`, a Horse `.lpr`, or Delphi-sourc
 - Break interface cycles on long-lived forms.
 - Verify IME and font rendering on target distro (GTK3 vs GTK2).
 - After ACBr package add, open `.lpi` in Lazarus once so paths resolve.
+- Money and `%.2f`: a `Double` and the decimal literal can print different cents. Record `0.125`, `1.005`, `1.115`, and `4.015`, then match those answers. See [pascal-lazarus-pitfalls.md](../../docs/pascal-lazarus-pitfalls.md).
 
 Accept a `pitfall` only in `known-diffs.jsonl` when the original behavior **requires** the legacy pattern and you document `reason`.

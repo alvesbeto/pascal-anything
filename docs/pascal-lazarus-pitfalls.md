@@ -58,6 +58,24 @@ Research is **sampled** (not an exhaustive crawl). Sources are cited so you can 
 | **Interface refcount leaks** | Growing heap, `TComponent` cycles | Follow [Interfaces and reference counting](https://wiki.freepascal.org/Interfaces); break cycles with `:= nil` on form destroy. |
 | **Event handlers capturing freed objects** | AV after close | Detach handlers in `OnDestroy`; avoid dangling `TNotifyEvent`. |
 
+## Rounding and money (manual; `gate` catches mismatches)
+
+Measured on Free Pascal 3.2.2, Linux, `{$mode objfpc}` and `{$mode delphi}`. A `Double` cannot hold `1.005` (stored value `1.0049999999999999`). The same decimal literal still formats as `Extended`.
+
+| Call | Result for the price `1.005` |
+| --- | --- |
+| `Format('%.2f', [1.005])` literal | `1.01` |
+| `D: Double; D := 1.005; Format('%.2f', [D])` | `1.00` |
+| `FormatFloat('0.00', D)` | `1.00` |
+| `FloatToStrF(D, ffFixed, 15, 2)` | `1.01` |
+| `SimpleRoundTo(D, -2)` | `1.00` |
+| `Round(2.5)`, `Round(3.5)`, `Round(-2.5)` | `2`, `4`, `-2` (half to even) |
+| `Round(0.125 * 100) / 100` | `0.12` |
+
+`0.125` is exact in binary, and `Format('%.2f', [0.125])` prints `0.13`. Python `format(0.125, '.2f')` prints `0.12`. JavaScript `toFixed(2)` prints `0.13` for `0.125` and `1.00` for `1.005`; `Intl.NumberFormat` with two fraction digits prints `1.01` for `1.005`.
+
+Record the original on `0.125`, `1.005`, `1.115`, and `4.015`. Match the recorded answers. Keep money in `Currency` or integer cents when the original does. `gate` fails while a recorded price still differs.
+
 ## Layout and UI fidelity (existing gate checks)
 
 - **`layout`**: `dfm_lfm_layout_audit.py` per `.dfm` beside the unit.

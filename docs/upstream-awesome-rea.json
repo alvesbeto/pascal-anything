@@ -3,10 +3,10 @@
   "role": "curated-list-inspiration",
   "pascalFirst": "Ported patterns land in Pascal units, AGENTS.md, or validate_project rules—not new non-Pascal runtimes.",
   "notes": "Not a product twin. Port verification culture, bilingual checks, CONTRIBUTING/AGENTS patterns, and evidence tables. Do not port REA/AI-RE binary tooling as product features. Updated by the OpenBot routine awesome-rea-upstream-sync (~2 runs/day).",
-  "lastSeenSha": "d1741e04a72d27235b343eae858941041da45e66",
-  "lastSeenMessage": "Add ferrum-browser (Rust browser engine, REA for research); refresh new-this-week (#72)",
-  "lastSeenAt": "2026-12-28T13:15:00Z",
-  "lastCheckedAt": "2026-12-29T21:15:00Z",
+  "lastSeenSha": "30848487bb6a703c9ade14f1e806d2efcee99b24",
+  "lastSeenMessage": "Add REA-math; refresh new-this-week (12-31) (#77)",
+  "lastSeenAt": "2026-12-31T21:15:00Z",
+  "lastCheckedAt": "2026-12-31T21:15:00Z",
   "ported": [
     "AGENTS.md verification tags and one-rule gate culture",
     "CONTRIBUTING.md PR checklist",
@@ -27,6 +27,7 @@
     "list-only churn: synapse-3-rs Razer Synapse 3 protocol entry (#68)",
     "list-only churn: GNOME Calculator rebuild and Vostro 1550 touchpad driver entries (#69)",
     "list-only churn: WorldsAdrift.NET closed-game server entry (#71)",
-    "list-only churn: ferrum-browser REA research entry (#72)"
+    "list-only churn: ferrum-browser REA research entry (#72)",
+    "list-only churn: REA-math Lean proof recovery and WorldsAdrift.NET removal (#77)"
   ]
 }

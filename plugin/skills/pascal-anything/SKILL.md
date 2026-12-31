@@ -22,6 +22,7 @@ original kept only as reference): read [whole-app.md](whole-app.md) first and fo
 **Lazarus/FPC pitfalls** (any GUI port, Horse server, or Delphi lift): read
 [pitfalls-lazarus.md](pitfalls-lazarus.md) — `gate` fills `pitfall` gaps from
 `pascal_lazarus_pitfall_audit.py` ([docs/pascal-lazarus-pitfalls.md](../../docs/pascal-lazarus-pitfalls.md)).
+When the original prints prices or rounds to two decimals, also read the rounding section in that doc and record `0.125`, `1.005`, `1.115`, and `4.015`.
 
 Languages detected: TypeScript/JavaScript, Python, Go, Rust, PHP, Ruby, Java, Swift, Delphi, Pascal. Override with
 `--lang`. The steps are the same everywhere; the bridge scaffolds an FPC package under

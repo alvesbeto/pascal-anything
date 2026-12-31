@@ -62,6 +62,7 @@ Rust-only surface: **napi/wasm**, **Android JNI**, **obligations** product, **ap
 | shadow drop-in module files | Pascal uses side-by-side replay in `shadow` command only |
 | Whole-repo fingerprint ignores `audit.jsonl` / port map / rules (#2223) | Needs `recorded-from.json` + digest walk parity first |
 | Record driver tolerates repeated same stderr exit (#3320) | Harness/recorder scripts; align when unifying record drivers |
+| Browser port checker marks rounding lines (#9c8d5f08e4) | Website-only checker. Pascal documents measured FPC rounding in `pascal-lazarus-pitfalls.md`; a source-language scan stays deferred |
 
 ## Pascal-only (keep)
 
