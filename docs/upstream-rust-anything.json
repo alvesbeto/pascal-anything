@@ -1,10 +1,10 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
   "pascalFirst": "All PORT items must land in src/pa_*.pas; no parallel non-Pascal toolkit logic.",
-  "lastSeenSha": "ebd2b283634ff4e1144f47d46333d401f22388ef",
-  "lastSeenMessage": "Send /pricing to the Pro plans",
-  "lastSeenAt": "2026-12-30T21:15:00Z",
-  "lastCheckedAt": "2026-12-30T21:15:00Z",
-  "notes": "Batch 8e9283db..ebd2b283 (102). SKIP: whole-app framework waves (slim/pyramid/…), per-language record/shadow/BOM/regex fixes, obligations nested scripts, Pro/pricing site. Pascal BOM/enable parity via ReadTextFile/StripBOM. DEFER #2223: exclude audit.jsonl/PORT_MAP/RULES from whole-repo fingerprint (no recorded-from twin yet). DEFER #3320/#39c755c: record harness continues after repeated same stderr exit (Python/TS drivers). Prior batch 214 unchanged.",
-  "lastSyncNotes": "Run 2026-12-30 18:15 BRT: 8e9283db..ebd2b283 (102). PORT 0 SKIP 102."
+  "lastSeenSha": "7b1be093ec9205b659b37b1fbd1ab4eaf44d9283",
+  "lastSeenMessage": "Let the sponsor script write the section for every repo",
+  "lastSeenAt": "2026-12-31T13:15:00Z",
+  "lastCheckedAt": "2026-12-31T13:15:00Z",
+  "notes": "Batch ebd2b283..7b1be093 (50). PORT: whole-app skill 'How to check a change' (#1a041fbace) in whole-app.md. SKIP: gate port_build whole-app Rust engine (#10aa4cba77), shadow/TS/Python/PHP/Java waves, doctor Codex/OpenCode maps (Pascal doctor = fpc/MCP merge only), sponsors/README site. DEFER: gate builds ported whole-app binary from sources (Rust #10aa4cba77); doctor unreadable agent maps beyond Cursor/AtomCode.",
+  "lastSyncNotes": "Run 2026-12-31 10:15 BRT: ebd2b283..7b1be093 (50). PORT 1 SKIP 49."
 }

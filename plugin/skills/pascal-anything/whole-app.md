@@ -23,6 +23,12 @@ analyze --whole-app → record app behavior → front door (Pascal owns entry) �
 4. After all units pass, assemble a Lazarus project (`.lpi`) or FPC program that links them.
 5. Replay end-to-end cases against the Pascal front door before calling the migration done.
 
+## How to check a change
+
+After any edit to `src/port.pas`, the `lazarus/` tree, or the original you still compare against, run **`pascal-anything build <crate>`** then **`pascal-anything gate <crate>`** in that crate folder. Gate replays `cases.jsonl` through the harness binary that exists on disk — not an executable left over from an older build. The unit is done when gate passes and every row in `gaps.jsonl` is closed or accepted in `known-diffs.jsonl`.
+
+For whole-app ports, put this block at the **top of each crate `TASK.md`** (or the repo `PLAN.md`) so the next session runs build+gate after its last edit without being reminded.
+
 ## GUI from any language
 
 Whole-app migrations with a desktop UI (Delphi, Java Swing, C# WinForms, Python desktop, etc.) converge on **Lazarus LCL**: non-visual units gate first; forms are rewritten, not transpiled. Follow [docs/lazarus-gui-patterns.md](../../docs/lazarus-gui-patterns.md) for toolbar/app assets, FortesReport CE for printable views, and [docs/stack.md](../../docs/stack.md) for component choice. Copy `templates/lazarus/app_assets.pas` when you want shared icon/toolbar helpers without Delphi-specific names.
