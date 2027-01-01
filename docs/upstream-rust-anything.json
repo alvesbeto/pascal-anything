@@ -1,10 +1,10 @@
 {
   "upstream": "https://github.com/erkamyaman/rust-anything",
   "pascalFirst": "All PORT items must land in src/pa_*.pas; no parallel non-Pascal toolkit logic.",
-  "lastSeenSha": "73eee8bed5e17eb51e24765cff92a0502f1f1ae7",
-  "lastSeenMessage": "Show Pro above the port checker and name the seven languages it covers",
-  "lastSeenAt": "2027-01-01T13:15:00Z",
-  "lastCheckedAt": "2027-01-01T13:15:00Z",
-  "notes": "Batch ce892587..73eee8bed5 (9). PORT 0. SKIP: README port-checker banner, rust-vs-python/c evals, Blood whole-app page, sponsor README, website redirects, AI rewrite cost page, slow-rust eval, Pro card on port-checker. DEFER unchanged: browser port-checker twin, gate port_build whole-app (#10aa4cba77), fingerprint exclusions (#2223), record same-exit (#3320).",
-  "lastSyncNotes": "Run 2027-01-01 10:15 BRT: ce892587..73eee8bed5 (9). PORT 0 SKIP 9."
+  "lastSeenSha": "4a2622a670af1cc2e2257843d966c23f7afaea8c",
+  "lastSeenMessage": "Show the company pack in the menu, on the home page, in the docs and the READMEs",
+  "lastSeenAt": "2027-01-01T21:15:00Z",
+  "lastCheckedAt": "2027-01-01T21:15:00Z",
+  "notes": "Batch 73eee8bed5..4a2622a670 (65). PORT: LICENSE-MIT year 2026-2027 (#136cc330f5). SKIP: company pack/Pro site, lift wrapper, whole-app JS servers (Apollo/LoopBack/Dash/Hug/Ember), TS/JS shadow and bridge delimiters, HTTP/front-door/curl, Go/Ruby/PowerShell AST, Python shrink, card caveats, PII TOML scan, upstream screening notes. Replay JSON BOM already covered: LoadJsonl uses ReadTextFile/StripBOM. JS panic vs float tolerance has no Pascal twin: ValuesMatch applies tolerance only to numbers. DEFER unchanged: browser port-checker, gate port_build whole-app, fingerprint exclusions (#2223), record same-exit (#3320).",
+  "lastSyncNotes": "Run 2027-01-01 18:15 BRT: 73eee8bed5..4a2622a670 (65). PORT 1 SKIP 64."
 }
